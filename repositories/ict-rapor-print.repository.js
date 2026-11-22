@@ -185,10 +185,16 @@ export async function findKokurikulerBySiswaKelas({ siswaId, kelasId, ujianId })
   });
 }
 
-export async function findKehadiranManualBySiswaKelas({ siswaId, kelasId }) {
+export async function findKehadiranManualBySiswaKelas({
+  siswaId,
+  kelasId,
+  ujianId,
+}) {
   const pb = await getServerPb();
   return pb.collection("kehadiran_manual").getFullList({
-    filter: `siswa_id = "${siswaId}" && kelas_id = "${kelasId}"`,
+    filter:
+      `siswa_id = "${siswaId}" && kelas_id = "${kelasId}"` +
+      (ujianId ? ` && ujian_id = "${ujianId}"` : ""),
     requestKey: null,
   });
 }

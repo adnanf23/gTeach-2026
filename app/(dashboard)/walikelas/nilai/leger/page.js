@@ -1,9 +1,12 @@
 "use client";
 
-import { getWalikelasLegerData } from "@/actions/walikelas-nilai-leger.action";
+import {
+  getWalikelasLegerBase,
+  getWalikelasLegerData,
+} from "@/actions/walikelas-nilai-leger.action";
 import { getCurrentUser } from "@/lib/pocketbase";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import * as ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 
@@ -21,12 +24,28 @@ function getGradeColor(value) {
   return Number(value) < 70 ? "text-red-600" : "text-emerald-700";
 }
 
+const formatTanggal = (d) =>
+  d
+    ? new Date(String(d).replace(" ", "T")).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : "-";
+
 export default function LegerPage() {
   const router = useRouter();
   const user = getCurrentUser();
 
-  const [loading, setLoading] = useState(true);
+  const [loadingBase, setLoadingBase] = useState(true);
+  const [loading, setLoading] = useState(false);
+
+  const [ujianList, setUjianList] = useState([]);
+  const [ujianId, setUjianId] = useState("");
+
   const [kelas, setKelas] = useState(null);
+  const [periode, setPeriode] = useState(null);
   const [siswaList, setSiswaList] = useState([]);
   const [mapelList, setMapelList] = useState([]);
   const [nilaiAkhirMap, setNilaiAkhirMap] = useState({});
@@ -34,44 +53,72 @@ export default function LegerPage() {
   const [rataRataMap, setRataRataMap] = useState({});
   const [rankMap, setRankMap] = useState({});
   const [mapelStats, setMapelStats] = useState({});
+  const [errorMsg, setErrorMsg] = useState("");
   const [exporting, setExporting] = useState(false);
 
-  // ================= LOAD DATA =================
+  // ================= LOAD PERIODE =================
   useEffect(() => {
-    async function loadData() {
+    async function loadBase() {
       if (!user) {
-        setLoading(false);
+        setLoadingBase(false);
         return;
       }
       try {
-        setLoading(true);
-
-        // Fetch + filter + map + sort + agregasi nilai dilakukan di server action.
-        const res = await getWalikelasLegerData({ userId: user.id });
-
-        if (res.error) {
-          console.error("Gagal memuat data leger:", res.error);
-          return;
-        }
-
-        setKelas(res.kelas);
-        setSiswaList(res.siswaList);
-        setMapelList(res.mapelList);
-        setNilaiAkhirMap(res.nilaiAkhirMap);
-        setJumlahMap(res.jumlahMap);
-        setRataRataMap(res.rataRataMap);
-        setRankMap(res.rankMap);
-        setMapelStats(res.mapelStats);
+        const res = await getWalikelasLegerBase({ userId: user.id });
+        if (res.error) setErrorMsg(res.error);
+        setUjianList(res.ujianList);
+        setUjianId(res.defaultUjianId);
       } catch (error) {
-        if (!error?.isAbort) console.error("Gagal memuat data leger:", error);
+        if (!error?.isAbort) console.error("Gagal memuat periode:", error);
+        setErrorMsg("Gagal memuat daftar periode rapor.");
       } finally {
-        setLoading(false);
+        setLoadingBase(false);
       }
     }
-
-    loadData();
+    loadBase();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ================= LOAD DATA PER PERIODE =================
+  const loadData = useCallback(async () => {
+    if (!user || !ujianId) return;
+    try {
+      setLoading(true);
+      setErrorMsg("");
+
+      // Fetch + filter + map + sort + agregasi nilai dilakukan di server action.
+      const res = await getWalikelasLegerData({ userId: user.id, ujianId });
+
+      if (res.error) {
+        setErrorMsg(res.error);
+        return;
+      }
+
+      setKelas(res.kelas);
+      setPeriode(res.periode);
+      setSiswaList(res.siswaList);
+      setMapelList(res.mapelList);
+      setNilaiAkhirMap(res.nilaiAkhirMap);
+      setJumlahMap(res.jumlahMap);
+      setRataRataMap(res.rataRataMap);
+      setRankMap(res.rankMap);
+      setMapelStats(res.mapelStats);
+    } catch (error) {
+      if (!error?.isAbort) console.error("Gagal memuat data leger:", error);
+      setErrorMsg("Gagal memuat data leger.");
+    } finally {
+      setLoading(false);
+    }
+  }, [user, ujianId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const ujianAktif = useMemo(
+    () => ujianList.find((u) => u.id === ujianId) || null,
+    [ujianList, ujianId],
+  );
 
   // ================= EXPORT EXCEL =================
   async function handleExportLeger() {
@@ -136,7 +183,7 @@ export default function LegerPage() {
       // Judul
       sheet.mergeCells(1, 1, 1, totalCols);
       const title = sheet.getCell(1, 1);
-      title.value = `LEGER NILAI RAPOR - ${kelas.nama_kelas} TAHUN AJARAN 2026/2027`;
+      title.value = `LEGER NILAI ${ujianAktif?.title || "RAPOR"} - ${kelas.nama_kelas} TAHUN AJARAN ${periode?.tahun || "-"}`;
       title.font = { bold: true, size: 14 };
       title.alignment = { horizontal: "center", vertical: "middle" };
       sheet.getRow(1).height = 26;
@@ -225,7 +272,11 @@ export default function LegerPage() {
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
-      saveAs(blob, `Leger_${kelas.nama_kelas}.xlsx`.replace(/\s+/g, "_"));
+      const labelPeriode = (ujianAktif?.title || "rapor").replace(/\s+/g, "_");
+      saveAs(
+        blob,
+        `Leger_${kelas.nama_kelas}_${labelPeriode}.xlsx`.replace(/\s+/g, "_"),
+      );
     } catch (error) {
       console.error("Gagal export leger:", error);
       alert(
@@ -237,14 +288,30 @@ export default function LegerPage() {
   }
 
   // ================= RENDER =================
-  if (loading) {
+  if (loadingBase) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center text-slate-500">
         <div className="text-center">
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" />
-          <p className="mt-3 text-sm">Memuat data leger...</p>
+          <p className="mt-3 text-sm">Memuat periode rapor...</p>
         </div>
       </div>
+    );
+  }
+
+  if (ujianList.length === 0) {
+    return (
+      <section className="mx-auto max-w-3xl px-4 py-16">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
+          <h1 className="text-base font-semibold text-amber-900">
+            Belum ada periode rapor
+          </h1>
+          <p className="mt-1.5 text-sm text-amber-800">
+            Leger mengikuti periode rapor. Minta admin/ICT membuka akses rapor
+            untuk AHB atau ASAS terlebih dahulu.
+          </p>
+        </div>
+      </section>
     );
   }
 
@@ -287,21 +354,39 @@ export default function LegerPage() {
           </div>
         </div>
 
-        {/* Card Putih untuk Rekap Nilai & Export */}
+        {/* Pemilih periode + info batas nilai */}
         <div className="mt-4 bg-white rounded-lg shadow-md p-4 md:p-6 border border-gray-100">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="space-y-1">
-              <h2 className="text-lg font-bold text-gray-800">
-                REKAP NILAI LEGER
-              </h2>
-              <p className="text-xs text-gray-500">
-                Download file Excel nilai leger kelas anda yang tersedia secara
-                realtime.
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+            <div className="space-y-1.5 w-full md:max-w-sm">
+              <label
+                htmlFor="periode-leger"
+                className="text-xs font-semibold text-gray-500"
+              >
+                Periode rapor
+              </label>
+              <select
+                id="periode-leger"
+                value={ujianId}
+                onChange={(e) => setUjianId(e.target.value)}
+                disabled={loading}
+                className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-800 shadow-sm transition focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
+              >
+                {ujianList.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.title}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[11px] text-gray-500">
+                {periode?.tanggalRapor
+                  ? `Nilai dihitung sampai tanggal rapor: ${formatTanggal(periode.tanggalRapor)}`
+                  : "Tanggal rapor belum diatur — seluruh nilai yang ada ikut dihitung."}
               </p>
             </div>
+
             <button
               onClick={handleExportLeger}
-              disabled={exporting || mapelList.length === 0}
+              disabled={exporting || loading || mapelList.length === 0}
               className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-lg whitespace-nowrap inline-flex items-center gap-2 self-start md:self-center"
             >
               {exporting ? "Mengexport..." : "⬇ Export Excel"}
@@ -310,140 +395,155 @@ export default function LegerPage() {
         </div>
       </div>
 
+      {errorMsg && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {errorMsg}
+        </div>
+      )}
+
+      {loading && (
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-gray-100 bg-white py-12 text-sm text-gray-400">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-transparent" />
+          Memuat nilai periode terpilih…
+        </div>
+      )}
+
       {/* Tabel Leger */}
-      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-x-auto">
-        {mapelList.length === 0 ? (
-          <div className="p-8 text-center text-gray-400 font-medium text-sm">
-            Belum ada mata pelajaran yang diampu untuk kelas ini.
-          </div>
-        ) : (
-          <table className="w-full text-xs border-collapse">
-            <thead>
-              <tr className="text-gray-700 uppercase tracking-wider">
-                <th className="px-2 py-2 font-bold sticky left-0 z-20 bg-gray-50 border border-gray-200 min-w-[36px]">
-                  No
-                </th>
-                <th className="px-3 py-2 font-bold sticky left-[36px] z-20 bg-gray-50 border border-gray-200 min-w-[160px] text-left">
-                  Nama
-                </th>
-                {mapelList.map((m) => (
-                  <th
-                    key={m.id}
-                    className="px-2 py-2 font-bold border border-gray-200 bg-emerald-50 min-w-[80px]"
-                  >
-                    <div>{m.nama_mapel || m.nama}</div>
-                    <div className="text-[10px] font-normal normal-case text-gray-500">
-                      {m.guru_pengampu}
-                    </div>
+      {!loading && (
+        <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-x-auto">
+          {mapelList.length === 0 ? (
+            <div className="p-8 text-center text-gray-400 font-medium text-sm">
+              Belum ada mata pelajaran yang diampu untuk kelas ini.
+            </div>
+          ) : (
+            <table className="w-full text-xs border-collapse">
+              <thead>
+                <tr className="text-gray-700 uppercase tracking-wider">
+                  <th className="px-2 py-2 font-bold sticky left-0 z-20 bg-gray-50 border border-gray-200 min-w-[36px]">
+                    No
                   </th>
-                ))}
-                <th className="px-2 py-2 font-bold border border-gray-200 bg-yellow-100 min-w-[70px]">
-                  Jumlah
-                </th>
-                <th className="px-2 py-2 font-bold border border-gray-200 bg-yellow-100 min-w-[70px]">
-                  Rata Rata
-                </th>
-                <th className="px-2 py-2 font-bold border border-gray-200 bg-gray-100 min-w-[50px]">
-                  Rank
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {siswaList.map((siswa, idx) => {
-                const rowBg = idx % 2 === 0 ? "bg-white" : "bg-gray-50";
-                const rata = rataRataMap[siswa.id];
-                return (
-                  <tr key={siswa.id} className={rowBg}>
-                    <td
-                      className={`px-2 py-1.5 text-center border border-gray-100 sticky left-0 z-10 ${rowBg}`}
+                  <th className="px-3 py-2 font-bold sticky left-[36px] z-20 bg-gray-50 border border-gray-200 min-w-[160px] text-left">
+                    Nama
+                  </th>
+                  {mapelList.map((m) => (
+                    <th
+                      key={m.id}
+                      className="px-2 py-2 font-bold border border-gray-200 bg-emerald-50 min-w-[80px]"
                     >
-                      {idx + 1}
-                    </td>
+                      <div>{m.nama_mapel || m.nama}</div>
+                      <div className="text-[10px] font-normal normal-case text-gray-500">
+                        {m.guru_pengampu}
+                      </div>
+                    </th>
+                  ))}
+                  <th className="px-2 py-2 font-bold border border-gray-200 bg-yellow-100 min-w-[70px]">
+                    Jumlah
+                  </th>
+                  <th className="px-2 py-2 font-bold border border-gray-200 bg-yellow-100 min-w-[70px]">
+                    Rata Rata
+                  </th>
+                  <th className="px-2 py-2 font-bold border border-gray-200 bg-gray-100 min-w-[50px]">
+                    Rank
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {siswaList.map((siswa, idx) => {
+                  const rowBg = idx % 2 === 0 ? "bg-white" : "bg-gray-50";
+                  const rata = rataRataMap[siswa.id];
+                  return (
+                    <tr key={siswa.id} className={rowBg}>
+                      <td
+                        className={`px-2 py-1.5 text-center border border-gray-100 sticky left-0 z-10 ${rowBg}`}
+                      >
+                        {idx + 1}
+                      </td>
+                      <td
+                        className={`px-3 py-1.5 font-semibold text-gray-800 border border-gray-100 sticky left-[36px] z-10 ${rowBg}`}
+                      >
+                        {siswa.nama_siswa}
+                      </td>
+                      {mapelList.map((m) => {
+                        const v = nilaiAkhirMap[m.id]?.[siswa.id];
+                        return (
+                          <td
+                            key={m.id}
+                            className={`px-2 py-1.5 text-center border border-gray-100 font-mono font-semibold ${getGradeColor(v)}`}
+                          >
+                            {formatGrade(v)}
+                          </td>
+                        );
+                      })}
+                      <td className="px-2 py-1.5 text-center border border-gray-100 font-mono font-bold bg-yellow-50">
+                        {formatGrade(jumlahMap[siswa.id])}
+                      </td>
+                      <td className="px-2 py-1.5 text-center border border-gray-100 font-mono font-bold bg-yellow-50">
+                        {formatGrade(rata)}
+                      </td>
+                      <td className="px-2 py-1.5 text-center border border-gray-100 font-bold">
+                        {rankMap[siswa.id] ?? "-"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr className="bg-cyan-100 font-bold">
+                  <td
+                    colSpan={2}
+                    className="px-3 py-1.5 border border-gray-100 sticky left-0 z-10 bg-cyan-100"
+                  >
+                    Nilai Rata-Rata
+                  </td>
+                  {mapelList.map((m) => (
                     <td
-                      className={`px-3 py-1.5 font-semibold text-gray-800 border border-gray-100 sticky left-[36px] z-10 ${rowBg}`}
+                      key={m.id}
+                      className="px-2 py-1.5 text-center border border-gray-100"
                     >
-                      {siswa.nama_siswa}
+                      {formatGrade(mapelStats[m.id]?.rata)}
                     </td>
-                    {mapelList.map((m) => {
-                      const v = nilaiAkhirMap[m.id]?.[siswa.id];
-                      return (
-                        <td
-                          key={m.id}
-                          className={`px-2 py-1.5 text-center border border-gray-100 font-mono font-semibold ${getGradeColor(v)}`}
-                        >
-                          {formatGrade(v)}
-                        </td>
-                      );
-                    })}
-                    <td className="px-2 py-1.5 text-center border border-gray-100 font-mono font-bold bg-yellow-50">
-                      {formatGrade(jumlahMap[siswa.id])}
-                    </td>
-                    <td className="px-2 py-1.5 text-center border border-gray-100 font-mono font-bold bg-yellow-50">
-                      {formatGrade(rata)}
-                    </td>
-                    <td className="px-2 py-1.5 text-center border border-gray-100 font-bold">
-                      {rankMap[siswa.id] ?? "-"}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot>
-              <tr className="bg-cyan-100 font-bold">
-                <td
-                  colSpan={2}
-                  className="px-3 py-1.5 border border-gray-100 sticky left-0 z-10 bg-cyan-100"
-                >
-                  Nilai Rata-Rata
-                </td>
-                {mapelList.map((m) => (
+                  ))}
+                  <td colSpan={3} className="border border-gray-100" />
+                </tr>
+                <tr className="bg-cyan-100 font-bold">
                   <td
-                    key={m.id}
-                    className="px-2 py-1.5 text-center border border-gray-100"
+                    colSpan={2}
+                    className="px-3 py-1.5 border border-gray-100 sticky left-0 z-10 bg-cyan-100"
                   >
-                    {formatGrade(mapelStats[m.id]?.rata)}
+                    Nilai Tertinggi
                   </td>
-                ))}
-                <td colSpan={3} className="border border-gray-100" />
-              </tr>
-              <tr className="bg-cyan-100 font-bold">
-                <td
-                  colSpan={2}
-                  className="px-3 py-1.5 border border-gray-100 sticky left-0 z-10 bg-cyan-100"
-                >
-                  Nilai Tertinggi
-                </td>
-                {mapelList.map((m) => (
+                  {mapelList.map((m) => (
+                    <td
+                      key={m.id}
+                      className="px-2 py-1.5 text-center border border-gray-100"
+                    >
+                      {formatGrade(mapelStats[m.id]?.tertinggi)}
+                    </td>
+                  ))}
+                  <td colSpan={3} className="border border-gray-100" />
+                </tr>
+                <tr className="bg-cyan-100 font-bold">
                   <td
-                    key={m.id}
-                    className="px-2 py-1.5 text-center border border-gray-100"
+                    colSpan={2}
+                    className="px-3 py-1.5 border border-gray-100 sticky left-0 z-10 bg-cyan-100"
                   >
-                    {formatGrade(mapelStats[m.id]?.tertinggi)}
+                    Nilai Terendah
                   </td>
-                ))}
-                <td colSpan={3} className="border border-gray-100" />
-              </tr>
-              <tr className="bg-cyan-100 font-bold">
-                <td
-                  colSpan={2}
-                  className="px-3 py-1.5 border border-gray-100 sticky left-0 z-10 bg-cyan-100"
-                >
-                  Nilai Terendah
-                </td>
-                {mapelList.map((m) => (
-                  <td
-                    key={m.id}
-                    className="px-2 py-1.5 text-center border border-gray-100"
-                  >
-                    {formatGrade(mapelStats[m.id]?.terendah)}
-                  </td>
-                ))}
-                <td colSpan={3} className="border border-gray-100" />
-              </tr>
-            </tfoot>
-          </table>
-        )}
-      </div>
+                  {mapelList.map((m) => (
+                    <td
+                      key={m.id}
+                      className="px-2 py-1.5 text-center border border-gray-100"
+                    >
+                      {formatGrade(mapelStats[m.id]?.terendah)}
+                    </td>
+                  ))}
+                  <td colSpan={3} className="border border-gray-100" />
+                </tr>
+              </tfoot>
+            </table>
+          )}
+        </div>
+      )}
     </section>
   );
 }

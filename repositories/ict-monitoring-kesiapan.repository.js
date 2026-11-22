@@ -131,3 +131,93 @@ export async function findNilaiUjianByUjian(ujianId) {
     requestKey: null,
   });
 }
+
+/* ───────────── data tahfizh (semua kelas terpilih) ───────────── */
+
+// Komponen tahfizh disimpan per tingkat, bukan per kelas.
+export async function findKomponenTahfizh({ tingkatList, tahunAjaranId }) {
+  if (!tingkatList.length) return [];
+  const pb = await getServerPb();
+  const tf = tingkatList.map((t) => `tingkat = "${t}"`).join(" || ");
+  return pb.collection("tahfizh_komponen").getFullList({
+    batch: 500,
+    filter: `(${tf}) && tahun_ajaran_id = "${tahunAjaranId}"`,
+    fields: "id,komponen,kategori,tingkat",
+    requestKey: null,
+  });
+}
+
+// Predikat per kategori; nama koleksi mengikuti kategori komponen. Difilter
+// tahun ajaran saja: daftar komponen satu tingkat bisa sangat panjang sehingga
+// filter per komponen melampaui batas panjang filter PocketBase.
+export async function findPredikatTahfizh({ kategori, tahunAjaranId }) {
+  const pb = await getServerPb();
+  return pb.collection(`tahfizh_${kategori}`).getFullList({
+    batch: 500,
+    filter: `tahun_ajaran_id = "${tahunAjaranId}"`,
+    fields: "id,siswa_id,komponen_id,predikat",
+    requestKey: null,
+  });
+}
+
+export async function findKelasByIds(kelasIds) {
+  if (!kelasIds.length) return [];
+  const pb = await getServerPb();
+  const kf = kelasIds.map((id) => `id = "${id}"`).join(" || ");
+  return pb.collection("kelas").getFullList({
+    batch: 500,
+    filter: `(${kf})`,
+    expand: "walikelas_id,tahun_ajaran_id",
+    sort: "nama_kelas",
+    requestKey: null,
+  });
+}
+
+export async function findSiswaByKelasIds(kelasIds) {
+  if (!kelasIds.length) return [];
+  const pb = await getServerPb();
+  const kf = kelasIds.map((id) => `kelas_id = "${id}"`).join(" || ");
+  return pb.collection("siswa").getFullList({
+    batch: 500,
+    filter: `(${kf})`,
+    sort: "nama_siswa",
+    fields: "id,nama_siswa,kelas_id",
+    requestKey: null,
+  });
+}
+
+export async function findNilaiTahsinByKelas({ kelasIds }) {
+  if (!kelasIds.length) return [];
+  const pb = await getServerPb();
+  const kf = kelasIds.map((id) => `kelas_id = "${id}"`).join(" || ");
+  return pb.collection("tahfizh_nilai_tahsin").getFullList({
+    batch: 500,
+    filter: `(${kf})`,
+    fields: "id,siswa_id,kelas_id,nilai",
+    requestKey: null,
+  });
+}
+
+export async function findTahsinCatatanByKelas({ kelasIds }) {
+  if (!kelasIds.length) return [];
+  const pb = await getServerPb();
+  const kf = kelasIds.map((id) => `kelas_id = "${id}"`).join(" || ");
+  return pb.collection("tahfizh_tahsin_catatan").getFullList({
+    batch: 500,
+    filter: `(${kf})`,
+    fields: "id,siswa_id,kelas_id,catatan",
+    requestKey: null,
+  });
+}
+
+export async function findTahfizhCatatanByKelas({ kelasIds }) {
+  if (!kelasIds.length) return [];
+  const pb = await getServerPb();
+  const kf = kelasIds.map((id) => `kelas_id = "${id}"`).join(" || ");
+  return pb.collection("tahfizh_catatan").getFullList({
+    batch: 500,
+    filter: `(${kf})`,
+    fields: "id,siswa_id,kelas_id,catatan",
+    requestKey: null,
+  });
+}

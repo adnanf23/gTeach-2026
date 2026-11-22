@@ -5,14 +5,16 @@ import { getServerPb } from "@/lib/pocketbase.server";
 // Satu-satunya lapisan yang menyentuh PocketBase untuk fitur leger walikelas.
 // Fungsi di sini HANYA mengakses data (query), tanpa logika bisnis.
 
+// Wali kelas bisa punya lebih dari satu kelas (mis. kelas tahun ajaran lama
+// masih tersimpan). getFirstListItem akan melempar error kalau hasilnya >1,
+// jadi daftar diambil utuh lalu dipilih di service.
 export async function findKelasByWalikelas(userId) {
   const pb = await getServerPb();
-  return pb
-    .collection("kelas")
-    .getFirstListItem(
-      `walikelas_id = "${userId}" || pendamping_id = "${userId}"`,
-      { requestKey: null },
-    );
+  return pb.collection("kelas").getFullList({
+    filter: `walikelas_id = "${userId}" || pendamping_id = "${userId}"`,
+    sort: "tingkat,nama_kelas",
+    requestKey: null,
+  });
 }
 
 export async function findSiswaByKelas(kelasId) {
@@ -22,6 +24,34 @@ export async function findSiswaByKelas(kelasId) {
     sort: "nama_siswa",
     requestKey: null,
   });
+}
+
+// Periode rapor yang bisa dipilih di leger — sama dengan daftar di halaman
+// rapor ICT/walikelas supaya angka yang dibandingkan adalah periode yang sama.
+export async function findUjianAksesRapor() {
+  const pb = await getServerPb();
+  return pb.collection("pengaturan_ujian").getFullList({
+    filter: `akses_rapor = true || akses_guru_rapor = true`,
+    expand: "tahun_ajaran_id",
+    requestKey: null,
+  });
+}
+
+// Pengaturan rapor dikunci (tahun ajaran, jenis rapor) — sumber tanggal_rapor
+// yang dipakai sebagai batas nilai, persis seperti halaman cetak rapor.
+export async function findPengaturanRapor(tahunAjaranId, jenisRapor) {
+  if (!tahunAjaranId || !jenisRapor) return null;
+  const pb = await getServerPb();
+  try {
+    return await pb
+      .collection("pengaturan_rapor")
+      .getFirstListItem(
+        `tahun_ajaran_id = "${tahunAjaranId}" && jenis_rapor = "${jenisRapor}"`,
+        { requestKey: null },
+      );
+  } catch {
+    return null;
+  }
 }
 
 export async function findMapelSpesifikKelas(kelasId) {
@@ -57,11 +87,23 @@ export async function findUjianAktifByKelas(kelasId, tingkat) {
   });
 }
 
-export async function findNilaiUjianByUjianIds(ujianIds) {
+// Batas tanggal rapor: hanya nilai yang dibuat sampai tanggal itu yang masuk
+// hitungan. PocketBase mendukung filter `created`, jadi penyaringan dilakukan
+// di server (record di luar rentang tidak perlu diunduh).
+const batasCreated = (createdMax) => (createdMax ? `created <= "${createdMax}"` : "");
+
+// `nilai_ujian` tidak punya field kelas, tapi relasi balik `siswa_id.kelas_id`
+// bisa difilter (terbukti: 12.235 -> 506 baris untuk satu kelas).
+export async function findNilaiUjianByUjianIds(ujianIds, { kelasId, createdMax } = {}) {
+  if (ujianIds.length === 0) return [];
   const pb = await getServerPb();
-  const filter = ujianIds
-    .map((id) => `pengaturan_ujian_id = "${id}"`)
-    .join(" || ");
+  const filter = [
+    `(${ujianIds.map((id) => `pengaturan_ujian_id = "${id}"`).join(" || ")})`,
+    kelasId ? `siswa_id.kelas_id = "${kelasId}"` : "",
+    batasCreated(createdMax),
+  ]
+    .filter(Boolean)
+    .join(" && ");
   return pb.collection("nilai_ujian").getFullList({
     filter,
     requestKey: null,
@@ -86,18 +128,21 @@ export async function findLmByMapelIds(mapelIds) {
   });
 }
 
-export async function findNilaiFormatifByKelas(kelasId) {
+const filterKelasBatas = (kelasId, createdMax) =>
+  [`kelas_id = "${kelasId}"`, batasCreated(createdMax)].filter(Boolean).join(" && ");
+
+export async function findNilaiFormatifByKelas(kelasId, createdMax) {
   const pb = await getServerPb();
   return pb.collection("nilai_formatif").getFullList({
-    filter: `kelas_id = "${kelasId}"`,
+    filter: filterKelasBatas(kelasId, createdMax),
     requestKey: null,
   });
 }
 
-export async function findNilaiSumatifByKelas(kelasId) {
+export async function findNilaiSumatifByKelas(kelasId, createdMax) {
   const pb = await getServerPb();
   return pb.collection("nilai_sumatif").getFullList({
-    filter: `kelas_id = "${kelasId}"`,
+    filter: filterKelasBatas(kelasId, createdMax),
     requestKey: null,
   });
 }

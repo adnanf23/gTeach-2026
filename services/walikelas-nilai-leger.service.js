@@ -1,5 +1,6 @@
 import { describeError } from "@/lib/app-error";
 import * as legerRepository from "@/repositories/walikelas-nilai-leger.repository";
+import { jenisRaporDariUjian, tahunAjaranIdDariUjian } from "@/lib/raporJenis";
 
 // ================================================================
 // KONFIGURASI
@@ -9,6 +10,11 @@ const JENIS_UAS = "asas";
 
 // ✅ FIX: kategori mapel yang ditampilkan di leger
 const KATEGORI_LEGER = ["umum", "koding"];
+
+// Leger akademik hanya punya kolom nilai mapel, jadi periode yang bisa dipilih
+// dibatasi ke jenis rapor yang memang berisi nilai akademik (AHB & ASAS).
+// Tahfizh punya lembar sendiri.
+const JENIS_LEGER = ["ahb", "asas"];
 
 // ================================================================
 // UTIL
@@ -21,25 +27,138 @@ function average(arr) {
   return nums.reduce((a, b) => a + b, 0) / nums.length;
 }
 
+const toArray = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+
+const semesterLabel = (s) => {
+  const n = Number(s);
+  return n === 1 ? "Ganjil" : n === 2 ? "Genap" : String(s ?? "-");
+};
+
+const LABEL_JENIS = {
+  ahb: "AHB",
+  asas: "ASAS",
+};
+
+// ================================================================
+// PERIODE (dasar tampilan: selector ujian)
+// ================================================================
+export async function getLegerBase({ userId }) {
+  try {
+    const [kelasList, ujianData] = await Promise.all([
+      legerRepository.findKelasByWalikelas(userId),
+      legerRepository.findUjianAksesRapor(),
+    ]);
+
+    const ujianList = ujianData
+      .filter((u) => JENIS_LEGER.includes(jenisRaporDariUjian(u)))
+      .sort((a, b) => {
+        const ta = (x) => x.expand?.tahun_ajaran_id;
+        const ka = `${ta(a)?.tahun ?? ""}-${ta(a)?.semester ?? ""}`;
+        const kb = `${ta(b)?.tahun ?? ""}-${ta(b)?.semester ?? ""}`;
+        return kb.localeCompare(ka);
+      })
+      .map((u) => {
+        const ta = u.expand?.tahun_ajaran_id;
+        const jenis = jenisRaporDariUjian(u);
+        return {
+          id: u.id,
+          jenis,
+          tahunAjaranId: tahunAjaranIdDariUjian(u),
+          tahun: ta?.tahun || "-",
+          semester: ta?.semester || "",
+          title: `${LABEL_JENIS[jenis] || u.nama_ujian} — ${ta?.tahun ?? "-"} · Smt ${semesterLabel(ta?.semester)}`,
+        };
+      });
+
+    return {
+      kelasList,
+      ujianList,
+      defaultUjianId: ujianList[0]?.id || "",
+      error: null,
+    };
+  } catch (error) {
+    console.error("Gagal memuat periode leger:", error);
+    return {
+      kelasList: [],
+      ujianList: [],
+      defaultUjianId: "",
+      error: describeError(error),
+    };
+  }
+}
+
 // ================================================================
 // LOAD DATA + AGREGASI LEGER
-// Memanggil repository (data) lalu melakukan seluruh perhitungan murni.
+// Perhitungannya SAMA PERSIS dengan halaman Cek & Print Rapor:
+//   nilai akhir = rata-rata komponen (formatif, sumatif, AHB, ASAS) yang ada
+//   seluruh nilai dibatasi `created <= tanggal_rapor` periode terpilih.
+// Dengan begitu angka & peringkat di leger identik dengan rapor tercetak.
 // ================================================================
-export async function getLegerData({ userId }) {
+export async function getLegerData({ userId, ujianId }) {
   try {
-    const kelasData = await legerRepository.findKelasByWalikelas(userId);
+    const ujianAll = (
+      await legerRepository.findUjianAksesRapor()
+    ).filter((u) => JENIS_LEGER.includes(jenisRaporDariUjian(u)));
+    const ujian = ujianAll.find((u) => u.id === ujianId) || ujianAll[0];
+    if (!ujian) {
+      return {
+        kelas: null,
+        periode: null,
+        siswaList: [],
+        mapelList: [],
+        nilaiAkhirMap: {},
+        jumlahMap: {},
+        rataRataMap: {},
+        rankMap: {},
+        mapelStats: {},
+        error: null,
+      };
+    }
+
+    const jenis = jenisRaporDariUjian(ujian);
+    const tahunAjaranId = tahunAjaranIdDariUjian(ujian);
+
+    // Kelas yang diasuh: pilih yang tahun ajarannya cocok dengan periode
+    // terpilih. Kalau tidak ada yang cocok (mis. kelas TA lama), pakai yang
+    // pertama — lebih baik daripada halaman mati.
+    const kelasAll = await legerRepository.findKelasByWalikelas(userId);
+    const kelasData =
+      kelasAll.find((k) => k.tahun_ajaran_id === tahunAjaranId) ||
+      kelasAll[0] ||
+      null;
+    if (!kelasData) {
+      return {
+        kelas: null,
+        periode: null,
+        siswaList: [],
+        mapelList: [],
+        nilaiAkhirMap: {},
+        jumlahMap: {},
+        rataRataMap: {},
+        rankMap: {},
+        mapelStats: {},
+        error: null,
+      };
+    }
+
+    // Batas nilai diambil dari pengaturan_rapor (tahun ajaran + jenis rapor),
+    // sumber yang sama dengan halaman cetak rapor.
+    const pengaturan = await legerRepository.findPengaturanRapor(
+      tahunAjaranId,
+      jenis,
+    );
+    const createdMax = pengaturan?.tanggal_rapor
+      ? `${String(pengaturan.tanggal_rapor).slice(0, 10)} 23:59:59.999Z`
+      : null;
 
     // ========== AMBIL MAPEL + GURU PENGAMPU ==========
-    const [siswaData, mapelKhusus, mapelTingkat, plotingData, ujianData] =
+    const [siswaData, mapelKhusus, mapelTingkat, plotingData, ujianBuka] =
       await Promise.all([
         legerRepository.findSiswaByKelas(kelasData.id),
         legerRepository.findMapelSpesifikKelas(kelasData.id),
         legerRepository.findMapelByTingkat(kelasData.tingkat),
         legerRepository.findPlotingGuruByKelas(kelasData.id),
-        legerRepository.findUjianAktifByKelas(
-          kelasData.id,
-          kelasData.tingkat,
-        ),
+        legerRepository.findUjianAktifByKelas(kelasData.id, kelasData.tingkat),
       ]);
 
     // ========== GABUNG & FILTER MAPEL ==========
@@ -71,11 +190,7 @@ export async function getLegerData({ userId }) {
           guruObj?.nama_lengkap || guruObj?.name || guruObj?.username;
 
         if (namaGuru) {
-          if (Array.isArray(plot.mapel_id)) {
-            plot.mapel_id.forEach((mId) => guruMap.set(mId, namaGuru));
-          } else {
-            guruMap.set(plot.mapel_id, namaGuru);
-          }
+          toArray(plot.mapel_id).forEach((mId) => guruMap.set(mId, namaGuru));
         }
       }
     });
@@ -109,20 +224,19 @@ export async function getLegerData({ userId }) {
       }));
 
     // ========== PERHITUNGAN NILAI ==========
-    // UTS / UAS (PER MAPEL)
-    const utsIds = ujianData
+    // UTS / UAS (PER MAPEL) — sama dengan halaman cetak rapor: seluruh ujian
+    // yang berstatus "buka", bukan hanya ujian yang sedang dipilih.
+    const utsIds = ujianBuka
       .filter((u) => u.jenis_ujian === JENIS_UTS)
       .map((u) => u.id);
-    const uasIds = ujianData
+    const uasIds = ujianBuka
       .filter((u) => u.jenis_ujian === JENIS_UAS)
       .map((u) => u.id);
 
-    let nilaiUjianData = [];
-    if (ujianData.length > 0) {
-      nilaiUjianData = await legerRepository.findNilaiUjianByUjianIds(
-        ujianData.map((u) => u.id),
-      );
-    }
+    const nilaiUjianData = await legerRepository.findNilaiUjianByUjianIds(
+      [...utsIds, ...uasIds],
+      { kelasId: kelasData.id, createdMax },
+    );
 
     // ✅ FIX: dikelompokkan per mapel -> per ujian -> per siswa
     // (sebelumnya tanpa mapel, sehingga nilai mapel terakhir menimpa
@@ -163,8 +277,8 @@ export async function getLegerData({ userId }) {
     });
 
     const [nfData, nsData] = await Promise.all([
-      legerRepository.findNilaiFormatifByKelas(kelasData.id),
-      legerRepository.findNilaiSumatifByKelas(kelasData.id),
+      legerRepository.findNilaiFormatifByKelas(kelasData.id, createdMax),
+      legerRepository.findNilaiSumatifByKelas(kelasData.id, createdMax),
     ]);
 
     const formatifValues = {};
@@ -263,8 +377,17 @@ export async function getLegerData({ userId }) {
       };
     });
 
+    const ta = ujian.expand?.tahun_ajaran_id;
+
     return {
       kelas: kelasData,
+      periode: {
+        id: ujian.id,
+        jenis,
+        tahun: ta?.tahun || "-",
+        semester: ta?.semester || "",
+        tanggalRapor: pengaturan?.tanggal_rapor || null,
+      },
       siswaList: siswaData,
       mapelList: sortedMapel,
       nilaiAkhirMap: nilaiAkhir,

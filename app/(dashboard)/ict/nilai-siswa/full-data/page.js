@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
+import ExportLegerPanel from "@/components/organism/rapor/ExportLegerPanel";
 
 // ================================================================
 // UTIL (sama seperti wali kelas)
@@ -147,6 +148,20 @@ export default function ICTPenilaianPage() {
 
   const user = getCurrentUser();
   const router = useRouter();
+  // Halaman ini dipakai juga oleh dashboard admin (re-export), jadi path
+  // segmen pertama diambil dari URL saat ini.
+  const [tema] = useState(() =>
+    typeof window !== "undefined" &&
+    window.location.pathname.split("/")[1] === "admin"
+      ? "theme-blue"
+      : "theme-black",
+  );
+  const [basePath] = useState(() =>
+    typeof window !== "undefined" &&
+    window.location.pathname.split("/")[1] === "admin"
+      ? "/admin"
+      : "/ict",
+  );
 
   // ============ LOAD SEMUA KELAS ============
   useEffect(() => {
@@ -1159,10 +1174,10 @@ export default function ICTPenilaianPage() {
   }
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-6">
+    <section className={`mx-auto max-w-7xl px-4 py-6 ${tema}`}>
       {/* Banner */}
       <div className="mb-5 w-full">
-        <div className="relative overflow-hidden rounded-2xl bg-black p-6 text-white shadow-lg md:p-8">
+        <div className="relative overflow-hidden rounded-2xl bg-accent-900 p-6 text-white shadow-lg md:p-8">
           <div className="pointer-events-none absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-white/5" />
           <div className="relative z-10">
             <span className="block text-xs font-semibold tracking-widest text-neutral-400">
@@ -1179,6 +1194,10 @@ export default function ICTPenilaianPage() {
         </div>
       </div>
 
+      <div className="mb-5">
+        <ExportLegerPanel />
+      </div>
+
       {/* Pilih Kelas + Info + Export/Import */}
       <div className="mb-5 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
         {/* Baris 1: pemilih kelas custom */}
@@ -1188,7 +1207,7 @@ export default function ICTPenilaianPage() {
             onClick={() => geserKelas(-1)}
             disabled={kelasIdx <= 0}
             aria-label="Kelas sebelumnya"
-            className="inline-flex h-12 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-neutral-300 bg-white text-neutral-700 transition hover:border-black hover:text-black active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-300 disabled:hover:text-neutral-700"
+            className="inline-flex h-12 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-neutral-300 bg-white text-neutral-700 transition hover:border-accent-600 hover:text-accent-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-300 disabled:hover:text-neutral-700"
           >
             <svg
               className="h-4 w-4"
@@ -1215,13 +1234,13 @@ export default function ICTPenilaianPage() {
               disabled={kelasList.length === 0}
               aria-haspopup="listbox"
               aria-expanded={kelasOpen}
-              className={`flex h-12 w-full items-center gap-3 rounded-xl border bg-white px-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-black/30 disabled:cursor-not-allowed disabled:bg-neutral-50 ${
+              className={`flex h-12 w-full items-center gap-3 rounded-xl border bg-white px-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-600/30 disabled:cursor-not-allowed disabled:bg-neutral-50 ${
                 kelasOpen
-                  ? "border-black ring-2 ring-black/10"
-                  : "border-neutral-300 hover:border-black"
+                  ? "border-accent-600 ring-2 ring-accent-600/10"
+                  : "border-neutral-300 hover:border-accent-600"
               }`}
             >
-              <span className="flex h-7 min-w-7 flex-shrink-0 items-center justify-center rounded-md bg-black px-1.5 text-xs font-bold text-white">
+              <span className="flex h-7 min-w-7 flex-shrink-0 items-center justify-center rounded-md bg-accent-900 px-1.5 text-xs font-bold text-white">
                 {kelasTerpilih?.tingkat ?? "-"}
               </span>
               <span className="min-w-0 flex-1">
@@ -1255,7 +1274,7 @@ export default function ICTPenilaianPage() {
               <>
                 {/* Backdrop: gelap di HP, transparan di desktop */}
                 <div
-                  className="fixed inset-0 z-[60] bg-black/40 sm:bg-transparent"
+                  className="fixed inset-0 z-[60] bg-accent-900/40 sm:bg-transparent"
                   onClick={tutupKelas}
                   aria-hidden="true"
                 />
@@ -1315,7 +1334,7 @@ export default function ICTPenilaianPage() {
                         onKeyDown={onKelasKeyDown}
                         placeholder="Cari kelas atau tingkat"
                         autoComplete="off"
-                        className="h-11 w-full rounded-lg bg-neutral-100 pl-9 pr-9 text-base text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-black/30 sm:text-sm"
+                        className="h-11 w-full rounded-lg bg-neutral-100 pl-9 pr-9 text-base text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent-600/30 sm:text-sm"
                       />
                       {searchKelas && (
                         <button
@@ -1358,7 +1377,7 @@ export default function ICTPenilaianPage() {
                               setActiveIdx(0);
                               kelasSearchRef.current?.focus();
                             }}
-                            className="mt-3 inline-flex h-8 items-center rounded-lg border border-neutral-300 px-3 text-xs font-semibold text-neutral-800 hover:border-black"
+                            className="mt-3 inline-flex h-8 items-center rounded-lg border border-neutral-300 px-3 text-xs font-semibold text-neutral-800 hover:border-accent-600"
                           >
                             Hapus pencarian
                           </button>
@@ -1395,14 +1414,14 @@ export default function ICTPenilaianPage() {
                                   isActive ? "bg-neutral-100" : ""
                                 } ${
                                   isSelected
-                                    ? "font-bold text-black"
+                                    ? "font-bold text-accent-700"
                                     : "font-medium text-neutral-700"
                                 }`}
                               >
                                 <span className="truncate">{k.nama_kelas}</span>
                                 {isSelected && (
                                   <svg
-                                    className="h-4 w-4 flex-shrink-0 text-black"
+                                    className="h-4 w-4 flex-shrink-0 text-accent-700"
                                     fill="none"
                                     viewBox="0 0 24 24"
                                     stroke="currentColor"
@@ -1437,7 +1456,7 @@ export default function ICTPenilaianPage() {
             onClick={() => geserKelas(1)}
             disabled={kelasIdx < 0 || kelasIdx >= kelasList.length - 1}
             aria-label="Kelas berikutnya"
-            className="inline-flex h-12 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-neutral-300 bg-white text-neutral-700 transition hover:border-black hover:text-black active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-300 disabled:hover:text-neutral-700"
+            className="inline-flex h-12 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-neutral-300 bg-white text-neutral-700 transition hover:border-accent-600 hover:text-accent-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-300 disabled:hover:text-neutral-700"
           >
             <svg
               className="h-4 w-4"
@@ -1484,7 +1503,7 @@ export default function ICTPenilaianPage() {
                 type="button"
                 onClick={() => importInputRef.current?.click()}
                 disabled={importing || mapel.length === 0}
-                className="inline-flex h-10 items-center justify-center gap-1.5 truncate rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-neutral-800 transition hover:border-black hover:bg-neutral-50 disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center gap-1.5 truncate rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-neutral-800 transition hover:border-accent-600 hover:bg-neutral-50 disabled:opacity-50"
               >
                 {importing
                   ? importProgress || "Mengimpor..."
@@ -1494,7 +1513,7 @@ export default function ICTPenilaianPage() {
                 type="button"
                 onClick={handleExportPerMapel}
                 disabled={exporting || mapel.length === 0}
-                className="inline-flex h-10 items-center justify-center gap-1.5 truncate rounded-lg bg-black px-3 text-xs font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center gap-1.5 truncate rounded-lg bg-accent-900 px-3 text-xs font-semibold text-white transition hover:bg-accent-700 disabled:opacity-50"
               >
                 {exporting
                   ? exportProgress || "Mengexport..."
@@ -1527,10 +1546,10 @@ export default function ICTPenilaianPage() {
                 key={item.id}
                 onClick={() =>
                   router.push(
-                    `/ict/nilai-siswa/full-data/${currentKelas.id}/${item.id}`,
+                    `${basePath}/nilai-siswa/full-data/${currentKelas.id}/${item.id}`,
                   )
                 }
-                className="group relative overflow-hidden rounded-2xl border border-neutral-200 bg-white p-5 pr-12 text-left shadow-sm transition-all duration-300 hover:border-black hover:bg-black hover:shadow-lg hover:shadow-neutral-400/40 active:scale-[0.98]"
+                className="group relative overflow-hidden rounded-2xl border border-neutral-200 bg-white p-5 pr-12 text-left shadow-sm transition-all duration-300 hover:border-accent-600 hover:bg-accent-900 hover:shadow-lg hover:shadow-accent-400/40 active:scale-[0.98]"
               >
                 <div className="flex items-start justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 transition-colors duration-300 group-hover:text-neutral-400">
@@ -1546,7 +1565,7 @@ export default function ICTPenilaianPage() {
                 </h2>
 
                 {item.kategori === KATEGORI_KODING && (
-                  <span className="mt-2 inline-block rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white transition-colors group-hover:bg-white group-hover:text-black">
+                  <span className="mt-2 inline-block rounded-full bg-accent-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white transition-colors group-hover:bg-white group-hover:text-accent-700">
                     Koding
                   </span>
                 )}
@@ -1554,7 +1573,7 @@ export default function ICTPenilaianPage() {
                 <hr className="my-3 border-neutral-100 transition-colors duration-300 group-hover:border-neutral-700" />
 
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-neutral-100 text-xs font-bold text-neutral-700 transition-colors duration-300 group-hover:border-neutral-600 group-hover:bg-neutral-800 group-hover:text-white">
+                  <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-neutral-100 text-xs font-bold text-neutral-700 transition-colors duration-300 group-hover:border-neutral-600 group-hover:bg-accent-700 group-hover:text-white">
                     {item.guru_pengampu !== "Belum ditentukan" &&
                     item.guru_pengampu !== "Walikelas"
                       ? item.guru_pengampu.substring(0, 2).toUpperCase()
@@ -1594,7 +1613,7 @@ export default function ICTPenilaianPage() {
       {/* Modal Hasil Import */}
       {importResult && (
         <div
-          className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-[80] flex items-end justify-center bg-accent-900/50 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setImportResult(null)}
         >
           <div
@@ -1643,7 +1662,7 @@ export default function ICTPenilaianPage() {
                       <p className="truncate text-sm font-bold text-neutral-900">
                         {s.mapelName || s.sheetName}
                         {s.isKoding && (
-                          <span className="ml-1.5 rounded-full bg-neutral-900 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-white">
+                          <span className="ml-1.5 rounded-full bg-accent-900 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-white">
                             Koding
                           </span>
                         )}
@@ -1654,7 +1673,7 @@ export default function ICTPenilaianPage() {
                     </div>
                     {s.status === "ok" && (
                       <div className="flex flex-wrap gap-1 text-[10px]">
-                        <span className="rounded-md bg-neutral-900 px-1.5 py-0.5 font-bold text-white">
+                        <span className="rounded-md bg-accent-900 px-1.5 py-0.5 font-bold text-white">
                           F: {s.formatif?.saved || 0}
                         </span>
                         <span className="rounded-md bg-neutral-300 px-1.5 py-0.5 font-bold text-neutral-900">
@@ -1709,7 +1728,7 @@ export default function ICTPenilaianPage() {
               <button
                 type="button"
                 onClick={() => setImportResult(null)}
-                className="inline-flex h-9 items-center justify-center rounded-lg bg-black px-4 text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-accent-900 px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-700"
               >
                 Tutup
               </button>

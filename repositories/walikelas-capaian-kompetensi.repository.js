@@ -32,3 +32,13 @@ export async function findCapaianKompetensi(filter) {
     requestKey: null,
   });
 }
+
+// Periode capaian: AHB & ASAS (satu capaian per mapel per kelas per ujian).
+export async function findUjianAksesRapor() {
+  const pb = await getServerPb();
+  return pb.collection("pengaturan_ujian").getFullList({
+    filter: `akses_rapor = true || akses_guru_rapor = true`,
+    expand: "tahun_ajaran_id",
+    requestKey: null,
+  });
+}

@@ -473,7 +473,7 @@ async function buildRapor(siswa, ujian, pengaturanRapor = null) {
         : Promise.resolve([]),
       kelasId
         ? db.getFullList("kehadiran_manual", {
-              filter: `siswa_id = "${sid}" && kelas_id = "${kelasId}"`,
+              filter: `siswa_id = "${sid}" && kelas_id = "${kelasId}" && ujian_id = "${ujian.id}"`,
               requestKey: null,
             })
             .catch((err) => {

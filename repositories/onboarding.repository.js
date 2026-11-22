@@ -24,25 +24,14 @@ export async function findAllAsAdmin(collection, options = {}) {
 
 export async function createDatabaseBackup(name) {
   const pb = await getAdminPb();
-  // Catatan: SDK `backups.create()` mengembalikan `true` (bukan record),
-  // jadi key backup diambil dari daftar backup (cocokkan nama / terbaru).
+  // SDK `backups.create()` mengembalikan `true` (bukan record).
   await pb.backups.create(name);
 
-  const list = await pb.backups.getFullList();
-  const match =
-    list.find((b) => b.key === name) ||
-    [...list].sort((a, b) =>
-      String(b.modified || "").localeCompare(String(a.modified || "")),
-    )[0] ||
-    null;
-
-  const key = match?.key || name;
-  if (!key) return { key: "", url: "" };
-
-  // Unduhan backup mewajibkan FILE token (bukan auth token) sebagai ?token=.
+  // Key backup sama dengan nama file yang dibuat, jadi tidak perlu
+  // mengambil seluruh daftar backup (bisa belasan ribu entri).
   const fileToken = await pb.files.getToken();
-  const url = pb.backups.getDownloadURL(fileToken, key);
-  return { key, url };
+  const url = pb.backups.getDownloadURL(fileToken, name);
+  return { key: name, url };
 }
 
 /* ============================ HAPUS MASSAL ============================ */

@@ -1,4 +1,5 @@
 import * as statusKelengkapanRepository from "@/repositories/walikelas-status-kelengkapan.repository";
+import { hitungKelengkapanTahfizh } from "@/lib/tahfizh-kelengkapan";
 
 /* ------------------------------------------------------------------ */
 /* Konfigurasi                                                         */
@@ -423,5 +424,64 @@ export async function getStatusKelengkapanReport({
   } catch (e) {
     console.error("Error menghitung kelengkapan:", e);
     return { error: e?.message || "Gagal menghitung kelengkapan rapor" };
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Kelengkapan tahfizh (nilai tahsin, predikat tahfizh, catatan)       */
+/* ------------------------------------------------------------------ */
+
+// Track tahfizh: nilai tahsin, predikat tahfizh, catatan tahsin, dan catatan
+// tahfizh untuk satu kelas pada satu tahun ajaran.
+export async function getStatusKelengkapanTahfizh({ kelasId, tahunAjaranId }) {
+  try {
+    if (!kelasId || !tahunAjaranId) {
+      return { tahfizh: null, error: null };
+    }
+
+    const kelas = await statusKelengkapanRepository.findKelasById(kelasId);
+    if (!kelas) return { tahfizh: null, error: null };
+
+    const tingkat = String(kelas.tingkat ?? "");
+    const [siswa, komponen] = await Promise.all([
+      statusKelengkapanRepository.findSiswaByKelas(kelasId),
+      statusKelengkapanRepository.findKomponenTahfizh({ tingkat, tahunAjaranId }),
+    ]);
+
+    const kategoriList = Array.from(new Set(komponen.map((k) => k.kategori)));
+
+    const [predikatRows, nilaiTahsin, catatanTahsin, catatanTahfizh] =
+      await Promise.all([
+        Promise.all(
+          kategoriList.map((kategori) =>
+            statusKelengkapanRepository
+              .findPredikatTahfizh({
+                kategori,
+                komponenIds: komponen
+                  .filter((k) => k.kategori === kategori)
+                  .map((k) => k.id),
+                tahunAjaranId,
+              })
+              .then((rows) => ({ kategori, rows })),
+          ),
+        ),
+        statusKelengkapanRepository.findNilaiTahsin({ kelasId, tahunAjaranId }),
+        statusKelengkapanRepository.findTahsinCatatan({ kelasId, tahunAjaranId }),
+        statusKelengkapanRepository.findTahfizhCatatan({ kelasId, tahunAjaranId }),
+      ]);
+
+    const tahfizh = hitungKelengkapanTahfizh({
+      siswa,
+      komponen,
+      predikat: predikatRows.flatMap((r) => r.rows),
+      nilaiTahsin,
+      catatanTahsin,
+      catatanTahfizh,
+    });
+
+    return { tahfizh, error: null };
+  } catch (e) {
+    console.error("Error menghitung kelengkapan tahfizh:", e);
+    return { error: e?.message || "Gagal menghitung kelengkapan tahfizh" };
   }
 }

@@ -17,3 +17,7 @@ export async function getMonitoringKesiapanNilaiUjian(params) {
 export async function getMonitoringKesiapanReports(params) {
   return kesiapanService.getMonitoringKesiapanReports(params);
 }
+
+export async function getMonitoringTahfizh(params) {
+  return kesiapanService.getMonitoringTahfizh(params);
+}

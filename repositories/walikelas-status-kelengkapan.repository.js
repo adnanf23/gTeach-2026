@@ -109,3 +109,75 @@ export async function findNilaiUjianKelas({ ujianId, kelasId }) {
     fields: "id,siswa_id,ploting_guru_id,mapel_id,nilai",
   });
 }
+
+/* ───────────── data tahfizh per kelas ───────────── */
+
+export async function findKelasById(kelasId) {
+  const pb = await getServerPb();
+  return pb.collection("kelas").getOne(kelasId, {
+    fields: "id,nama_kelas,tingkat,tahun_ajaran_id",
+  });
+}
+
+export async function findSiswaByKelas(kelasId) {
+  const pb = await getServerPb();
+  return pb.collection("siswa").getFullList({
+    batch: 500,
+    filter: `kelas_id = "${kelasId}"`,
+    sort: "nama_siswa",
+    fields: "id,nama_siswa",
+  });
+}
+
+// Komponen tahfizh tersimpan per tingkat (bukan per kelas).
+export async function findKomponenTahfizh({ tingkat, tahunAjaranId }) {
+  const pb = await getServerPb();
+  return pb.collection("tahfizh_komponen").getFullList({
+    batch: 500,
+    filter: `tingkat = "${tingkat}" && tahun_ajaran_id = "${tahunAjaranId}"`,
+    fields: "id,komponen,kategori,mapel_id,tingkat",
+  });
+}
+
+// Predikat per kategori (nama koleksi mengikuti kategori komponen).
+export async function findPredikatTahfizh({
+  kategori,
+  komponenIds,
+  tahunAjaranId,
+}) {
+  if (!komponenIds.length) return [];
+  const pb = await getServerPb();
+  const kf = komponenIds.map((id) => `komponen_id = "${id}"`).join(" || ");
+  return pb.collection(`tahfizh_${kategori}`).getFullList({
+    batch: 500,
+    filter: `(${kf}) && tahun_ajaran_id = "${tahunAjaranId}"`,
+    fields: "id,siswa_id,komponen_id,predikat",
+  });
+}
+
+export async function findNilaiTahsin({ kelasId, tahunAjaranId }) {
+  const pb = await getServerPb();
+  return pb.collection("tahfizh_nilai_tahsin").getFullList({
+    batch: 500,
+    filter: `kelas_id = "${kelasId}" && tahun_ajaran_id = "${tahunAjaranId}"`,
+    fields: "id,siswa_id,nilai",
+  });
+}
+
+export async function findTahsinCatatan({ kelasId, tahunAjaranId }) {
+  const pb = await getServerPb();
+  return pb.collection("tahfizh_tahsin_catatan").getFullList({
+    batch: 500,
+    filter: `kelas_id = "${kelasId}" && tahun_ajaran_id = "${tahunAjaranId}"`,
+    fields: "id,siswa_id,catatan",
+  });
+}
+
+export async function findTahfizhCatatan({ kelasId, tahunAjaranId }) {
+  const pb = await getServerPb();
+  return pb.collection("tahfizh_catatan").getFullList({
+    batch: 500,
+    filter: `kelas_id = "${kelasId}" && tahun_ajaran_id = "${tahunAjaranId}"`,
+    fields: "id,siswa_id,catatan",
+  });
+}

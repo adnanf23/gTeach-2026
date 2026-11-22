@@ -147,6 +147,12 @@ const NAV_SECTIONS = [
             icon: "summary",
           },
           {
+            key: "download-nilai",
+            label: "Download All Nilai",
+            href: "/ict/nilai-siswa/download-nilai",
+            icon: "resource",
+          },
+          {
             key: "presentase",
             label: "Presentase",
             href: "/ict/presentase",

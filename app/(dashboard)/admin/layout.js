@@ -147,10 +147,22 @@ const NAV_GROUPS = [
     icon: "nilai",
     children: [
       {
+        key: "all-nilai",
+        label: "All Nilai",
+        href: "/admin/nilai-siswa/all-nilai",
+        icon: "nilai",
+      },
+      {
         key: "rekap-nilai",
         label: "Rekap Nilai",
         href: "/admin/nilai-siswa/rekap-nilai",
         icon: "nilai",
+      },
+      {
+        key: "download-nilai",
+        label: "Download All Nilai",
+        href: "/admin/nilai-siswa/download-nilai",
+        icon: "monitoring",
       },
     ],
   },

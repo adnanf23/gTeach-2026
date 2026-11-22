@@ -181,7 +181,7 @@ const IMPORT_SECTIONS = [
 const CARD = "rounded-2xl border border-slate-200 bg-white shadow-sm";
 const BTN =
   "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-50";
-const BTN_PRIMARY = `${BTN} bg-neutral-900 text-white hover:bg-neutral-800`;
+const BTN_PRIMARY = `${BTN} bg-accent-900 text-white hover:bg-accent-700`;
 const BTN_OUTLINE = `${BTN} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`;
 const BTN_GHOST = `${BTN} text-slate-600 hover:bg-slate-100`;
 const BTN_DANGER = `${BTN} bg-red-600 text-white hover:bg-red-700`;
@@ -370,7 +370,7 @@ function SectionHeader({ title, description, children }) {
 function Toast({ toast }) {
   if (!toast) return null;
   const tones = {
-    success: "bg-neutral-900 text-white",
+    success: "bg-accent-900 text-white",
     error: "bg-red-600 text-white",
     info: "bg-slate-800 text-white",
   };
@@ -388,6 +388,19 @@ function Toast({ toast }) {
 // PAGE
 // ================================================================
 export default function ICTPenilaianMapelPage() {
+  // Halaman ini juga dipakai dashboard admin (re-export): path dasar ikut URL.
+  const [tema] = useState(() =>
+    typeof window !== "undefined" &&
+    window.location.pathname.split("/")[1] === "admin"
+      ? "theme-blue"
+      : "theme-black",
+  );
+  const [basePath] = useState(() =>
+    typeof window !== "undefined" &&
+    window.location.pathname.split("/")[1] === "admin"
+      ? "/admin"
+      : "/ict",
+  );
   const params = useParams();
   const kelasId = params?.kelasId;
   const mapelId = params?.mapelId;
@@ -560,7 +573,7 @@ export default function ICTPenilaianMapelPage() {
   function pindahKeMapel(item) {
     setQuickOpen(false);
     setQuickSearch("");
-    router.push(`/ict/nilai-siswa/full-data/${kelasId}/${item.id}`);
+    router.push(`${basePath}/nilai-siswa/full-data/${kelasId}/${item.id}`);
   }
 
   const quickList = useMemo(() => {
@@ -2389,7 +2402,7 @@ export default function ICTPenilaianMapelPage() {
           Kelas atau mata pelajaran tidak ditemukan.
         </p>
         <button
-          onClick={() => router.push("/ict/nilai-siswa/full-data")}
+          onClick={() => router.push(`${basePath}/nilai-siswa/full-data`)}
           className={`${BTN_OUTLINE} mt-4`}
         >
           <Icon name="back" />
@@ -2466,7 +2479,7 @@ export default function ICTPenilaianMapelPage() {
   );
 
   return (
-    <section className="relative isolate mx-auto max-w-7xl space-y-5 px-4 py-6 lg:px-8 lg:py-8">
+    <section className={`relative isolate mx-auto max-w-7xl space-y-5 px-4 py-6 lg:px-8 lg:py-8 ${tema}`}>
       <Toast toast={toast} />
 
       <input
@@ -2484,14 +2497,14 @@ export default function ICTPenilaianMapelPage() {
       {/* HEADER */}
       <div className="space-y-3">
         <button
-          onClick={() => router.push("/ict/nilai-siswa/full-data")}
+          onClick={() => router.push(`${basePath}/nilai-siswa/full-data`)}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-neutral-900"
         >
           <Icon name="back" />
           Kembali ke daftar kelas
         </button>
 
-        <div className="relative z-40 rounded-2xl bg-neutral-900 p-3 text-white shadow-sm min-[360px]:p-4 sm:px-7 sm:py-6">
+        <div className="relative z-40 rounded-2xl bg-accent-900 p-3 text-white shadow-sm min-[360px]:p-4 sm:px-7 sm:py-6">
           <div className="flex flex-col gap-3 min-[360px]:gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="min-w-0">
               <p className="text-[13px] text-neutral-300 min-[360px]:text-sm">
@@ -2637,7 +2650,7 @@ export default function ICTPenilaianMapelPage() {
                                 onClick={() => pindahKeMapel(m)}
                                 className={`flex w-full items-center gap-2.5 px-2.5 py-2 text-left transition-colors min-[360px]:gap-3 min-[360px]:px-3 ${
                                   isCurrent
-                                    ? "cursor-default bg-neutral-900 text-white"
+                                    ? "cursor-default bg-accent-900 text-white"
                                     : "hover:bg-neutral-100 focus:bg-neutral-100 focus:outline-none"
                                 }`}
                               >
@@ -2876,7 +2889,7 @@ export default function ICTPenilaianMapelPage() {
                       onClick={() => setSelectedUjianId(u.id)}
                       className={`${BTN} border ${
                         selectedUjianId === u.id
-                          ? "border-neutral-900 bg-neutral-900 text-white"
+                          ? "border-accent-900 bg-accent-900 text-white"
                           : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                     >
@@ -2914,7 +2927,7 @@ export default function ICTPenilaianMapelPage() {
                       </p>
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
                         <div
-                          className="h-full rounded-full bg-neutral-900 transition-all"
+                          className="h-full rounded-full bg-accent-900 transition-all"
                           style={{
                             width: `${ujianStat.total ? (ujianStat.filled / ujianStat.total) * 100 : 0}%`,
                           }}
@@ -3239,9 +3252,9 @@ export default function ICTPenilaianMapelPage() {
                 <span
                   className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
                     i < scanStepIdx
-                      ? "bg-neutral-900 text-white"
+                      ? "bg-accent-900 text-white"
                       : i === scanStepIdx
-                        ? "bg-neutral-900 text-white ring-4 ring-neutral-200"
+                        ? "bg-accent-900 text-white ring-4 ring-neutral-200"
                         : "bg-slate-100 text-slate-400"
                   }`}
                 >
@@ -3323,7 +3336,7 @@ export default function ICTPenilaianMapelPage() {
                 <div className="mx-auto max-w-md">
                   <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full bg-neutral-900 transition-all duration-200"
+                      className="h-full rounded-full bg-accent-900 transition-all duration-200"
                       style={{ width: `${scanProgress}%` }}
                     />
                   </div>
@@ -3338,7 +3351,7 @@ export default function ICTPenilaianMapelPage() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-md bg-neutral-900 px-2 py-1 font-bold text-white">
+                    <span className="rounded-md bg-accent-900 px-2 py-1 font-bold text-white">
                       {scanDetectedTp}
                     </span>
                     <span className="rounded-md bg-slate-100 px-2 py-1 text-slate-600">

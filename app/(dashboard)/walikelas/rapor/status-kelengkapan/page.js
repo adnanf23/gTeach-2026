@@ -1,5 +1,8 @@
 "use client";
 
+// Status kelengkapan rapor (akademik + tahfizh) untuk walikelas.
+// Tampilan: kartu daftar bersih, klik kartu mapel / komponen untuk melihat detail.
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pb, getCurrentUser } from "@/lib/pocketbase";
 import {
@@ -7,11 +10,14 @@ import {
   getStatusKelengkapanBase,
   getStatusKelengkapanNilaiUjian,
   getStatusKelengkapanReport,
+  getStatusKelengkapanTahfizh,
 } from "@/actions/walikelas-status-kelengkapan.action";
 
 /* ------------------------------------------------------------------ */
 /* Konfigurasi                                                         */
 /* ------------------------------------------------------------------ */
+
+const CARD = "rounded-2xl bg-white shadow-[0_2px_14px_rgba(59,110,245,0.07)]";
 
 const TONE = {
   ok: {
@@ -21,9 +27,9 @@ const TONE = {
     label: "Lengkap",
   },
   partial: {
-    bar: "bg-blue-500",
-    dot: "bg-blue-500",
-    pill: "bg-blue-50 text-blue-700 ring-blue-600/20",
+    bar: "bg-[#3b6ef5]",
+    dot: "bg-[#3b6ef5]",
+    pill: "bg-[#eef3ff] text-[#2f5ee0] ring-[#3b6ef5]/20",
     label: "Belum lengkap",
   },
   empty: {
@@ -51,6 +57,9 @@ const TONE = {
 /* ------------------------------------------------------------------ */
 
 const ids = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+
+// Halaman ini hanya menilai periode rapor (AHB & ASAS).
+const JENIS_UJIAN_RAPOR = ["ahb", "asas"];
 
 const stateOf = (done, total) => {
   if (total === 0) return "na";
@@ -100,6 +109,11 @@ const IconChevron = ({ className = "h-4 w-4" }) => (
     <path d="M5 8l5 5 5-5" />
   </svg>
 );
+const IconChevronRight = ({ className = "h-4 w-4" }) => (
+  <svg {...svgProps} className={className}>
+    <path d="M8 5l5 5-5 5" />
+  </svg>
+);
 const IconCheck = ({ className = "h-4 w-4" }) => (
   <svg {...svgProps} className={className}>
     <path d="M4.5 10.5l3.5 3.5 7.5-8" />
@@ -115,6 +129,11 @@ const IconRefresh = ({ className = "h-4 w-4" }) => (
     <path d="M16 10a6 6 0 10-1.8 4.3M16 4.5V8h-3.5" />
   </svg>
 );
+const IconClose = ({ className = "h-4 w-4" }) => (
+  <svg {...svgProps} className={className}>
+    <path d="M5 5l10 10M15 5L5 15" />
+  </svg>
+);
 
 /* ------------------------------------------------------------------ */
 /* Komponen dasar                                                      */
@@ -122,7 +141,7 @@ const IconRefresh = ({ className = "h-4 w-4" }) => (
 
 const STROKE = {
   ok: "stroke-emerald-500",
-  partial: "stroke-blue-500",
+  partial: "stroke-[#3b6ef5]",
   empty: "stroke-rose-500",
   na: "stroke-slate-300",
   almost: "stroke-amber-500",
@@ -130,7 +149,7 @@ const STROKE = {
 
 const SOFT = {
   ok: "bg-emerald-50 text-emerald-600",
-  partial: "bg-blue-50 text-blue-600",
+  partial: "bg-[#eef3ff] text-[#3b6ef5]",
   empty: "bg-rose-50 text-rose-600",
   na: "bg-slate-100 text-slate-400",
   almost: "bg-amber-50 text-amber-600",
@@ -173,6 +192,37 @@ function StateBadge({ state, className = "h-9 w-9" }) {
   );
 }
 
+// Kotak persegi berisi inisial (pengganti logo di desain referensi)
+function Avatar({ name, large }) {
+  const initial = (name || "?").trim().charAt(0).toUpperCase();
+  return (
+    <div
+      className={`flex shrink-0 items-center justify-center rounded-xl bg-[#eef3ff] font-bold text-[#3b6ef5] ${
+        large
+          ? "h-14 w-14 text-xl"
+          : "h-12 w-12 text-lg sm:h-14 sm:w-14 sm:text-xl"
+      }`}
+    >
+      {initial}
+    </div>
+  );
+}
+
+function Tag({ tone = "gray", children }) {
+  const tones = {
+    violet: "bg-[#eef3ff] text-[#3b6ef5]",
+    gray: "bg-gray-100 text-gray-600",
+    rose: "bg-rose-50 text-rose-600",
+  };
+  return (
+    <span
+      className={`inline-flex max-w-full items-center truncate rounded-md px-2 py-0.5 text-[11px] font-medium ${tones[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+
 function Ring({ percent, state, size = 104, stroke = 10, children }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -206,22 +256,56 @@ function Ring({ percent, state, size = 104, stroke = 10, children }) {
 
 function Segmented({ value, onChange, options }) {
   return (
-    <div className="inline-flex rounded-xl bg-slate-100 p-1">
+    <div className="inline-flex rounded-xl bg-white p-1 shadow-[0_2px_10px_rgba(59,110,245,0.08)]">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
-          className={`rounded-lg px-3 py-1.5 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+          className={`rounded-lg px-3.5 py-2 text-[13px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3b6ef5] ${
             value === o.value
-              ? "bg-white text-slate-900 shadow-sm"
+              ? "bg-[#3b6ef5] text-white shadow-[0_6px_14px_rgba(59,110,245,0.28)]"
               : "text-slate-500 hover:text-slate-800"
           }`}
         >
           {o.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+// Di mobile tampil sebagai bottom sheet, di layar lebar sebagai dialog tengah.
+function Modal({ children, onClose, label }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+      <div
+        className="absolute inset-0 bg-gray-900/40 backdrop-blur-[2px]"
+        onClick={onClose}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl ring-1 ring-black/5 sm:max-w-xl sm:rounded-2xl sm:p-6"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup"
+          className="absolute right-4 top-4 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+        >
+          <IconClose />
+        </button>
+        {children}
+      </div>
     </div>
   );
 }
@@ -304,7 +388,7 @@ function Select({
         aria-expanded={open}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKeyDown}
-        className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-sm shadow-sm transition hover:border-slate-300 focus:outline-none focus-visible:border-indigo-500 focus-visible:ring-4 focus-visible:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+        className="flex h-11 w-full items-center justify-between gap-3 rounded-xl bg-white px-3.5 text-left text-[13.5px] shadow-[0_2px_10px_rgba(59,110,245,0.08)] ring-1 ring-[#e4e6f2] transition hover:ring-[#cddcfd] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3b6ef5] disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
       >
         <span
           className={`truncate ${selected ? "text-slate-900" : "text-slate-400"}`}
@@ -321,7 +405,7 @@ function Select({
       {open && (
         <ul
           role="listbox"
-          className="absolute left-0 z-30 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg ring-1 ring-black/5 sm:min-w-[15rem]"
+          className="absolute left-0 z-30 mt-2 max-h-72 w-full overflow-auto rounded-xl bg-white p-1 shadow-[0_12px_32px_rgba(15,23,42,0.14)] ring-1 ring-gray-100 sm:min-w-[15rem]"
         >
           {options.map((o, i) => (
             <li
@@ -334,10 +418,10 @@ function Select({
               onMouseEnter={() => setActive(i)}
               onClick={() => pick(o)}
               className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm ${
-                active === i ? "bg-slate-100" : ""
+                active === i ? "bg-[#f5f8ff]" : ""
               } ${
                 o.value === value
-                  ? "font-medium text-indigo-700"
+                  ? "font-medium text-[#3b6ef5]"
                   : "text-slate-700"
               }`}
             >
@@ -392,121 +476,413 @@ function Stat({
   );
 }
 
+// Kartu daftar generik: avatar, judul + tag, subjudul, ringkasan kanan, panah.
+function ListCard({
+  name,
+  title,
+  tags,
+  subtitle,
+  subtitleTone,
+  right,
+  onClick,
+}) {
+  const Wrapper = onClick ? "button" : "div";
+  return (
+    <Wrapper
+      {...(onClick ? { type: "button", onClick } : {})}
+      className={`group flex w-full items-center gap-4 p-4 text-left transition sm:gap-5 sm:p-5 ${CARD} ring-1 ring-transparent ${
+        onClick ? "hover:ring-[#cddcfd]" : ""
+      }`}
+    >
+      <Avatar name={name} />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="truncate text-[15px] font-semibold text-gray-900">
+            {title}
+          </h3>
+          {tags}
+        </div>
+        {subtitle && (
+          <p
+            className={`mt-1.5 line-clamp-1 text-[12.5px] ${
+              subtitleTone || "text-gray-500"
+            }`}
+          >
+            {subtitle}
+          </p>
+        )}
+      </div>
+      {right && (
+        <div className="hidden shrink-0 flex-col items-end gap-1.5 sm:flex">
+          {right}
+        </div>
+      )}
+      {onClick && (
+        <IconChevronRight className="h-4 w-4 shrink-0 text-gray-300 transition group-hover:text-[#3b6ef5]" />
+      )}
+    </Wrapper>
+  );
+}
+
+function MissingChips({ items, title }) {
+  if (!items.length) return null;
+  return (
+    <div className="border-t border-gray-100 pt-4">
+      <p className="text-[12.5px] font-semibold text-gray-700">
+        {title} ({items.length})
+      </p>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {items.map((m) => (
+          <li
+            key={m.id}
+            className="rounded-lg bg-[#f5f8ff] px-2.5 py-1.5 text-xs text-slate-700"
+          >
+            {m.nama}
+            {m.detail && <span className="text-slate-400"> {m.detail}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function KomponenRow({ r }) {
+  const [open, setOpen] = useState(false);
+  const percent = pct(r.done, r.total);
+  return (
+    <>
+      <ListCard
+        name={r.komponen}
+        title={r.komponen}
+        tags={r.kategori ? <Tag tone="violet">{r.kategori}</Tag> : null}
+        subtitle={`${r.done}/${r.total} predikat terisi${
+          r.missing.length ? `, ${r.missing.length} siswa belum diisi` : ""
+        }`}
+        subtitleTone={r.missing.length ? "text-rose-600" : "text-emerald-600"}
+        right={
+          <>
+            <Pill state={r.state} />
+            <span className="text-[12px] tabular-nums text-gray-400">
+              {percent}%
+            </span>
+          </>
+        }
+        onClick={() => setOpen(true)}
+      />
+      {open && (
+        <Modal onClose={() => setOpen(false)} label={`Detail ${r.komponen}`}>
+          <div className="space-y-5">
+            <div className="flex items-start gap-4 pr-8">
+              <Avatar name={r.komponen} large />
+              <div className="min-w-0">
+                <h3 className="text-lg font-semibold leading-snug text-gray-900">
+                  {r.komponen}
+                </h3>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {r.kategori && <Tag tone="violet">{r.kategori}</Tag>}
+                  <Pill state={r.state} />
+                </div>
+              </div>
+            </div>
+            <Stat label="Predikat terisi" done={r.done} expected={r.total} />
+            <MissingChips items={r.missing} title="Siswa belum diisi" />
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
 function MapelRow({ r, ujianId }) {
   const [open, setOpen] = useState(false);
 
   const guruTone = r.noPlot
     ? r.isFallback
-      ? "text-blue-600"
+      ? "text-[#3b6ef5]"
       : "text-rose-600"
     : "text-slate-500";
 
+  const mini = (label, done, expected, blocked) => (
+    <span className="inline-flex items-center gap-1.5 text-[12.5px] text-gray-600">
+      <Dot state={blocked ? "na" : stateOf(done, expected)} />
+      {label}{" "}
+      <span className="tabular-nums text-gray-400">
+        {blocked ? "-" : `${pct(done, expected)}%`}
+      </span>
+    </span>
+  );
+
+  const ujianEmpty = r.uApplies
+    ? ""
+    : ujianId
+      ? "Tidak berlaku untuk kelas ini"
+      : "Belum ada ujian dipilih";
+
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <StateBadge state={r.state} />
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-blue-600">{r.mapel}</p>
-            <p className={`truncate text-xs ${guruTone}`}>
-              {r.guru}
-              {r.isFallback && (
-                <span className="text-slate-400"> · {r.fallbackLabel}</span>
-              )}
-            </p>
+    <>
+      <ListCard
+        name={r.mapel}
+        title={r.mapel}
+        tags={<Pill state={r.state} />}
+        subtitle={
+          <>
+            {r.guru}
+            {r.isFallback && (
+              <span className="text-slate-400"> · {r.fallbackLabel}</span>
+            )}
+          </>
+        }
+        subtitleTone={guruTone}
+        right={
+          <>
+            <div className="flex items-center gap-3">
+              {mini("F", r.fDone, r.fExpected, r.noTp)}
+              {mini("S", r.sDone, r.sExpected, r.noLm)}
+              {mini("U", r.uDone, r.uExpected, !r.uApplies)}
+            </div>
+            <span className="text-[12px] text-gray-400">
+              {r.missing.length > 0
+                ? `${r.missing.length} siswa perlu dilengkapi`
+                : "Semua siswa lengkap"}
+            </span>
+          </>
+        }
+        onClick={() => setOpen(true)}
+      />
+      {open && (
+        <Modal onClose={() => setOpen(false)} label={`Detail ${r.mapel}`}>
+          <div className="space-y-5">
+            <div className="flex items-start gap-4 pr-8">
+              <Avatar name={r.mapel} large />
+              <div className="min-w-0">
+                <h3 className="text-lg font-semibold leading-snug text-gray-900">
+                  {r.mapel}
+                </h3>
+                <p className={`mt-1 text-[12.5px] ${guruTone}`}>
+                  {r.guru}
+                  {r.isFallback && (
+                    <span className="text-slate-400"> · {r.fallbackLabel}</span>
+                  )}
+                </p>
+                <div className="mt-2">
+                  <Pill state={r.state} />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-4 rounded-xl bg-[#f5f8ff] p-4 sm:grid-cols-3">
+              <Stat
+                label="Formatif"
+                done={r.fDone}
+                expected={r.fExpected}
+                note={`${r.tpCount} TP`}
+                emptyText={r.noTp ? "TP belum dibuat" : ""}
+                emptyTone="text-rose-600"
+              />
+              <Stat
+                label="Sumatif"
+                done={r.sDone}
+                expected={r.sExpected}
+                note={`${r.lmCount} LM`}
+                emptyText={r.noLm ? "Lingkup materi belum dibuat" : ""}
+                emptyTone="text-rose-600"
+              />
+              <Stat
+                label="Ujian"
+                done={r.uDone}
+                expected={r.uExpected}
+                emptyText={ujianEmpty}
+              />
+            </div>
+
+            <MissingChips items={r.missing} title="Siswa perlu dilengkapi" />
           </div>
-        </div>
-        <Pill state={r.state} />
-      </div>
-
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <Stat
-          label="Formatif"
-          done={r.fDone}
-          expected={r.fExpected}
-          note={`${r.tpCount} TP`}
-          emptyText={r.noTp ? "TP belum dibuat" : ""}
-          emptyTone="text-rose-600"
-        />
-        <Stat
-          label="Sumatif"
-          done={r.sDone}
-          expected={r.sExpected}
-          note={`${r.lmCount} LM`}
-          emptyText={r.noLm ? "Lingkup materi belum dibuat" : ""}
-          emptyTone="text-rose-600"
-        />
-        <Stat
-          label="Ujian"
-          done={r.uDone}
-          expected={r.uExpected}
-          emptyText={
-            r.uApplies
-              ? ""
-              : ujianId
-                ? "Tidak berlaku untuk kelas ini"
-                : "Belum ada ujian dipilih"
-          }
-        />
-      </div>
-
-      {r.missing.length > 0 && (
-        <div className="mt-4 border-t border-slate-100 pt-3">
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            className="flex items-center gap-1.5 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-          >
-            {r.missing.length} siswa perlu dilengkapi
-            <IconChevron
-              className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
-            />
-          </button>
-          {open && (
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {r.missing.map((m) => (
-                <li
-                  key={m.id}
-                  className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 ring-1 ring-inset ring-slate-200"
-                >
-                  {m.nama}
-                  <span className="text-slate-400"> {m.detail}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        </Modal>
       )}
-    </div>
+    </>
   );
 }
 
 function CapaianCard({ i }) {
-  const row = (label, ok) => (
-    <p className="flex items-center gap-2 text-sm text-slate-700">
-      <Dot state={ok ? "ok" : "empty"} />
-      <span>{label}</span>
-      <span
-        className={`ml-auto text-xs ${ok ? "text-emerald-600" : "text-rose-600"}`}
-      >
-        {ok ? "Terisi" : "Belum diisi"}
-      </span>
-    </p>
-  );
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <StateBadge state={i.state} />
-          <p className="truncate font-semibold text-blue-600">{i.mapel}</p>
+    <ListCard
+      name={i.mapel}
+      title={i.mapel}
+      tags={<Pill state={i.state} />}
+      subtitle={
+        i.tinggi && i.rendah
+          ? "Capaian tinggi dan rendah sudah terisi"
+          : !i.tinggi && !i.rendah
+            ? "Capaian tinggi dan rendah belum diisi"
+            : i.tinggi
+              ? "Capaian rendah belum diisi"
+              : "Capaian tinggi belum diisi"
+      }
+      subtitleTone={i.tinggi && i.rendah ? "text-emerald-600" : "text-rose-600"}
+      right={
+        <div className="flex items-center gap-3 text-[12.5px] text-gray-600">
+          <span className="inline-flex items-center gap-1.5">
+            <Dot state={i.tinggi ? "ok" : "empty"} />
+            Tinggi
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Dot state={i.rendah ? "ok" : "empty"} />
+            Rendah
+          </span>
         </div>
-        <Pill state={i.state} />
+      }
+    />
+  );
+}
+
+function TahfizhPanel({ t, loading, filter }) {
+  if (!t) return <Skeleton />;
+  const onlyIssues = filter === "belum";
+
+  const cards = [
+    {
+      key: "predikat",
+      title: "Nilai tahfizh",
+      big: t.predikat.total ? `${t.predikat.percent}%` : "-",
+      sub: t.predikat.total
+        ? `${t.predikat.done} dari ${t.predikat.total} predikat`
+        : "Belum ada komponen",
+    },
+    {
+      key: "tahsin",
+      title: "Nilai tahsin",
+      big: t.nilaiTahsin.total
+        ? `${t.nilaiTahsin.done}/${t.nilaiTahsin.total}`
+        : "-",
+      sub: "siswa sudah punya nilai",
+    },
+    {
+      key: "catTahsin",
+      title: "Catatan tahsin",
+      big: t.catatanTahsin.total
+        ? `${t.catatanTahsin.done}/${t.catatanTahsin.total}`
+        : "-",
+      sub: "siswa sudah punya catatan",
+    },
+    {
+      key: "catTahfizh",
+      title: "Catatan tahfizh",
+      big: t.catatanTahfizh.total
+        ? `${t.catatanTahfizh.done}/${t.catatanTahfizh.total}`
+        : "-",
+      sub: "siswa sudah punya catatan",
+    },
+  ];
+
+  const komponenShown = t.komponenRows.filter(
+    (r) => !onlyIssues || r.state !== "ok",
+  );
+
+  return (
+    <div
+      className={`space-y-6 transition-opacity ${loading ? "opacity-60" : ""}`}
+    >
+      <section
+        className={`flex flex-col items-center gap-5 p-5 sm:flex-row sm:items-center sm:gap-8 sm:p-6 ${CARD}`}
+      >
+        <Ring percent={t.overall.percent} state={t.overall.state}>
+          <span className="text-2xl font-semibold tabular-nums text-slate-900">
+            {t.overall.percent}%
+          </span>
+        </Ring>
+        <div className="w-full min-w-0 text-center sm:flex-1 sm:text-left">
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:justify-start">
+            <h2 className="text-lg font-semibold text-slate-900 sm:text-xl">
+              {t.ready ? "Rapor tahfizh siap" : "Rapor tahfizh belum siap"}
+            </h2>
+            <Pill state={t.overall.state} />
+          </div>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+            {t.siswaCount} siswa, {t.komponenCount} komponen tahfizh tingkat
+            ini.
+          </p>
+        </div>
+      </section>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map((c) => (
+          <div key={c.key} className={`p-4 ${CARD}`}>
+            <p className="text-sm font-medium text-slate-600">{c.title}</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums text-slate-900">
+              {c.big}
+            </p>
+            <p className="text-xs text-slate-500">{c.sub}</p>
+          </div>
+        ))}
       </div>
-      <div className="mt-4 space-y-2">
-        {row("Capaian tinggi", i.tinggi)}
-        {row("Capaian rendah", i.rendah)}
-      </div>
+
+      <section className="space-y-3">
+        <h2 className="px-1 text-lg font-semibold text-slate-900">
+          Predikat per komponen
+        </h2>
+        {t.komponenRows.length === 0 && (
+          <Notice>
+            Belum ada komponen tahfizh untuk tingkat kelas ini. Tambahkan
+            komponen dulu di menu rapor tahfizh.
+          </Notice>
+        )}
+        {t.komponenRows.length > 0 && komponenShown.length === 0 && (
+          <Notice>Semua predikat sudah lengkap.</Notice>
+        )}
+        {komponenShown.map((r) => (
+          <KomponenRow key={r.id} r={r} />
+        ))}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="px-1 text-lg font-semibold text-slate-900">
+          Catatan per siswa
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            {
+              label: "Nilai tahsin",
+              row: t.nilaiTahsin,
+              kosong: "Belum ada nilai",
+            },
+            {
+              label: "Catatan tahsin",
+              row: t.catatanTahsin,
+              kosong: "Belum ada catatan",
+            },
+            {
+              label: "Catatan tahfizh",
+              row: t.catatanTahfizh,
+              kosong: "Belum ada catatan",
+            },
+          ].map((grp) => (
+            <div key={grp.label} className={`p-4 ${CARD}`}>
+              <p className="text-sm font-semibold text-slate-800">
+                {grp.label}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {grp.row.done}/{grp.row.total} siswa terisi
+              </p>
+              {grp.row.missing.length === 0 ? (
+                <p className="mt-2 text-xs font-medium text-emerald-600">
+                  Semua siswa sudah terisi
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-1">
+                  {grp.row.missing.map((s) => (
+                    <li
+                      key={s.id}
+                      className="truncate rounded-md bg-rose-50 px-2 py-1 text-xs text-rose-700"
+                    >
+                      {s.nama} · {grp.kosong}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
@@ -514,27 +890,25 @@ function CapaianCard({ i }) {
 function Skeleton() {
   return (
     <div className="animate-pulse space-y-4" aria-hidden>
-      <div className="h-40 rounded-3xl bg-slate-100" />
+      <div className={`h-40 ${CARD}`} />
       <div className="grid gap-3 sm:grid-cols-3">
         {[0, 1, 2].map((n) => (
-          <div key={n} className="h-28 rounded-2xl bg-slate-100" />
+          <div key={n} className={`h-28 ${CARD}`} />
         ))}
       </div>
-      <div className="h-48 rounded-2xl bg-slate-100" />
+      <div className={`h-24 ${CARD}`} />
+      <div className={`h-24 ${CARD}`} />
     </div>
   );
 }
 
 function Notice({ children, tone = "default" }) {
   const tones = {
-    default: "border-slate-300 text-slate-500",
-    info: "border-indigo-200 bg-indigo-50/60 text-indigo-800",
-    warn: "border-blue-200 bg-blue-50/60 text-blue-800",
+    default: "text-slate-500",
+    warn: "text-[#1d47b8]",
   };
   return (
-    <div
-      className={`rounded-2xl border border-dashed bg-white p-6 text-center text-sm sm:p-10 ${tones[tone]}`}
-    >
+    <div className={`p-6 text-center text-sm sm:p-10 ${CARD} ${tones[tone]}`}>
       {children}
     </div>
   );
@@ -561,6 +935,9 @@ export default function StatusKelengkapanRaporPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [tab, setTab] = useState("penilaian");
   const [filter, setFilter] = useState("semua");
+  const [track, setTrack] = useState("akademik");
+  const [tahfizh, setTahfizh] = useState(null);
+  const [tahfizhLoading, setTahfizhLoading] = useState(false);
 
   /* 0. Auth store subscription */
   useEffect(() => {
@@ -640,6 +1017,7 @@ export default function StatusKelengkapanRaporPage() {
 
   const kelas = kelasList.find((k) => k.id === kelasId) || null;
   const kelasTahun = kelas?.expand?.tahun_ajaran_id || null;
+  const tahunAjaranId = ids(kelas?.tahun_ajaran_id)[0] || kelasTahun?.id || "";
   const kelasDiTahunAktif =
     !!tahun && !!kelas && ids(kelas.tahun_ajaran_id)[0] === tahun.id;
 
@@ -647,6 +1025,7 @@ export default function StatusKelengkapanRaporPage() {
     () =>
       kelas
         ? ujianList
+            .filter((u) => JENIS_UJIAN_RAPOR.includes(u.jenis_ujian))
             .filter((u) => ujianBerlaku(u, kelas))
             .map((u) => ({
               value: u.id,
@@ -715,6 +1094,26 @@ export default function StatusKelengkapanRaporPage() {
       off = true;
     };
   }, [base, kelas, ujianList, ujianId, nilaiUjian]);
+
+  /* 5. Kelengkapan tahfizh (nilai tahsin, predikat, catatan) */
+  useEffect(() => {
+    if (track !== "tahfizh" || !kelasId || !tahunAjaranId) return;
+    let off = false;
+    (async () => {
+      setTahfizhLoading(true);
+      const res = await getStatusKelengkapanTahfizh({
+        kelasId,
+        tahunAjaranId,
+      });
+      if (off) return;
+      if (res.error) setError(res.error);
+      else setTahfizh(res.tahfizh);
+      setTahfizhLoading(false);
+    })();
+    return () => {
+      off = true;
+    };
+  }, [track, kelasId, tahunAjaranId, reloadKey]);
 
   const loadingKelas = initLoading || (!!kelasId && !report && !error);
   const refreshing = baseLoading || ujianLoading;
@@ -786,12 +1185,12 @@ export default function StatusKelengkapanRaporPage() {
     if (!tahun) {
       return (
         <Notice tone="warn">
-          <p className="font-medium text-blue-900">
+          <p className="font-medium text-[#1d47b8]">
             Belum ada tahun ajaran aktif.
           </p>
-          <p className="mt-1 text-blue-800">
+          <p className="mt-1">
             Minta admin/ICT menandai salah satu tahun ajaran dengan{" "}
-            <code className="rounded bg-blue-100 px-1">is_aktif = true</code>.
+            <code className="rounded bg-[#eef3ff] px-1">is_aktif = true</code>.
           </p>
         </Notice>
       );
@@ -805,283 +1204,304 @@ export default function StatusKelengkapanRaporPage() {
   })();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-            Kelengkapan rapor{kelas ? ` ${kelas.nama_kelas}` : ""}
-          </h1>
-          {kelas && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
-              <span className="break-words">
-                {kelas.expand?.walikelas_id?.nama_lengkap
-                  ? `Wali kelas ${kelas.expand.walikelas_id.nama_lengkap}`
-                  : "Wali kelas belum diatur"}
-                {report ? `, ${report.siswaCount} siswa` : ""}
-                {kelasTahun ? `, tahun ajaran ${tahunLabel(kelasTahun)}` : ""}
-              </span>
-              {!kelasDiTahunAktif && tahun && (
-                <span className="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-600/20">
-                  Bukan tahun aktif
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <header className="flex flex-col gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">
+              Kelengkapan rapor{kelas ? ` ${kelas.nama_kelas}` : ""}
+            </h1>
+            {kelas && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-500">
+                <span className="break-words">
+                  {kelas.expand?.walikelas_id?.nama_lengkap
+                    ? `Wali kelas ${kelas.expand.walikelas_id.nama_lengkap}`
+                    : "Wali kelas belum diatur"}
+                  {report ? `, ${report.siswaCount} siswa` : ""}
+                  {kelasTahun ? `, tahun ajaran ${tahunLabel(kelasTahun)}` : ""}
                 </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {kelas && (
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end">
-            {kelasList.length > 1 && (
-              <Select
-                label="Kelas"
-                className="w-full sm:w-56"
-                value={kelasId}
-                onChange={setKelasId}
-                options={kelasList.map((k) => {
-                  const t = k.expand?.tahun_ajaran_id;
-                  const aktif = tahun && t?.id === tahun.id;
-                  return {
-                    value: k.id,
-                    label: k.nama_kelas || "(tanpa nama)",
-                    hint: t
-                      ? `${tahunLabel(t)}${aktif ? " · aktif" : ""}`
-                      : undefined,
-                  };
-                })}
-              />
-            )}
-            <div className="flex items-end gap-2">
-              <Select
-                label="Ujian"
-                className="min-w-0 flex-1 sm:w-60 sm:flex-none"
-                value={ujianId}
-                onChange={setUjianId}
-                options={ujianOptions}
-                disabled={!ujianOptions.length}
-                placeholder="Belum ada ujian"
-              />
-              <button
-                type="button"
-                onClick={() => setReloadKey((n) => n + 1)}
-                disabled={initLoading || refreshing}
-                aria-label="Muat ulang data"
-                title="Muat ulang"
-                className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/15 disabled:opacity-50"
-              >
-                <IconRefresh
-                  className={`h-4 w-4 ${initLoading || refreshing ? "animate-spin" : ""}`}
-                />
-              </button>
-            </div>
-          </div>
-        )}
-      </header>
-
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
-        >
-          <span>{error}</span>
-          <button
-            type="button"
-            className="shrink-0 font-medium underline"
-            onClick={() => {
-              setError("");
-              setReloadKey((n) => n + 1);
-            }}
-          >
-            Coba lagi
-          </button>
-        </div>
-      )}
-
-      {me === null && <Notice>Silakan login terlebih dahulu.</Notice>}
-
-      {me && loadingKelas && <Skeleton />}
-
-      {notice}
-
-      {report && (
-        <div
-          className={`space-y-6 transition-opacity ${refreshing ? "opacity-60" : ""}`}
-        >
-          <section className="flex flex-col items-center gap-5 rounded-3xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:gap-8 sm:p-6">
-            <Ring percent={overall} state={report.state}>
-              <span className="text-2xl font-semibold tabular-nums text-slate-900">
-                {overall}%
-              </span>
-            </Ring>
-            <div className="w-full min-w-0 text-center sm:flex-1 sm:text-left">
-              <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:justify-start">
-                <h2 className="text-lg font-semibold text-slate-900 sm:text-xl">
-                  {report.ready
-                    ? "Rapor siap dicetak"
-                    : "Rapor belum siap dicetak"}
-                </h2>
-                <Pill state={report.state} />
+                {!kelasDiTahunAktif && tahun && (
+                  <Tag tone="violet">Bukan tahun aktif</Tag>
+                )}
               </div>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                {report.ready
-                  ? "Semua penilaian, capaian kompetensi, dan catatan siswa sudah lengkap."
-                  : `Yang perlu dilengkapi: ${todoList.join(", ")}.`}
-              </p>
-            </div>
-          </section>
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            {sections.map((s) => {
-              const active = tab === s.key;
-              return (
-                <button
-                  key={s.key}
-                  type="button"
-                  onClick={() => setTab(s.key)}
-                  aria-pressed={active}
-                  className={`rounded-2xl border bg-white p-4 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/15 ${
-                    active
-                      ? "border-indigo-500 ring-4 ring-indigo-500/10"
-                      : "border-slate-200 hover:border-slate-300"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-slate-600">
-                      {s.title}
-                    </span>
-                    <StateBadge state={s.sec.state} className="h-6 w-6" />
-                  </div>
-                  <p className="mt-2 text-2xl font-semibold tabular-nums text-slate-900">
-                    {s.big}
-                  </p>
-                  <p className="text-xs text-slate-500">{s.sub}</p>
-                  <div className="mt-3">
-                    <Bar percent={s.sec.percent} state={s.sec.state} />
-                  </div>
-                  <p
-                    className={`mt-2 text-xs ${
-                      s.sec.state === "ok"
-                        ? "text-emerald-600"
-                        : "text-slate-500"
-                    }`}
-                  >
-                    {s.sec.state === "ok" ? "Sudah lengkap" : s.todo}
-                  </p>
-                </button>
-              );
-            })}
+            )}
           </div>
 
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold text-slate-900">
-                {tab === "penilaian"
-                  ? "Penilaian per mapel"
-                  : tab === "cap"
-                    ? "Capaian kompetensi per mapel"
-                    : "Catatan per siswa"}
-              </h2>
+          {kelas && (
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
               <Segmented
-                value={filter}
-                onChange={setFilter}
+                value={track}
+                onChange={setTrack}
                 options={[
-                  { value: "semua", label: "Semua" },
-                  { value: "belum", label: "Perlu dilengkapi" },
+                  { value: "akademik", label: "Akademik" },
+                  { value: "tahfizh", label: "Tahfizh" },
                 ]}
               />
+              {kelasList.length > 1 && (
+                <Select
+                  label="Kelas"
+                  className="w-full sm:w-56"
+                  value={kelasId}
+                  onChange={setKelasId}
+                  options={kelasList.map((k) => {
+                    const t = k.expand?.tahun_ajaran_id;
+                    const aktif = tahun && t?.id === tahun.id;
+                    return {
+                      value: k.id,
+                      label: k.nama_kelas || "(tanpa nama)",
+                      hint: t
+                        ? `${tahunLabel(t)}${aktif ? " · aktif" : ""}`
+                        : undefined,
+                    };
+                  })}
+                />
+              )}
+              <div className="flex items-end gap-2">
+                <Select
+                  label={track === "tahfizh" ? "Tahun ajaran" : "Ujian"}
+                  className="min-w-0 flex-1 sm:w-64 sm:flex-none"
+                  value={track === "tahfizh" ? "" : ujianId}
+                  onChange={setUjianId}
+                  options={track === "tahfizh" ? [] : ujianOptions}
+                  disabled={!ujianOptions.length || track === "tahfizh"}
+                  placeholder={
+                    track === "tahfizh"
+                      ? kelasTahun
+                        ? tahunLabel(kelasTahun)
+                        : "Tahun ajaran belum diatur"
+                      : "Belum ada ujian"
+                  }
+                />
+                <button
+                  type="button"
+                  onClick={() => setReloadKey((n) => n + 1)}
+                  disabled={initLoading || refreshing}
+                  aria-label="Muat ulang data"
+                  title="Muat ulang"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-slate-600 shadow-[0_2px_10px_rgba(59,110,245,0.08)] ring-1 ring-[#e4e6f2] transition hover:text-[#3b6ef5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3b6ef5] disabled:opacity-50"
+                >
+                  <IconRefresh
+                    className={`h-4 w-4 ${initLoading || refreshing ? "animate-spin" : ""}`}
+                  />
+                </button>
+              </div>
+            </div>
+          )}
+        </header>
+
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-3 rounded-xl bg-red-50 px-4 py-3 text-[13px] text-red-800 ring-1 ring-red-100"
+          >
+            <span>{error}</span>
+            <button
+              type="button"
+              className="shrink-0 font-medium underline"
+              onClick={() => {
+                setError("");
+                setReloadKey((n) => n + 1);
+              }}
+            >
+              Coba lagi
+            </button>
+          </div>
+        )}
+
+        {me === null && <Notice>Silakan login terlebih dahulu.</Notice>}
+
+        {me && loadingKelas && <Skeleton />}
+
+        {notice}
+
+        {track === "tahfizh" &&
+          kelasId &&
+          (tahfizh ? (
+            <TahfizhPanel
+              t={tahfizh}
+              loading={tahfizhLoading}
+              filter={filter}
+            />
+          ) : tahfizhLoading ? (
+            <Skeleton />
+          ) : (
+            <Notice>Pilih kelas untuk melihat kelengkapan tahfizh.</Notice>
+          ))}
+
+        {track === "akademik" && report && (
+          <div
+            className={`space-y-6 transition-opacity ${refreshing ? "opacity-60" : ""}`}
+          >
+            <section
+              className={`flex flex-col items-center gap-5 p-5 sm:flex-row sm:items-center sm:gap-8 sm:p-6 ${CARD}`}
+            >
+              <Ring percent={overall} state={report.state}>
+                <span className="text-2xl font-semibold tabular-nums text-slate-900">
+                  {overall}%
+                </span>
+              </Ring>
+              <div className="w-full min-w-0 text-center sm:flex-1 sm:text-left">
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:justify-start">
+                  <h2 className="text-lg font-semibold text-slate-900 sm:text-xl">
+                    {report.ready
+                      ? "Rapor siap dicetak"
+                      : "Rapor belum siap dicetak"}
+                  </h2>
+                  <Pill state={report.state} />
+                </div>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                  {report.ready
+                    ? "Semua penilaian, capaian kompetensi, dan catatan siswa sudah lengkap."
+                    : `Yang perlu dilengkapi: ${todoList.join(", ")}.`}
+                </p>
+              </div>
+            </section>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              {sections.map((s) => {
+                const active = tab === s.key;
+                return (
+                  <button
+                    key={s.key}
+                    type="button"
+                    onClick={() => setTab(s.key)}
+                    aria-pressed={active}
+                    className={`p-4 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3b6ef5] ${CARD} ring-1 ${
+                      active
+                        ? "ring-2 ring-[#3b6ef5]"
+                        : "ring-transparent hover:ring-[#cddcfd]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-slate-600">
+                        {s.title}
+                      </span>
+                      <StateBadge state={s.sec.state} className="h-6 w-6" />
+                    </div>
+                    <p className="mt-2 text-2xl font-semibold tabular-nums text-slate-900">
+                      {s.big}
+                    </p>
+                    <p className="text-xs text-slate-500">{s.sub}</p>
+                    <div className="mt-3">
+                      <Bar percent={s.sec.percent} state={s.sec.state} />
+                    </div>
+                    <p
+                      className={`mt-2 text-xs ${
+                        s.sec.state === "ok"
+                          ? "text-emerald-600"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      {s.sec.state === "ok" ? "Sudah lengkap" : s.todo}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
 
-            {tab === "penilaian" && (
-              <div className="space-y-3">
-                {report.penilaian.rows.length === 0 && (
-                  <Notice>
-                    Tidak ada mapel yang cocok untuk tingkat kelas ini.
-                  </Notice>
-                )}
-                {report.penilaian.rows.length > 0 && rowsShown.length === 0 && (
-                  <Notice>Semua mapel sudah lengkap.</Notice>
-                )}
-                {rowsShown.map((r) => (
-                  <MapelRow
-                    key={`${r.id}-${ujianId}`}
-                    r={r}
-                    ujianId={ujianId}
-                  />
-                ))}
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+                <h2 className="text-lg font-semibold text-slate-900">
+                  {tab === "penilaian"
+                    ? "Penilaian per mapel"
+                    : tab === "cap"
+                      ? "Capaian kompetensi per mapel"
+                      : "Catatan per siswa"}
+                </h2>
+                <Segmented
+                  value={filter}
+                  onChange={setFilter}
+                  options={[
+                    { value: "semua", label: "Semua" },
+                    { value: "belum", label: "Perlu dilengkapi" },
+                  ]}
+                />
               </div>
-            )}
 
-            {tab === "cap" && (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {report.cap.items.length === 0 && (
-                  <div className="sm:col-span-2">
+              {tab === "penilaian" && (
+                <div className="space-y-3">
+                  {report.penilaian.rows.length === 0 && (
                     <Notice>
                       Tidak ada mapel yang cocok untuk tingkat kelas ini.
                     </Notice>
-                  </div>
-                )}
-                {report.cap.items.length > 0 && capShown.length === 0 && (
-                  <div className="sm:col-span-2">
-                    <Notice>Semua capaian kompetensi sudah lengkap.</Notice>
-                  </div>
-                )}
-                {capShown.map((i) => (
-                  <CapaianCard key={i.id} i={i} />
-                ))}
-              </div>
-            )}
+                  )}
+                  {report.penilaian.rows.length > 0 &&
+                    rowsShown.length === 0 && (
+                      <Notice>Semua mapel sudah lengkap.</Notice>
+                    )}
+                  {rowsShown.map((r) => (
+                    <MapelRow
+                      key={`${r.id}-${ujianId}`}
+                      r={r}
+                      ujianId={ujianId}
+                    />
+                  ))}
+                </div>
+              )}
 
-            {tab === "cat" && (
-              <>
-                {base.siswa.length === 0 && (
-                  <Notice>Belum ada siswa di kelas ini.</Notice>
-                )}
-                {base.siswa.length > 0 && catShown.length === 0 && (
-                  <Notice>Semua siswa sudah punya catatan.</Notice>
-                )}
-                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {tab === "cap" && (
+                <div className="space-y-3">
+                  {report.cap.items.length === 0 && (
+                    <Notice>
+                      Tidak ada mapel yang cocok untuk tingkat kelas ini.
+                    </Notice>
+                  )}
+                  {report.cap.items.length > 0 && capShown.length === 0 && (
+                    <Notice>Semua capaian kompetensi sudah lengkap.</Notice>
+                  )}
+                  {capShown.map((i) => (
+                    <CapaianCard key={i.id} i={i} />
+                  ))}
+                </div>
+              )}
+
+              {tab === "cat" && (
+                <div className="space-y-3">
+                  {base.siswa.length === 0 && (
+                    <Notice>Belum ada siswa di kelas ini.</Notice>
+                  )}
+                  {base.siswa.length > 0 && catShown.length === 0 && (
+                    <Notice>Semua siswa sudah punya catatan.</Notice>
+                  )}
                   {catShown.map((s) => {
                     const missing = missingIds.has(s.id);
                     return (
-                      <li
+                      <ListCard
                         key={s.id}
-                        className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3"
-                      >
-                        <StateBadge state={missing ? "empty" : "ok"} />
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-slate-900">
-                            {s.nama_siswa}
-                          </p>
-                          <p
-                            className={`text-xs ${
-                              missing ? "text-rose-600" : "text-emerald-600"
-                            }`}
-                          >
-                            {missing
-                              ? "Belum ada catatan"
-                              : "Sudah ada catatan"}
-                          </p>
-                        </div>
-                      </li>
+                        name={s.nama_siswa}
+                        title={s.nama_siswa}
+                        subtitle={
+                          missing ? "Belum ada catatan" : "Sudah ada catatan"
+                        }
+                        subtitleTone={
+                          missing ? "text-rose-600" : "text-emerald-600"
+                        }
+                        right={
+                          <Pill state={missing ? "empty" : "ok"}>
+                            {missing ? "Belum ada" : "Lengkap"}
+                          </Pill>
+                        }
+                      />
                     );
                   })}
-                </ul>
-              </>
-            )}
-          </section>
+                </div>
+              )}
+            </section>
 
-          <p className="text-xs leading-relaxed text-slate-500">
-            Daftar mapel mengikuti <code>target_tingkat</code> dan{" "}
-            <code>spesifik_kelas_id</code> pada koleksi mata pelajaran, dan
-            hanya kategori <code>umum</code> yang dihitung. Nama mapel diambil
-            dari field <code>Label</code> (fallback ke <code>nama_mapel</code>).
-            Formatif dihitung per siswa x TP; kolom bernilai -1 dilewati.
-            Sumatif dihitung per siswa x lingkup materi. Nilai ujian dihitung
-            dari ujian yang dipilih. Capaian kompetensi lengkap jika capaian
-            tinggi dan rendah sama-sama terisi. Mapel yang belum diploting
-            menampilkan walikelas/pendamping sebagai penanggung jawab.
-          </p>
-        </div>
-      )}
+            <p className="text-xs leading-relaxed text-slate-500">
+              Daftar mapel mengikuti <code>target_tingkat</code> dan{" "}
+              <code>spesifik_kelas_id</code> pada koleksi mata pelajaran, dan
+              hanya kategori <code>umum</code> yang dihitung. Nama mapel diambil
+              dari field <code>Label</code> (fallback ke <code>nama_mapel</code>
+              ). Formatif dihitung per siswa x TP; kolom bernilai -1 dilewati.
+              Sumatif dihitung per siswa x lingkup materi. Nilai ujian dihitung
+              dari ujian yang dipilih. Capaian kompetensi lengkap jika capaian
+              tinggi dan rendah sama-sama terisi. Mapel yang belum diploting
+              menampilkan walikelas/pendamping sebagai penanggung jawab.
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

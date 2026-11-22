@@ -284,6 +284,7 @@ async function buildRapor(
     raporPrintRepository.findKehadiranManualBySiswaKelas({
       siswaId: sid,
       kelasId: kelas.id,
+      ujianId: ujian.id,
     }),
   ]);
 

@@ -18,16 +18,33 @@ const toISO = (d) => {
 
 /* ============================ LANGKAH 1: BACKUP ============================ */
 
+// PocketBase hanya menerima nama backup: huruf kecil, angka, "_", "-", ".zip".
+export function namaBackupDb(d = new Date()) {
+  const hex = (n) =>
+    Array.from(
+      { length: n },
+      () => "0123456789abcdef"[Math.floor(Math.random() * 16)],
+    ).join("");
+  const num = String(Math.floor(Math.random() * 1000)).padStart(3, "0");
+  const p = (x) => String(x).padStart(2, "0");
+  const tanggal = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return `${hex(6)}_${num}_gteachacademic_${tanggal}.zip`;
+}
+
 export async function backupDatabase() {
   try {
-    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-    const res = await onboardingRepository.createDatabaseBackup(
-      `gt-${stamp}.zip`,
-    );
+    const res = await onboardingRepository.createDatabaseBackup(namaBackupDb());
     return { url: res.url, key: res.key, error: null };
   } catch (error) {
     console.error("[backupDatabase]", error);
-    return { error: describeError(error) };
+    const msg = describeError(error);
+    if (/another backup\/restore process/i.test(msg)) {
+      return {
+        error:
+          "Backup lain sedang berjalan di server (backup harian otomatis bisa memakan beberapa menit). Coba lagi setelah selesai.",
+      };
+    }
+    return { error: msg };
   }
 }
 

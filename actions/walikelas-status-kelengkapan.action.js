@@ -17,3 +17,7 @@ export async function getStatusKelengkapanNilaiUjian(params) {
 export async function getStatusKelengkapanReport(params) {
   return statusKelengkapanService.getStatusKelengkapanReport(params);
 }
+
+export async function getStatusKelengkapanTahfizh(params) {
+  return statusKelengkapanService.getStatusKelengkapanTahfizh(params);
+}

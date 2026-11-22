@@ -2,6 +2,10 @@
 
 import * as kehadiranService from "@/services/walikelas-kehadiran.service";
 
-export async function getKehadiranData({ userId }) {
-  return kehadiranService.getKehadiranData({ userId });
+export async function getKehadiranBase({ userId }) {
+  return kehadiranService.getKehadiranBase({ userId });
+}
+
+export async function getKehadiranData({ userId, ujianId }) {
+  return kehadiranService.getKehadiranData({ userId, ujianId });
 }

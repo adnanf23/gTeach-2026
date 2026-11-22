@@ -1,14 +1,51 @@
-import * as catatanSiswaRepository from "@/repositories/walikelas-catatan-kokurikuler.repository";
+import * as catatanKokurikulerRepository from "@/repositories/walikelas-catatan-kokurikuler.repository";
+import { jenisRaporDariUjian } from "@/lib/raporJenis";
+
+const JENIS_CATATAN = ["ahb", "asas"];
 
 function pbQuote(str) {
   return String(str).replace(/"/g, '\\"');
 }
 
+const semesterLabel = (s) => {
+  const n = Number(s);
+  return n === 1 ? "Ganjil" : n === 2 ? "Genap" : String(s ?? "-");
+};
+
+// Daftar periode (AHB/ASAS) yang bisa dipilih sebagai filter catatan.
+export async function getCatatanKokurikulerBase() {
+  try {
+    const ujianData = await catatanKokurikulerRepository.findUjianAksesRapor();
+    const ujianList = ujianData
+      .filter((u) => JENIS_CATATAN.includes(jenisRaporDariUjian(u)))
+      .sort((a, b) => {
+        const ta = (x) => x.expand?.tahun_ajaran_id;
+        const ka = `${ta(a)?.tahun ?? ""}-${ta(a)?.semester ?? ""}`;
+        const kb = `${ta(b)?.tahun ?? ""}-${ta(b)?.semester ?? ""}`;
+        return kb.localeCompare(ka);
+      })
+      .map((u) => {
+        const ta = u.expand?.tahun_ajaran_id;
+        const jenis = jenisRaporDariUjian(u);
+        return {
+          id: u.id,
+          jenis,
+          title: `${jenis.toUpperCase()} — ${ta?.tahun ?? "-"} · Smt ${semesterLabel(ta?.semester)}`,
+        };
+      });
+
+    return { ujianList, defaultUjianId: ujianList[0]?.id || "", error: null };
+  } catch (err) {
+    console.error(err);
+    return { ujianList: [], defaultUjianId: "", error: "Gagal memuat periode." };
+  }
+}
+
 // Baca + agregasi data halaman Catatan Kokurikuler walikelas:
-// kelas guru -> siswa -> catatan_kokurikuler.
+// kelas guru -> siswa -> catatan_kokurikuler (difilter per ujian).
 export async function getCatatanKokurikulerData({ userId }) {
   try {
-    const kelasGuru = await catatanSiswaRepository.findKelasGuru(
+    const kelasGuru = await catatanKokurikulerRepository.findKelasGuru(
       `walikelas_id = "${pbQuote(userId)}" || pendamping_id = "${pbQuote(userId)}"`,
     );
 
@@ -18,7 +55,7 @@ export async function getCatatanKokurikulerData({ userId }) {
 
     const myKelasIds = kelasGuru.map((k) => k.id);
 
-    const siswaRes = await catatanSiswaRepository.findSiswa(
+    const siswaRes = await catatanKokurikulerRepository.findSiswa(
       myKelasIds.map((id) => `kelas_id = "${pbQuote(id)}"`).join(" || "),
     );
 
@@ -39,7 +76,7 @@ export async function getCatatanKokurikulerData({ userId }) {
       `(${myKelasIds.map((id) => `kelas_id = "${pbQuote(id)}"`).join(" || ")})`;
 
     const catatanRes =
-      await catatanSiswaRepository.findCatatanKokurikuler(filterCatatan);
+      await catatanKokurikulerRepository.findCatatanKokurikuler(filterCatatan);
 
     return {
       guruKelasList: kelasGuru,

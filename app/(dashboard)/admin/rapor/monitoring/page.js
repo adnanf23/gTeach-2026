@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { pb, getCurrentUser } from "@/lib/pocketbase";
+import { db } from "@/lib/db";
+import { getMonitoringTahfizh } from "@/actions/ict-monitoring-kesiapan.action";
 
 /* ------------------------------------------------------------------ */
 /* Konfigurasi                                                         */
@@ -479,6 +481,104 @@ function Skeleton() {
 /* Baris kelas                                                         */
 /* ------------------------------------------------------------------ */
 
+function TahfizhRow({ r, showTahun, open, onToggle }) {
+  const items = [
+    { title: "Nilai tahsin", row: r.nilaiTahsin },
+    { title: "Catatan tahsin", row: r.catatanTahsin },
+    { title: "Catatan tahfizh", row: r.catatanTahfizh },
+  ];
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="grid w-full items-center gap-4 rounded-2xl p-4 text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-900/15 lg:grid-cols-[minmax(0,1.3fr)_repeat(4,minmax(0,1fr))_auto]"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <StateBadge state={r.overall.state} />
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-slate-900">{r.nama}</p>
+            <p className="truncate text-xs text-slate-500">
+              {r.walikelas} · {r.siswaCount} siswa
+              {showTahun ? ` · ${r.tahun}` : ""}
+            </p>
+          </div>
+        </div>
+        <Meter
+          label="Predikat"
+          text={r.predikat.total ? `${r.predikat.percent}%` : "-"}
+          percent={r.predikat.percent}
+          state={r.predikat.state}
+        />
+        <Meter
+          label="Nilai tahsin"
+          text={
+            r.nilaiTahsin.total
+              ? `${r.nilaiTahsin.done}/${r.nilaiTahsin.total}`
+              : "-"
+          }
+          percent={r.nilaiTahsin.percent}
+          state={r.nilaiTahsin.state}
+        />
+        <Meter
+          label="Cat. tahsin"
+          text={
+            r.catatanTahsin.total
+              ? `${r.catatanTahsin.done}/${r.catatanTahsin.total}`
+              : "-"
+          }
+          percent={r.catatanTahsin.percent}
+          state={r.catatanTahsin.state}
+        />
+        <Meter
+          label="Cat. tahfizh"
+          text={
+            r.catatanTahfizh.total
+              ? `${r.catatanTahfizh.done}/${r.catatanTahfizh.total}`
+              : "-"
+          }
+          percent={r.catatanTahfizh.percent}
+          state={r.catatanTahfizh.state}
+        />
+        <div className="flex items-center justify-between gap-3 lg:justify-end">
+          <Pill state={r.overall.state} />
+          <IconChevron
+            className={`h-4 w-4 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        </div>
+      </button>
+
+      {open && (
+        <div className="grid gap-6 border-t border-slate-100 p-4 md:grid-cols-2 lg:grid-cols-4">
+          {items.map((it) => (
+            <div key={it.title}>
+              <p className="text-sm font-medium text-slate-700">
+                {it.title}
+                <span className="ml-1.5 text-xs text-slate-400">
+                  {it.row.done}/{it.row.total}
+                </span>
+              </p>
+              {!it.row.missing?.length ? (
+                <p className="mt-2 text-xs text-emerald-600">Sudah lengkap</p>
+              ) : (
+                <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto pr-1">
+                  {(it.row.missing || []).map((s) => (
+                    <li key={s.id} className="truncate text-xs text-slate-600">
+                      {s.nama}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Meter({ label, text, percent, state }) {
   return (
     <div className="min-w-0">
@@ -647,6 +747,9 @@ export default function MonitoringKesiapanRaporAdminPage() {
   const [filter, setFilter] = useState("semua");
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState("");
+  const [track, setTrack] = useState("akademik");
+  const [tahfizh, setTahfizh] = useState(null);
+  const [tahfizhLoading, setTahfizhLoading] = useState(false);
 
   const isAdmin = !!me && ROLE_ADMIN.has(me.role);
 
@@ -860,6 +963,24 @@ export default function MonitoringKesiapanRaporAdminPage() {
     return buildReport({ base, kelasList, ujian, nilaiUjian });
   }, [initLoading, base, kelasKey, kelasList, ujianList, ujianId, nilaiUjian]);
 
+  useEffect(() => {
+    if (track !== "tahfizh" || !isAdmin || !kelasKey) return;
+    let off = false;
+    (async () => {
+      setTahfizhLoading(true);
+      const res = await getMonitoringTahfizh({
+        kelasIds: kelasKey.split(","),
+      });
+      if (off) return;
+      if (res.error) setError(res.error);
+      else setTahfizh(res.tahfizh);
+      setTahfizhLoading(false);
+    })();
+    return () => {
+      off = true;
+    };
+  }, [track, isAdmin, kelasKey, reloadKey]);
+
   const summary = useMemo(() => {
     if (!reports) return null;
     const count = (s) => reports.filter((r) => r.state === s).length;
@@ -950,6 +1071,14 @@ export default function MonitoringKesiapanRaporAdminPage() {
 
         {isAdmin && (
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end">
+            <Segmented
+              value={track}
+              onChange={setTrack}
+              options={[
+                { value: "akademik", label: "Akademik" },
+                { value: "tahfizh", label: "Tahfizh" },
+              ]}
+            />
             <SelectField
               label="Tahun ajaran"
               className="w-full sm:w-64"
@@ -1010,7 +1139,26 @@ export default function MonitoringKesiapanRaporAdminPage() {
       {me && !isAdmin && <Notice>Halaman ini khusus admin dan ICT.</Notice>}
       {loading && <Skeleton />}
 
-      {summary && (
+      {track === "tahfizh" && tahfizhLoading && <Skeleton />}
+
+      {track === "tahfizh" && tahfizh && (
+        <section className="space-y-3">
+          {tahfizh.length === 0 && (
+            <Notice>Belum ada kelas pada tahun ajaran ini.</Notice>
+          )}
+          {tahfizh.map((r) => (
+            <TahfizhRow
+              key={r.id}
+              r={r}
+              showTahun={scope === "all"}
+              open={openId === r.id}
+              onToggle={() => setOpenId((cur) => (cur === r.id ? "" : r.id))}
+            />
+          ))}
+        </section>
+      )}
+
+      {track === "akademik" && summary && (
         <div
           className={`space-y-6 transition-opacity ${refreshing ? "opacity-60" : ""}`}
         >

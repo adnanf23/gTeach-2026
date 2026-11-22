@@ -1,4 +1,5 @@
 import * as kesiapanRepository from "@/repositories/ict-monitoring-kesiapan.repository";
+import { hitungKelengkapanTahfizh } from "@/lib/tahfizh-kelengkapan";
 
 /* ------------------------------------------------------------------ */
 /* Konfigurasi (dipindah apa adanya dari halaman)                      */
@@ -364,5 +365,107 @@ export async function getMonitoringKesiapanReports({
   } catch (e) {
     console.error("Error menghitung kesiapan rapor:", e);
     return { error: e?.message || "Gagal menghitung kesiapan rapor" };
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Kelengkapan tahfizh untuk semua kelas terpilih                      */
+/* ------------------------------------------------------------------ */
+
+// Kelengkapan tahfizh seluruh kelas terpilih. Data diambil di server dari
+// daftar kelasId, supaya payload server action tetap kecil.
+export async function getMonitoringTahfizh({ kelasIds }) {
+  try {
+    const list = Array.isArray(kelasIds) ? kelasIds.filter(Boolean) : [];
+    if (!list.length) return { tahfizh: [], error: null };
+
+    const [kelasRows, siswa] = await Promise.all([
+      kesiapanRepository.findKelasByIds(list),
+      kesiapanRepository.findSiswaByKelasIds(list),
+    ]);
+
+    const pasangan = new Map();
+    kelasRows.forEach((k) => {
+      const ta = ids(k.tahun_ajaran_id)[0];
+      const tingkat = String(k.tingkat ?? "");
+      if (ta && tingkat) pasangan.set(`${tingkat}|${ta}`, { tingkat, ta });
+    });
+
+    const komponenAll = (
+      await Promise.all(
+        Array.from(pasangan.values()).map(({ tingkat, ta }) =>
+          kesiapanRepository
+            .findKomponenTahfizh({ tingkatList: [tingkat], tahunAjaranId: ta })
+            .then((rows) =>
+              rows.map((r) => ({ ...r, tahun: ta, tingkatTxt: tingkat })),
+            ),
+        ),
+      )
+    ).flat();
+
+    const kategoriList = Array.from(new Set(komponenAll.map((k) => k.kategori)));
+
+    const predikatAll = (
+      await Promise.all(
+        kategoriList.map(async (kategori) => {
+          const rows = await Promise.all(
+            Array.from(new Set(Array.from(pasangan.values()).map((p) => p.ta))).map(
+              (ta) =>
+                kesiapanRepository.findPredikatTahfizh({
+                  kategori,
+                  tahunAjaranId: ta,
+                }),
+            ),
+          );
+          return rows.flat();
+        }),
+      )
+    ).flat();
+
+    const [nilaiTahsin, catatanTahsin, catatanTahfizh] = await Promise.all([
+      kesiapanRepository.findNilaiTahsinByKelas({ kelasIds: list }),
+      kesiapanRepository.findTahsinCatatanByKelas({ kelasIds: list }),
+      kesiapanRepository.findTahfizhCatatanByKelas({ kelasIds: list }),
+    ]);
+
+    // Hanya predikat milik komponen yang relevan (kelas & tingkat ini).
+    const komponenIds = new Set(komponenAll.map((k) => k.id));
+
+    const tahfizh = kelasRows.map((k) => {
+      const tingkat = String(k.tingkat ?? "");
+      const ta = ids(k.tahun_ajaran_id)[0] || "";
+      const komponen = komponenAll.filter(
+        (c) => c.tingkatTxt === tingkat && c.tahun === ta,
+      );
+      const siswaKelas = siswa.filter((s) => ids(s.kelas_id)[0] === k.id);
+      const siswaIds = new Set(siswaKelas.map((s) => s.id));
+      const milikSiswa = (r) => siswaIds.has(ids(r.siswa_id)[0]);
+
+      const hasil = hitungKelengkapanTahfizh({
+        siswa: siswaKelas,
+        komponen,
+        predikat: predikatAll.filter(
+          (r) => komponenIds.has(ids(r.komponen_id)[0]) && milikSiswa(r),
+        ),
+        nilaiTahsin: nilaiTahsin.filter(milikSiswa),
+        catatanTahsin: catatanTahsin.filter(milikSiswa),
+        catatanTahfizh: catatanTahfizh.filter(milikSiswa),
+      });
+
+      const t = k.expand?.tahun_ajaran_id;
+      return {
+        id: k.id,
+        nama: k.nama_kelas || "(tanpa nama)",
+        tingkat: k.tingkat,
+        tahun: t ? `${t.tahun} semester ${t.semester}` : "Tanpa tahun ajaran",
+        walikelas: k.expand?.walikelas_id?.nama_lengkap || "-",
+        ...hasil,
+      };
+    });
+
+    return { tahfizh, error: null };
+  } catch (e) {
+    console.error("Error menghitung kesiapan tahfizh:", e);
+    return { error: e?.message || "Gagal menghitung kesiapan tahfizh" };
   }
 }
