@@ -6,8 +6,8 @@ import { getWalikelasPenilaianData } from "@/actions/walikelas-nilai-penilaian.a
 import { getTahunAjaranList } from "@/actions/tahun-ajaran.action";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import * as ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
+import { loadExcelJS } from "@/lib/lazy-libs";
 
 // ================================================================
 // UTIL
@@ -263,6 +263,7 @@ export default function PilihMapelPenilaian() {
 
       setExportProgress("Menyusun file Excel...");
 
+      const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian";
       workbook.created = new Date();
@@ -559,6 +560,7 @@ export default function PilihMapelPenilaian() {
       setImportProgress("Membaca file...");
 
       const arrayBuffer = await file.arrayBuffer();
+      const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(arrayBuffer);
 

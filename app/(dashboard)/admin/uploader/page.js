@@ -2,7 +2,7 @@
 
 import { db } from "@/lib/db";
 import { useEffect, useMemo, useState } from "react";
-import ExcelJS from "exceljs";
+import { loadExcelJS } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
 import { pb } from "@/lib/pocketbase"; // sesuaikan path file pocketbase kamu
 import { Verified } from "lucide-react";
@@ -389,6 +389,7 @@ export default function UploadNilaiPage() {
   /* ---------------------------------------------------------------- */
 
   async function unduhTemplate() {
+    const ExcelJS = await loadExcelJS();
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet(mode === "tp" ? "Nilai TP" : "Nilai LP");
 
@@ -484,6 +485,7 @@ export default function UploadNilaiPage() {
   /* ---------------------------------------------------------------- */
 
   async function unduhTemplateWali() {
+    const ExcelJS = await loadExcelJS();
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Wali Murid");
 
@@ -544,6 +546,7 @@ export default function UploadNilaiPage() {
   /* ---------------------------------------------------------------- */
 
   async function unduhTemplateSiswa() {
+    const ExcelJS = await loadExcelJS();
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Siswa");
 
@@ -616,6 +619,7 @@ export default function UploadNilaiPage() {
     if (!f) return;
 
     try {
+    const ExcelJS = await loadExcelJS();
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(await f.arrayBuffer());
       const ws = wb.worksheets[0];
@@ -778,6 +782,7 @@ export default function UploadNilaiPage() {
     if (!f) return;
 
     try {
+    const ExcelJS = await loadExcelJS();
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(await f.arrayBuffer());
       const ws = wb.worksheets[0];
@@ -934,6 +939,7 @@ export default function UploadNilaiPage() {
     if (!f) return;
 
     try {
+    const ExcelJS = await loadExcelJS();
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(await f.arrayBuffer());
       const ws = wb.worksheets[0];

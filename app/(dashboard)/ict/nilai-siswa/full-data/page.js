@@ -11,7 +11,7 @@ import {
 } from "@/actions/ict-full-data.action";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import * as ExcelJS from "exceljs";
+import { loadExcelJS } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
 import ExportLegerPanel from "@/components/organism/rapor/ExportLegerPanel";
 
@@ -372,6 +372,7 @@ export default function ICTPenilaianPage() {
 
       setExportProgress("Menyusun file Excel...");
 
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian ICT";
       workbook.created = new Date();
@@ -647,6 +648,7 @@ export default function ICTPenilaianPage() {
       setImportProgress("Membaca file...");
 
       const arrayBuffer = await file.arrayBuffer();
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(arrayBuffer);
 

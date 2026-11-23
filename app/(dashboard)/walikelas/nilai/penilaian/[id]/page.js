@@ -6,8 +6,8 @@ import { getWalikelasPenilaianDetail } from "@/actions/walikelas-nilai-penilaian
 import { getTahunAjaranList } from "@/actions/tahun-ajaran.action";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import * as ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
+import { loadExcelJS } from "@/lib/lazy-libs";
 import {
   FormatifTable,
   SumatifTable,
@@ -1465,6 +1465,7 @@ export default function PenilaianMapelPage() {
       const YELLOW = "FFFFFF00";
       const ORANGE = "FFFFE0B2";
 
+      const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian";
       workbook.created = new Date();
@@ -2191,6 +2192,7 @@ export default function PenilaianMapelPage() {
       setImportResult(null);
 
       const arrayBuffer = await file.arrayBuffer();
+      const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(arrayBuffer);
 
@@ -2255,6 +2257,7 @@ export default function PenilaianMapelPage() {
     try {
       setExporting(true);
 
+      const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian";
       workbook.created = new Date();

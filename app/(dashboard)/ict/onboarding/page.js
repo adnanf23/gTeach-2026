@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import ExcelJS from "exceljs";
-import * as XLSX from "xlsx";
+import { loadExcelJS } from "@/lib/lazy-libs";
+import { loadXLSXPkg } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
 import {
   Database,
@@ -126,6 +126,7 @@ async function saveWorkbook(wb, filename) {
 
 async function readExcel(file) {
   const buf = await file.arrayBuffer();
+  const XLSX = await loadXLSXPkg();
   const wb = XLSX.read(buf);
   const ws = wb.Sheets[wb.SheetNames[0]];
   return XLSX.utils.sheet_to_json(ws, { defval: "" });
@@ -143,6 +144,7 @@ function applyListValidation(ws, colIndex, options, maxRows = 200) {
 }
 
 async function downloadSiswaTemplate() {
+  const ExcelJS = await loadExcelJS();
   const wb = new ExcelJS.Workbook();
   const ws = addSheet(
     wb,
@@ -163,6 +165,7 @@ async function downloadSiswaTemplate() {
 }
 
 async function downloadGuruTemplate() {
+  const ExcelJS = await loadExcelJS();
   const wb = new ExcelJS.Workbook();
   const ws = addSheet(
     wb,
@@ -447,6 +450,7 @@ export default function OnboardingPage() {
       run(2, async () => {
         const res = await getExportSiswaKelas();
         if (res.error) return ["error", res.error];
+      const ExcelJS = await loadExcelJS();
         const wb = new ExcelJS.Workbook();
         addSheet(
           wb,
@@ -470,6 +474,7 @@ export default function OnboardingPage() {
       run(3, async () => {
         const res = await getExportWaliPendamping();
         if (res.error) return ["error", res.error];
+      const ExcelJS = await loadExcelJS();
         const wb = new ExcelJS.Workbook();
         addSheet(
           wb,
@@ -499,6 +504,7 @@ export default function OnboardingPage() {
       run(4, async () => {
         const res = await getExportAbsensiSemester();
         if (res.error) return ["error", res.error];
+      const ExcelJS = await loadExcelJS();
         const wb = new ExcelJS.Workbook();
         res.semesters.forEach((sem) => {
           addSheet(
@@ -530,6 +536,7 @@ export default function OnboardingPage() {
       run(5, async () => {
         const res = await getExportNilaiPerKelas();
         if (res.error) return ["error", res.error];
+      const ExcelJS = await loadExcelJS();
         const wb = new ExcelJS.Workbook();
         res.perKelas.forEach((k) => {
           addSheet(

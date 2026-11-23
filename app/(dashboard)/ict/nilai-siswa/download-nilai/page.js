@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import ExcelJS from "exceljs";
-import JSZip from "jszip";
 import { saveAs } from "file-saver";
-import { toJpeg } from "html-to-image";
-import jsPDF from "jspdf";
+import {
+  loadExcelJS,
+  loadJSZip,
+  loadJsPDF,
+  loadToJpeg,
+} from "@/lib/lazy-libs";
 import RaporPreview, {
   RAPOR_CSS,
 } from "@/components/organism/rapor/RaporPreview";
@@ -456,6 +458,8 @@ export default function DownloadAllNilaiPage() {
     const lembar = Array.from(sheet.querySelectorAll(".page"));
     if (!lembar.length) return null;
 
+    const jsPDF = await loadJsPDF();
+    const toJpeg = await loadToJpeg();
     const pdf = new jsPDF({
       orientation: "portrait",
       unit: "mm",
@@ -501,6 +505,8 @@ export default function DownloadAllNilaiPage() {
         sub: 50,
         render: null,
       });
+      const JSZip = await loadJSZip();
+      const ExcelJS = await loadExcelJS();
       const zip = new JSZip();
       const root = zip.folder(
         `BACKUP NILAI ${label}${periode.tahun ? ` ${periode.tahun}` : ""}`,

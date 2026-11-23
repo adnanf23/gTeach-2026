@@ -136,19 +136,27 @@ function DuaKolomTable({ blok, predikat }) {
    PEMBAGIAN HALAMAN (satuan px, hasil pengukuran render)
    Kertas 330mm = 1247px, padding 8/8mm -> konten 1187px.
    Kop + identitas = 169px (hanya halaman 1).
-   Catatan (154px) menyusul tabel di halaman yang sama bila ada ruang;
+   Catatan (100px) menyusul tabel di halaman yang sama bila ada ruang;
    tahsin + legenda + tanda tangan (278px) selalu di halaman terakhir.
    ================================================================ */
 const TINGGI_KONTEN = 1187;
 const TINGGI_KOP = 169;
-const TINGGI_CATATAN = 154;
+const TINGGI_CATATAN = 100;
 const TINGGI_TUTUP = 278;
 const BARIS_MIN = 16.4;
 const BARIS_MAKS = 30;
 const TINGGI_TEKS = 16.4;
+// Kelas 5 punya item tahfizh paling banyak. Ukuran teks tetap, hanya
+// tinggi baris (line-height 1 + padding sel) yang dirapatkan agar isi muat.
+// ROW_PADAT = 14px (font 14px * line-height 1) + border 1px = 15px.
+const ROW_PADAT = 15;
+const TEKS_PADAT = 14;
+const BARIS_MAKS_PADAT = 17;
 
 const kapasitasHalaman = (idx) => TINGGI_KONTEN - (idx === 0 ? TINGGI_KOP : 0);
-const barisMuat = (idx) => Math.floor(kapasitasHalaman(idx) / BARIS_MIN);
+// Kelas 5: tinggi baris dipadatkan, jadi satu halaman memuat lebih banyak.
+const barisMuat = (idx, padat = false) =>
+  Math.floor(kapasitasHalaman(idx) / (padat ? ROW_PADAT : BARIS_MIN));
 
 // Catatan tahfizh bisa lebih panjang dari satu halaman. Teks dipecah jadi
 // baris visual (perkiraan Arial 14px, lebar teks 650px) lalu dibagi per
@@ -156,9 +164,9 @@ const barisMuat = (idx) => Math.floor(kapasitasHalaman(idx) / BARIS_MIN);
 const LEBAR_CATATAN = 650;
 const LEBAR_KARAKTER = 7.3;
 const TINGGI_BARIS_CATATAN = 18.9;
-// Tinggi catatan di luar baris teks: margin 54 + padding 26 + border 2 +
-// judul ~35 + sisa aman ~1 baris.
-const TINGGI_KEPALA_CATATAN = 150;
+// Tinggi catatan di luar baris teks: margin 26 + padding 14 + border 2 +
+// judul ~24 = 66px, plus sisa aman ~1 baris.
+const TINGGI_KEPALA_CATATAN = 85;
 
 function uraiCatatan(teks) {
   const perBaris = Math.max(20, Math.floor(LEBAR_CATATAN / LEBAR_KARAKTER));
@@ -177,14 +185,15 @@ function uraiCatatan(teks) {
   return baris;
 }
 
-function susunCatatan(halaman, teks) {
+function susunCatatan(halaman, teks, padat = false) {
   const barisCatatan = uraiCatatan(teks || "");
   const potongan = halaman.map(() => null);
   const pakai = halaman.map(() => 0);
+  const tinggiBaris = padat ? ROW_PADAT : BARIS_MIN;
 
   if (barisCatatan.length) {
     const ruang = (i) => {
-      const sisa = kapasitasHalaman(i) - halaman[i].baris * BARIS_MIN;
+      const sisa = kapasitasHalaman(i) - halaman[i].baris * tinggiBaris;
       return sisa - (i === halaman.length - 1 ? TINGGI_TUTUP : 0);
     };
     let idx = halaman.findIndex((h, i) => ruang(i) >= TINGGI_CATATAN);
@@ -214,7 +223,9 @@ function susunCatatan(halaman, teks) {
 
   const idxAkhir = halaman.length - 1;
   const sisaAkhir =
-    kapasitasHalaman(idxAkhir) - halaman[idxAkhir].baris * BARIS_MIN - pakai[idxAkhir];
+    kapasitasHalaman(idxAkhir) -
+    halaman[idxAkhir].baris * tinggiBaris -
+    pakai[idxAkhir];
   if (sisaAkhir < TINGGI_TUTUP) {
     halaman.push({ blok: [], baris: 0 });
     potongan.push(null);
@@ -234,7 +245,7 @@ function blokDariKategori(info, items) {
   };
 }
 
-function susunHalaman(kategoriList, ambilKomponen) {
+function susunHalaman(kategoriList, ambilKomponen, padat = false) {
   const halaman = [];
   const halamanBaru = () => {
     const h = { blok: [], baris: 0 };
@@ -251,7 +262,8 @@ function susunHalaman(kategoriList, ambilKomponen) {
     while (mulai < total) {
       const lanjutan = mulai > 0;
       const biayaHeader = lanjutan ? 0 : 2;
-      const muat = barisMuat(halaman.length - 1) - cur.baris - biayaHeader;
+      const muat =
+        barisMuat(halaman.length - 1, padat) - cur.baris - biayaHeader;
       if (muat < 1) {
         cur = halamanBaru();
         continue;
@@ -266,7 +278,8 @@ function susunHalaman(kategoriList, ambilKomponen) {
   // Tutup butuh halaman sendiri kalau sisa ruang tidak cukup.
   const akhir = halaman[halaman.length - 1];
   const sisaAkhir =
-    kapasitasHalaman(halaman.length - 1) - akhir.baris * BARIS_MIN;
+    kapasitasHalaman(halaman.length - 1) -
+    akhir.baris * (padat ? ROW_PADAT : BARIS_MIN);
   if (akhir.baris > 0 && sisaAkhir < TINGGI_TUTUP) {
     halaman.push({ blok: [], baris: 0 });
   }
@@ -302,6 +315,10 @@ export default function RaporTahfizhSheet({
 }) {
   const ta = kelas?.expand?.tahun_ajaran_id;
   const walikelas = kelas?.expand?.walikelas_id;
+  const tingkatKelas = String(kelas?.tingkat ?? kelas?.nama_kelas ?? "").match(
+    /\d+/,
+  )?.[0];
+  const kelasPadat = tingkatKelas === "5";
   const semesterText = semester
     ? semesterLabel(semester)
     : semesterLabel(ta?.semester);
@@ -319,9 +336,13 @@ export default function RaporTahfizhSheet({
   const komponenByKategori = (kategori) =>
     (rapor?.komponen || []).filter((k) => (k.kategori || "") === kategori);
 
-  const halaman = susunHalaman(kategoriList, komponenByKategori);
+  const halaman = susunHalaman(kategoriList, komponenByKategori, kelasPadat);
   const { potongan: catatanPerHalaman = [], pakai: pakaiCatatan = [] } =
-    susunCatatan(halaman, rapor?.catatanTahfizh || "-");
+    susunCatatan(halaman, rapor?.catatanTahfizh || "-", kelasPadat);
+
+  const barisMaks = kelasPadat ? BARIS_MAKS_PADAT : BARIS_MAKS;
+  const barisMin = kelasPadat ? ROW_PADAT : BARIS_MIN;
+  const tinggiTeks = kelasPadat ? TEKS_PADAT : TINGGI_TEKS;
 
   const paddingBaris = (() => {
     let pad = Infinity;
@@ -330,8 +351,8 @@ export default function RaporTahfizhSheet({
       let ruang = kapasitasHalaman(idx);
       if (idx === halaman.length - 1) ruang -= TINGGI_TUTUP;
       ruang -= pakaiCatatan[idx] || 0;
-      const tinggi = Math.min(BARIS_MAKS, Math.max(BARIS_MIN, ruang / h.baris));
-      pad = Math.min(pad, (tinggi - TINGGI_TEKS) / 2);
+      const tinggi = Math.min(barisMaks, Math.max(barisMin, ruang / h.baris));
+      pad = Math.min(pad, (tinggi - tinggiTeks) / 2);
     });
     return Number.isFinite(pad) ? Math.max(0, pad) : 0;
   })();
@@ -339,7 +360,7 @@ export default function RaporTahfizhSheet({
   const pakaiPredikatD = kategoriList.some((k) => k.predikat_d);
 
   return (
-    <div className="rt-root">
+    <div className={`rt-root${kelasPadat ? " rt-padat" : ""}`}>
       <style jsx global>{`
         .rt-root {
           color: #000;
@@ -480,23 +501,35 @@ export default function RaporTahfizhSheet({
         .rt-center {
           text-align: center;
         }
+        /* ── Mode padat: hanya untuk kelas 5 (item tahfizh paling banyak) ──
+           Ukuran teks tetap; yang dirapatkan hanya tinggi baris tabel
+           (line-height + padding sel) supaya isi muat & tidak terpotong. */
+        .rt-padat .rt-table th,
+        .rt-padat .rt-table td {
+          line-height: 1;
+          padding: var(--rt-pad, 0px) 6px;
+        }
+        .rt-padat .rt-table th.rt-no,
+        .rt-padat .rt-table td.rt-no {
+          padding: var(--rt-pad, 0px) 2px;
+        }
         .rt-catatan {
           border: 1px solid #555;
-          padding: 8px 12px 18px;
+          padding: 4px 10px 10px;
           font-size: 14px;
-          margin: 26px 0 28px;
+          margin: 12px 0 14px;
           background: rgba(255, 255, 255, 0.4);
         }
         .rt-catatan b {
           display: block;
           text-align: center;
           text-decoration: underline;
-          margin-bottom: 18px;
+          margin-bottom: 8px;
         }
         .rt-catatan p {
           margin: 0;
           text-align: justify;
-          line-height: 1.35;
+          line-height: 1.3;
         }
         .rt-tahsin {
           width: 100%;

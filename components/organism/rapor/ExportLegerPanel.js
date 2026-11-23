@@ -4,8 +4,8 @@
 // untuk periode ujian AHB atau ASAS yang dipilih.
 
 import { useEffect, useMemo, useState } from "react";
-import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
+import { loadExcelJS } from "@/lib/lazy-libs";
 import {
   getBackupLegerKelas,
   getBackupNilaiInit,
@@ -72,6 +72,7 @@ export default function ExportLegerPanel() {
     try {
       const label = String(periode.jenis || "").toUpperCase();
       const judul = `LEGER NILAI ${periode.nama}`;
+      const ExcelJS = await loadExcelJS();
       const wb = new ExcelJS.Workbook();
       let terisi = 0;
       let gagal = 0;

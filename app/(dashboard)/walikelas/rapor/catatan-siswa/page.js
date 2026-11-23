@@ -11,7 +11,8 @@ import {
 } from "@/actions/walikelas-catatan-siswa.action";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { getCurrentUser } from "@/lib/pocketbase";
-import * as XLSX from "xlsx-js-style";
+import { loadXLSX } from "@/lib/lazy-libs";
+import KonfirmasiImpor from "@/components/organism/rapor/KonfirmasiImpor";
 
 // ------------------------------------------------------------------
 // Helpers
@@ -152,6 +153,8 @@ export default function CatatanSiswaPage() {
 
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
+  const [pendingImpor, setPendingImpor] = useState(null);
+  const [menyimpanImpor, setMenyimpanImpor] = useState(false);
   const fileInputRef = useRef(null);
 
   // Menu Excel (Template / Import / Export)
@@ -331,7 +334,7 @@ export default function CatatanSiswaPage() {
   // Download Template Excel (1 sheet, rapi)
   // Format: nis | nama_siswa | kelas | catatan
   // ------------------------------------------------------------------
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = async () => {
     if (siswaList.length === 0) {
       setToast("Tidak ada siswa di kelas yang kamu ampu.");
       return;
@@ -347,6 +350,7 @@ export default function CatatanSiswaPage() {
       "",
     ]);
 
+    const XLSX = await loadXLSX();
     const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
 
     ws["!cols"] = [{ wch: 14 }, { wch: 30 }, { wch: 14 }, { wch: 60 }];
@@ -392,7 +396,8 @@ export default function CatatanSiswaPage() {
   // ------------------------------------------------------------------
   // Export data ke Excel
   // ------------------------------------------------------------------
-  const handleExport = () => {
+  const handleExport = async () => {
+    const XLSX = await loadXLSX();
     if (filteredList.length === 0) {
       setToast("Tidak ada data untuk diexport.");
       return;
@@ -474,9 +479,11 @@ export default function CatatanSiswaPage() {
   };
 
   // ------------------------------------------------------------------
-  // Proses file Excel yang di-upload
+  // Proses file Excel yang di-upload: parse dulu, tampilkan konfirmasi,
+  // baru tulis setelah guru menyetujui.
   // ------------------------------------------------------------------
   const handleFileChange = async (e) => {
+    const XLSX = await loadXLSX();
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -492,16 +499,11 @@ export default function CatatanSiswaPage() {
       const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
 
       if (rows.length === 0) {
-        setImportResult({
-          success: 0,
-          failed: 0,
-          errors: ["File kosong atau tidak ada baris data."],
-        });
         setImporting(false);
+        setToast("File kosong atau tidak ada baris data.");
         return;
       }
 
-      // Map NIS → siswa, dan nama → siswa (fallback)
       const siswaByNis = new Map();
       const siswaByName = new Map();
       siswaList.forEach((s) => {
@@ -514,9 +516,8 @@ export default function CatatanSiswaPage() {
       });
 
       const errors = [];
-      let success = 0;
-      let failed = 0;
-      const createdItems = [];
+      const baris = [];
+      const siap = [];
 
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
@@ -526,85 +527,165 @@ export default function CatatanSiswaPage() {
         const namaRaw = String(row["nama_siswa"] ?? "").trim();
         const catatan = String(row["catatan"] ?? "").trim();
 
-        // Skip baris kosong
         if (!nisRaw && !namaRaw && !catatan) continue;
 
         if (!catatan) {
-          errors.push(`Baris ${rowNum}: kolom "catatan" kosong.`);
-          failed++;
+          errors.push(`Baris ${rowNum}: kolom "catatan" kosong, dilewati.`);
+          baris.push({
+            nama: namaRaw || nisRaw || `Baris ${rowNum}`,
+            kolom: "catatan",
+            lama: "",
+            baru: "",
+            status: "tolak",
+          });
           continue;
         }
 
-        // Cari siswa: prioritas NIS, fallback nama
         let siswa = null;
-        if (nisRaw) {
-          siswa = siswaByNis.get(nisRaw.toLowerCase());
-        }
-        if (!siswa && namaRaw) {
-          siswa = siswaByName.get(namaRaw.toLowerCase());
-        }
+        if (nisRaw) siswa = siswaByNis.get(nisRaw.toLowerCase());
+        if (!siswa && namaRaw) siswa = siswaByName.get(namaRaw.toLowerCase());
 
         if (!siswa) {
           errors.push(
             `Baris ${rowNum}: siswa "${
               nisRaw || namaRaw || "(kosong)"
-            }" tidak ditemukan di kelasmu.`,
+            }" tidak ditemukan di kelasmu, dilewati.`,
           );
-          failed++;
+          baris.push({
+            nama: namaRaw || nisRaw || `Baris ${rowNum}`,
+            kolom: "catatan",
+            lama: "",
+            baru: catatan,
+            status: "tolak",
+          });
           continue;
         }
 
-        const kelasId = siswa.kelas_id;
-        if (!kelasId) {
+        if (!siswa.kelas_id) {
           errors.push(
-            `Baris ${rowNum}: kelas untuk siswa "${siswa.nama_siswa}" tidak terdeteksi.`,
+            `Baris ${rowNum}: kelas untuk siswa "${siswa.nama_siswa}" tidak terdeteksi, dilewati.`,
           );
-          failed++;
+          baris.push({
+            nama: siswa.nama_siswa,
+            kolom: "catatan",
+            lama: "",
+            baru: catatan,
+            status: "tolak",
+          });
           continue;
         }
 
-        try {
-          const created = await db.create("catatan_siswa", {
-            ujian_id: defaultUjianId || "",
-            siswa_id: siswa.id,
-            kelas_id: kelasId,
+        const ujianId = defaultUjianId || "";
+        const lama =
+          list.find(
+            (c) =>
+              (Array.isArray(c.siswa_id) ? c.siswa_id[0] : c.siswa_id) ===
+                siswa.id &&
+              (Array.isArray(c.ujian_id) ? c.ujian_id[0] : c.ujian_id) ===
+                ujianId,
+          ) || null;
+
+        const status =
+          lama && (lama.catatan || "") === catatan
+            ? "tetap"
+            : lama
+              ? "ubah"
+              : "baru";
+
+        baris.push({
+          nama: siswa.nama_siswa,
+          kolom: "catatan",
+          lama: lama?.catatan || "",
+          baru: catatan,
+          status,
+        });
+
+        if (status !== "tetap") {
+          siap.push({
+            siswa,
             catatan,
+            ujianId,
+            existingId: lama?.id || null,
+            rowNum,
           });
-          const full = await db.getOne("catatan_siswa", created.id, {
-            expand: "siswa_id,kelas_id",
-          });
-          createdItems.push(full);
-          success++;
-        } catch (err) {
-          errors.push(`Baris ${rowNum}: ${firstErrorMessage(err)}`);
-          failed++;
         }
       }
 
-      if (createdItems.length > 0) {
-        setList((prev) => [...createdItems, ...prev]);
+      setImporting(false);
+
+      if (siap.length === 0) {
+        setImportResult({ success: 0, failed: errors.length, errors });
+        setToast(
+          errors.length
+            ? "Tidak ada data yang bisa diimpor. Cek detail error."
+            : "Semua data sama dengan yang tersimpan. Tidak ada perubahan.",
+        );
+        return;
       }
 
-      setImportResult({ success, failed, errors });
-
-      if (failed === 0 && success > 0) {
-        setToast(`${success} catatan berhasil diimport.`);
-      } else if (success > 0) {
-        setToast(`${success} berhasil, ${failed} gagal. Cek detail.`);
-      } else if (failed > 0) {
-        setToast(`Import gagal. Cek detail error.`);
-      } else {
-        setToast("Tidak ada data yang diimport.");
-      }
+      setPendingImpor({ baris, errors, siap });
     } catch (err) {
       console.error(err);
-      setImportResult({
-        success: 0,
-        failed: 0,
-        errors: ["Gagal membaca file. Pastikan format .xlsx / .xls valid."],
-      });
-    } finally {
       setImporting(false);
+      setToast("Gagal membaca file. Pastikan format .xlsx / .xls valid.");
+    }
+  };
+
+  // Tulis hasil impor setelah guru menekan tombol konfirmasi.
+  const jalankanImpor = async () => {
+    if (!pendingImpor) return;
+    const { siap, errors } = pendingImpor;
+    setMenyimpanImpor(true);
+
+    const gagal = [...errors];
+    let success = 0;
+    let failed = 0;
+    const createdItems = [];
+    const diubah = [];
+
+    for (const item of siap) {
+      const payload = {
+        ujian_id: item.ujianId,
+        siswa_id: item.siswa.id,
+        kelas_id: item.siswa.kelas_id,
+        catatan: item.catatan,
+      };
+      try {
+        const rec = item.existingId
+          ? await db.update("catatan_siswa", item.existingId, payload)
+          : await db.create("catatan_siswa", payload);
+        const full = await db.getOne("catatan_siswa", rec.id, {
+          expand: "siswa_id,kelas_id",
+        });
+        if (item.existingId) diubah.push(full);
+        else createdItems.push(full);
+        success++;
+      } catch (err) {
+        gagal.push(`Baris ${item.rowNum}: ${firstErrorMessage(err)}`);
+        failed++;
+      }
+    }
+
+    if (createdItems.length > 0 || diubah.length > 0) {
+      setList((prev) => {
+        const map = new Map(diubah.map((c) => [c.id, c]));
+        return [
+          ...createdItems,
+          ...prev.map((c) => map.get(c.id) || c),
+        ];
+      });
+    }
+
+    setPendingImpor(null);
+    setMenyimpanImpor(false);
+    setImportResult({ success, failed, errors: gagal });
+
+    if (failed === 0 && success > 0) {
+      setToast(`${success} catatan berhasil diimpor.`);
+    } else if (success > 0) {
+      setToast(`${success} berhasil, ${failed} gagal. Cek detail.`);
+    } else {
+      setToast("Import gagal. Cek detail error.");
     }
   };
 
@@ -1267,6 +1348,19 @@ export default function CatatanSiswaPage() {
             </div>
           </div>
         </Modal>
+      )}
+
+      {/* Modal: konfirmasi sebelum impor */}
+      {pendingImpor && (
+        <KonfirmasiImpor
+          judul="Konfirmasi impor catatan siswa"
+          subjudul="Data di bawah akan disimpan ke rapor. Sel catatan yang kosong di file tidak menghapus data lama."
+          baris={pendingImpor.baris}
+          errors={pendingImpor.errors}
+          memproses={menyimpanImpor}
+          onBatal={() => !menyimpanImpor && setPendingImpor(null)}
+          onKonfirmasi={jalankanImpor}
+        />
       )}
 
       {/* Modal: hasil import */}

@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import * as ExcelJS from "exceljs";
+import { loadExcelJS, loadJsPDF } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
-import { jsPDF } from "jspdf";
 import {
   getTahfizhData,
   addTahfizhKomponen,
@@ -17,6 +16,7 @@ import {
   normalisasiKategori,
   PREDIKAT_TAHFIZH as PREDIKAT,
 } from "@/lib/tahfizh-kategori";
+import KonfirmasiImpor from "@/components/organism/rapor/KonfirmasiImpor";
 
 const KATEGORI_AWAL = normalisasiKategori(null);
 const FILE_PREFIX = "Tahfizh";
@@ -362,6 +362,8 @@ export default function TahfizhPanel({
   const [exporting, setExporting] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [importResult, setImportResult] = useState(null);
+  const [pendingImpor, setPendingImpor] = useState(null);
+  const [menyimpanImpor, setMenyimpanImpor] = useState(false);
 
   function show(msg, type = "success") {
     setToast({ msg, type });
@@ -630,6 +632,7 @@ export default function TahfizhPanel({
     const CYAN = "FFE0FFFF";
     const YELLOW = "FFFFFF00";
 
+    const ExcelJS = await loadExcelJS();
     const workbook = new ExcelJS.Workbook();
     workbook.creator = "Sistem Penilaian";
     workbook.created = new Date();
@@ -784,7 +787,8 @@ export default function TahfizhPanel({
     }
   }
 
-  function exportCatatanPdf() {
+  async function exportCatatanPdf() {
+    const jsPDF = await loadJsPDF();
     const doc = new jsPDF({ unit: "mm", format: "a4" });
     const pageW = doc.internal.pageSize.getWidth();
     const pageH = doc.internal.pageSize.getHeight();
@@ -876,7 +880,7 @@ export default function TahfizhPanel({
     try {
       setExporting(true);
       if (mode === "catatan") {
-        exportCatatanPdf();
+        await exportCatatanPdf();
         show("Catatan diekspor ke PDF", "success");
       } else {
         const workbook = await buildWorkbookFile({ title: "NILAI" });
@@ -892,13 +896,16 @@ export default function TahfizhPanel({
   }
 
   // ================= IMPOR =================
+  // Tahap 1: baca file, susun daftar perubahan, tampilkan konfirmasi.
   async function handleImportFile(file) {
     if (!file) return;
     try {
       setImporting(true);
       setError("");
       setImportResult(null);
+      setPendingImpor(null);
 
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(await file.arrayBuffer());
       if (workbook.worksheets.length === 0) throw new Error("File kosong.");
@@ -912,10 +919,9 @@ export default function TahfizhPanel({
         if (nm && !byNama.has(nm)) byNama.set(nm, s);
       });
 
-      const result = { saved: 0, skipped: 0, catatan: 0, errors: [] };
-      const tasks = [];
-      const newPredikat = JSON.parse(JSON.stringify(predikat));
-      const newCatatan = { ...catatanMap };
+      const errors = [];
+      const baris = [];
+      const siap = [];
 
       for (const ws of workbook.worksheets) {
         const headerRow = findHeaderRow(ws);
@@ -957,13 +963,13 @@ export default function TahfizhPanel({
 
         if (isCatatanSheet) {
           if (catatanCol === -1) {
-            result.errors.push(
+            errors.push(
               `Sheet "${ws.name}": kolom CATATAN tidak ditemukan.`,
             );
             continue;
           }
         } else if (Object.keys(colByKomponen).length === 0) {
-          result.errors.push(
+          errors.push(
             `Sheet "${ws.name}": tidak ada kolom komponen yang cocok untuk kategori ${kategori.label}.`,
           );
           continue;
@@ -978,39 +984,35 @@ export default function TahfizhPanel({
           const n = normNis(nis);
           const s = (n && byNis.get(n)) || byNama.get(norm(nama));
           if (!s) {
-            result.errors.push(
-              `Sheet "${ws.name}" baris ${rowNum}: siswa "${nama || nis}" tidak ditemukan.`,
+            errors.push(
+              `Sheet "${ws.name}" baris ${rowNum}: siswa "${nama || nis}" tidak ditemukan, dilewati.`,
             );
+            baris.push({
+              nama: nama || nis || `Baris ${rowNum}`,
+              kolom: isCatatanSheet ? "catatan" : (kategori?.label || "-"),
+              lama: "",
+              baru: "",
+              status: "tolak",
+            });
             continue;
           }
 
           if (isCatatanSheet) {
             const raw = readCellString(row.getCell(catatanCol));
-            if (raw === (newCatatan[s.id]?.catatan || "")) {
-              result.skipped++;
-              continue;
-            }
-            const existingId = newCatatan[s.id]?.id;
-            tasks.push(async () => {
-              try {
-                const res = await setCatatanTahfizh({
-                  siswaId: s.id,
-                  kelasId,
-                  tahunAjaranId,
-                  catatan: raw,
-                  existingId,
-                });
-                if (res.error) throw new Error(res.error);
-                newCatatan[s.id] = {
-                  id: res.record.id,
-                  catatan: res.record.catatan,
-                };
-                result.catatan++;
-              } catch (err) {
-                result.errors.push(
-                  `Sheet "${ws.name}" baris ${rowNum} (${s.nama_siswa}): ${err?.message || "gagal"}`,
-                );
-              }
+            const lama = catatanMap[s.id]?.catatan || "";
+            baris.push({
+              nama: s.nama_siswa,
+              kolom: "catatan",
+              lama,
+              baru: raw,
+              status: raw === lama ? "tetap" : lama ? "ubah" : "baru",
+            });
+            if (raw === lama) continue;
+            siap.push({
+              jenis: "catatan",
+              siswa: s,
+              raw,
+              existingId: catatanMap[s.id]?.id,
             });
             continue;
           }
@@ -1018,62 +1020,139 @@ export default function TahfizhPanel({
           Object.entries(colByKomponen).forEach(([komponenId, col]) => {
             const raw = readCellString(row.getCell(col)).toUpperCase();
             if (!raw) return;
+            const komponenNama =
+              list.find((k) => k.id === komponenId)?.komponen || komponenId;
             if (!PREDIKAT.includes(raw)) {
-              result.errors.push(
-                `Sheet "${ws.name}" baris ${rowNum} (${s.nama_siswa}): predikat "${raw}" tidak valid (A/B/C/D/*).`,
+              errors.push(
+                `Sheet "${ws.name}" baris ${rowNum} (${s.nama_siswa}): predikat "${raw}" tidak valid (A/B/C/D/*), dilewati.`,
               );
+              baris.push({
+                nama: s.nama_siswa,
+                kolom: `${kategori.label} · ${komponenNama}`,
+                lama: "",
+                baru: raw,
+                status: "tolak",
+              });
               return;
             }
-            const existing = newPredikat[kategori.key]?.[komponenId]?.[s.id];
-            if ((existing?.predikat || "") === raw) {
-              result.skipped++;
-              return;
-            }
-
-            tasks.push(async () => {
-              try {
-                const res = await setTahfizhPredikat({
-                  kategori: kategori.key,
-                  siswaId: s.id,
-                  komponenId,
-                  tahunAjaranId,
-                  predikat: raw,
-                  existingId: existing?.id,
-                });
-                if (res.error) throw new Error(res.error);
-                if (!newPredikat[kategori.key]) newPredikat[kategori.key] = {};
-                if (!newPredikat[kategori.key][komponenId])
-                  newPredikat[kategori.key][komponenId] = {};
-                newPredikat[kategori.key][komponenId][s.id] = {
-                  id: res.record.id,
-                  predikat: res.record.predikat,
-                };
-                result.saved++;
-              } catch (err) {
-                result.errors.push(
-                  `Sheet "${ws.name}" baris ${rowNum} (${s.nama_siswa}): ${err?.message || "gagal"}`,
-                );
-              }
+            const existing = predikat[kategori.key]?.[komponenId]?.[s.id];
+            const lama = existing?.predikat || "";
+            baris.push({
+              nama: s.nama_siswa,
+              kolom: `${kategori.label} · ${komponenNama}`,
+              lama,
+              baru: raw,
+              status: lama === raw ? "tetap" : lama ? "ubah" : "baru",
+            });
+            if (lama === raw) return;
+            siap.push({
+              jenis: "predikat",
+              siswa: s,
+              kategori: kategori.key,
+              komponenId,
+              raw,
+              existingId: existing?.id,
             });
           });
         }
       }
 
-      await runPool(tasks, 4);
-      setPredikat(newPredikat);
-      setCatatanMap(newCatatan);
-      setImportResult(result);
-      show(
-        `${result.saved} predikat & ${result.catatan} catatan diimpor`,
-        result.errors.length ? "info" : "success",
-      );
+      setImporting(false);
+
+      if (siap.length === 0) {
+        setImportResult({ saved: 0, catatan: 0, skipped: 0, errors });
+        show(
+          errors.length
+            ? "Tidak ada data yang bisa diimpor. Cek detail."
+            : "Semua data sama dengan yang tersimpan. Tidak ada perubahan.",
+          errors.length ? "info" : "success",
+        );
+        return;
+      }
+
+      setPendingImpor({ baris, errors, siap });
     } catch (e) {
       console.error("Gagal impor:", e);
-      show("Gagal impor: " + (e?.message || "File tidak valid"), "error");
-    } finally {
       setImporting(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      show("Gagal impor: " + (e?.message || "File tidak valid"), "error");
     }
+  }
+
+  // Tahap 2: tulis setelah guru menekan konfirmasi.
+  async function jalankanImpor() {
+    if (!pendingImpor) return;
+    const { siap, errors } = pendingImpor;
+    setMenyimpanImpor(true);
+
+    const result = { saved: 0, skipped: 0, catatan: 0, errors: [...errors] };
+    const tasks = [];
+    const newPredikat = JSON.parse(JSON.stringify(predikat));
+    const newCatatan = { ...catatanMap };
+
+    for (const item of siap) {
+      if (item.jenis === "catatan") {
+        tasks.push(async () => {
+          try {
+            const res = await setCatatanTahfizh({
+              siswaId: item.siswa.id,
+              kelasId,
+              tahunAjaranId,
+              catatan: item.raw,
+              existingId: item.existingId,
+            });
+            if (res.error) throw new Error(res.error);
+            newCatatan[item.siswa.id] = {
+              id: res.record.id,
+              catatan: res.record.catatan,
+            };
+            result.catatan++;
+          } catch (err) {
+            result.errors.push(
+              `${item.siswa.nama_siswa} catatan: ${err?.message || "gagal"}`,
+            );
+          }
+        });
+        continue;
+      }
+
+      tasks.push(async () => {
+        try {
+          const res = await setTahfizhPredikat({
+            kategori: item.kategori,
+            siswaId: item.siswa.id,
+            komponenId: item.komponenId,
+            tahunAjaranId,
+            predikat: item.raw,
+            existingId: item.existingId,
+          });
+          if (res.error) throw new Error(res.error);
+          if (!newPredikat[item.kategori]) newPredikat[item.kategori] = {};
+          if (!newPredikat[item.kategori][item.komponenId])
+            newPredikat[item.kategori][item.komponenId] = {};
+          newPredikat[item.kategori][item.komponenId][item.siswa.id] = {
+            id: res.record.id,
+            predikat: res.record.predikat,
+          };
+          result.saved++;
+        } catch (err) {
+          result.errors.push(
+            `${item.siswa.nama_siswa} ${item.kategori}: ${err?.message || "gagal"}`,
+          );
+        }
+      });
+    }
+
+    await runPool(tasks, 4);
+    setPredikat(newPredikat);
+    setCatatanMap(newCatatan);
+    setPendingImpor(null);
+    setMenyimpanImpor(false);
+    setImportResult(result);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    show(
+      `${result.saved} predikat & ${result.catatan} catatan diimpor`,
+      result.errors.length ? "info" : "success",
+    );
   }
 
   // ================= RENDER =================
@@ -1586,6 +1665,19 @@ export default function TahfizhPanel({
         <span>C = Hafal dengan banyak bantuan</span>
         <span>* = Belum hafal</span>
       </div>
+
+      {/* ===== Modal konfirmasi impor ===== */}
+      {pendingImpor && (
+        <KonfirmasiImpor
+          judul="Konfirmasi impor tahfizh"
+          subjudul="Periksa data yang akan diperbarui. Sel kosong di Excel tidak menghapus nilai yang sudah ada."
+          baris={pendingImpor.baris}
+          errors={pendingImpor.errors}
+          memproses={menyimpanImpor}
+          onBatal={() => !menyimpanImpor && setPendingImpor(null)}
+          onKonfirmasi={jalankanImpor}
+        />
+      )}
 
       {/* ===== Modal hasil impor ===== */}
       {importResult && (

@@ -9,7 +9,7 @@ import {
 } from "@/actions/ict-full-data-detail.action";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import * as ExcelJS from "exceljs";
+import { loadExcelJS } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
 import {
   FormatifTable,
@@ -1387,6 +1387,7 @@ export default function ICTPenilaianMapelPage() {
       const CYAN = "FFE0FFFF";
       const YELLOW = "FFFFFF00";
       const ORANGE = "FFFFE0B2";
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian ICT";
       workbook.created = new Date();
@@ -2016,6 +2017,7 @@ export default function ICTPenilaianMapelPage() {
       setImporting(true);
       setImportResult(null);
       const arrayBuffer = await file.arrayBuffer();
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(arrayBuffer);
       let shFormatif = findSheet(workbook, "formatif");
@@ -2072,6 +2074,7 @@ export default function ICTPenilaianMapelPage() {
     if (!mapel || !kelas) return;
     try {
       setExporting(true);
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian ICT";
       workbook.created = new Date();

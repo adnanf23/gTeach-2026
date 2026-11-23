@@ -7,8 +7,8 @@ import {
 import { getCurrentUser } from "@/lib/pocketbase";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import * as ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
+import { loadExcelJS } from "@/lib/lazy-libs";
 
 // ================================================================
 // UTIL
@@ -126,6 +126,7 @@ export default function LegerPage() {
     try {
       setExporting(true);
 
+      const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian";
       workbook.created = new Date();

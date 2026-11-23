@@ -8,7 +8,7 @@ import {
 } from "@/actions/ict-system-logs.action";
 import { useState, useEffect, useCallback, useRef, Fragment } from "react";
 import { pb } from "@/lib/pocketbase";
-import * as ExcelJS from "exceljs";
+import { loadExcelJS } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
 
 // =========================================================
@@ -185,6 +185,7 @@ async function exportLogWorkbook(rows, { filterLabel, search, total }) {
     right: { style: "thin", color: { argb: "FF000000" } },
   };
 
+  const ExcelJS = await loadExcelJS();
   const wb = new ExcelJS.Workbook();
   wb.creator = "gTeach — System Log";
   wb.created = new Date();

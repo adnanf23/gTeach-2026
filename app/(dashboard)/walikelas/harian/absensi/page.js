@@ -3,7 +3,7 @@
 import { db } from "@/lib/db";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import * as XLSX from "xlsx-js-style";
+import { loadXLSX } from "@/lib/lazy-libs";
 import { isAuthenticated, getCurrentUser } from "@/lib/pocketbase";
 import { createSystemLog } from "@/lib/logger";
 import {
@@ -606,7 +606,7 @@ export default function AbsensiPageWalas() {
   // =========================================================
   // Export Excel dengan styling
   // =========================================================
-  function exportRekapToExcel() {
+  async function exportRekapToExcel() {
     if (!kelas) return;
 
     // ----- Palet warna (format ARGB -> dipotong jadi RGB untuk xlsx-js-style) -----
@@ -684,6 +684,7 @@ export default function AbsensiPageWalas() {
       Number(rekapTotals.persenTidakHadir.toFixed(1)),
     ]);
 
+    const XLSX = await loadXLSX();
     const ws = XLSX.utils.aoa_to_sheet(aoa);
 
     // ----- Lebar kolom, tinggi baris, merge -----

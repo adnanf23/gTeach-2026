@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import * as ExcelJS from "exceljs";
+import { loadExcelJS } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
 import {
   getTahsinData,
   setNilaiTahsin,
   setCatatanTahsin,
 } from "@/actions/tahfizh.action";
+import KonfirmasiImpor from "@/components/organism/rapor/KonfirmasiImpor";
 
 // ================================================================
 // KONFIGURASI
@@ -383,6 +384,8 @@ export default function TahsinPanel({
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
+  const [pendingImpor, setPendingImpor] = useState(null);
+  const [menyimpanImpor, setMenyimpanImpor] = useState(false);
 
   const isCatatan = activeTab === "tahsin_catatan";
 
@@ -581,6 +584,7 @@ export default function TahsinPanel({
     const CYAN = "FFE0FFFF";
     const YELLOW = "FFFFFF00";
 
+    const ExcelJS = await loadExcelJS();
     const workbook = new ExcelJS.Workbook();
     workbook.creator = "Sistem Penilaian";
     workbook.created = new Date();
@@ -719,6 +723,7 @@ export default function TahsinPanel({
   }
 
   // ================= IMPOR =================
+  // Tahap 1: baca file, susun daftar perubahan, tampilkan konfirmasi.
   async function handleImportFile(file) {
     if (!file) return;
     if (!mapel?.id) {
@@ -729,7 +734,9 @@ export default function TahsinPanel({
       setImporting(true);
       setError("");
       setImportResult(null);
+      setPendingImpor(null);
 
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(await file.arrayBuffer());
       const ws =
@@ -767,10 +774,9 @@ export default function TahsinPanel({
         if (nm && !byNama.has(nm)) byNama.set(nm, s);
       });
 
-      const result = { nilai: 0, catatan: 0, skipped: 0, errors: [] };
-      const newNilai = { ...nilaiMap };
-      const newCatatan = { ...catatanMap };
-      const tasks = [];
+      const errors = [];
+      const baris = [];
+      const siap = [];
 
       for (let rowNum = headerRow + 1; rowNum <= ws.rowCount; rowNum++) {
         const row = ws.getRow(rowNum);
@@ -781,99 +787,179 @@ export default function TahsinPanel({
         const n = normNis(nis);
         const s = (n && byNis.get(n)) || byNama.get(norm(nama));
         if (!s) {
-          result.errors.push(
-            `Baris ${rowNum}: Siswa "${nama || nis}" tidak ditemukan.`,
+          errors.push(
+            `Baris ${rowNum}: siswa "${nama || nis}" tidak ditemukan, dilewati.`,
           );
+          baris.push({
+            nama: nama || nis || `Baris ${rowNum}`,
+            kolom: "nilai / catatan",
+            lama: "",
+            baru: "",
+            status: "tolak",
+          });
           continue;
         }
 
-        // Nilai
         if (nilaiCol !== -1) {
           const raw = readCellString(row.getCell(nilaiCol));
           if (raw !== "") {
             const num = Number(raw.replace(",", "."));
             if (Number.isNaN(num) || num < 0 || num > 100) {
-              result.errors.push(
-                `Baris ${rowNum} (${s.nama_siswa}): nilai "${raw}" tidak valid (0-100).`,
+              errors.push(
+                `Baris ${rowNum} (${s.nama_siswa}): nilai "${raw}" tidak valid (0-100), dilewati.`,
               );
-            } else if (String(newNilai[s.id]?.nilai ?? "") === String(num)) {
-              result.skipped++;
-            } else {
-              tasks.push(async () => {
-                try {
-                  const res = await setNilaiTahsin({
-                    siswaId: s.id,
-                    kelasId,
-                    tahunAjaranId,
-                    mapelId: mapel.id,
-                    nilai: num,
-                    existingId: newNilai[s.id]?.id,
-                  });
-                  if (res.error) throw new Error(res.error);
-                  newNilai[s.id] = {
-                    id: res.record.id,
-                    nilai: res.record.nilai,
-                  };
-                  savedNilai.current[s.id] = String(res.record.nilai ?? "");
-                  result.nilai++;
-                } catch (err) {
-                  result.errors.push(
-                    `Baris ${rowNum} (${s.nama_siswa}) nilai: ${err?.message || "gagal"}`,
-                  );
-                }
+              baris.push({
+                nama: s.nama_siswa,
+                kolom: "nilai",
+                lama: "",
+                baru: raw,
+                status: "tolak",
               });
+            } else {
+              const lama = nilaiMap[s.id]?.nilai;
+              const lamaTeks =
+                lama === undefined || lama === null ? "" : String(lama);
+              const status =
+                lamaTeks === String(num) ? "tetap" : lamaTeks ? "ubah" : "baru";
+              baris.push({
+                nama: s.nama_siswa,
+                kolom: "nilai",
+                lama: lamaTeks,
+                baru: String(num),
+                status,
+              });
+              if (status !== "tetap") {
+                siap.push({
+                  jenis: "nilai",
+                  siswa: s,
+                  nilai: num,
+                  existingId: nilaiMap[s.id]?.id,
+                  rowNum,
+                });
+              }
             }
           }
         }
 
-        // Catatan
         if (catatanCol !== -1) {
           const raw = readCellString(row.getCell(catatanCol));
           if (raw !== "") {
-            if (String(newCatatan[s.id]?.catatan ?? "") === raw) {
-              result.skipped++;
-            } else {
-              tasks.push(async () => {
-                try {
-                  const res = await setCatatanTahsin({
-                    siswaId: s.id,
-                    kelasId,
-                    tahunAjaranId,
-                    catatan: raw,
-                    existingId: newCatatan[s.id]?.id,
-                  });
-                  if (res.error) throw new Error(res.error);
-                  newCatatan[s.id] = {
-                    id: res.record.id,
-                    catatan: res.record.catatan,
-                  };
-                  result.catatan++;
-                } catch (err) {
-                  result.errors.push(
-                    `Baris ${rowNum} (${s.nama_siswa}) catatan: ${err?.message || "gagal"}`,
-                  );
-                }
+            const lama = catatanMap[s.id]?.catatan || "";
+            const status = lama === raw ? "tetap" : lama ? "ubah" : "baru";
+            baris.push({
+              nama: s.nama_siswa,
+              kolom: "catatan",
+              lama,
+              baru: raw,
+              status,
+            });
+            if (status !== "tetap") {
+              siap.push({
+                jenis: "catatan",
+                siswa: s,
+                catatan: raw,
+                existingId: catatanMap[s.id]?.id,
+                rowNum,
               });
             }
           }
         }
       }
 
-      await runPool(tasks, 4);
-      setNilaiMap(newNilai);
-      setCatatanMap(newCatatan);
-      setImportResult(result);
-      show(
-        `${result.nilai + result.catatan} data diimpor`,
-        result.errors.length ? "info" : "success",
-      );
+      setImporting(false);
+
+      if (siap.length === 0) {
+        setImportResult({ nilai: 0, catatan: 0, skipped: 0, errors });
+        show(
+          errors.length
+            ? "Tidak ada data yang bisa diimpor. Cek detail."
+            : "Semua data sama dengan yang tersimpan. Tidak ada perubahan.",
+          errors.length ? "info" : "success",
+        );
+        return;
+      }
+
+      setPendingImpor({ baris, errors, siap });
     } catch (e) {
       console.error("Gagal impor:", e);
-      show("Gagal impor: " + (e?.message || "File tidak valid"), "error");
-    } finally {
       setImporting(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      show("Gagal impor: " + (e?.message || "File tidak valid"), "error");
     }
+  }
+
+  // Tahap 2: tulis setelah guru menekan konfirmasi.
+  async function jalankanImpor() {
+    if (!pendingImpor) return;
+    const { siap, errors } = pendingImpor;
+    setMenyimpanImpor(true);
+
+    const result = { nilai: 0, catatan: 0, skipped: 0, errors: [...errors] };
+    const newNilai = { ...nilaiMap };
+    const newCatatan = { ...catatanMap };
+    const tasks = [];
+
+    for (const item of siap) {
+      if (item.jenis === "nilai") {
+        tasks.push(async () => {
+          try {
+            const res = await setNilaiTahsin({
+              siswaId: item.siswa.id,
+              kelasId,
+              tahunAjaranId,
+              mapelId: mapel.id,
+              nilai: item.nilai,
+              existingId: item.existingId,
+            });
+            if (res.error) throw new Error(res.error);
+            newNilai[item.siswa.id] = {
+              id: res.record.id,
+              nilai: res.record.nilai,
+            };
+            savedNilai.current[item.siswa.id] = String(res.record.nilai ?? "");
+            result.nilai++;
+          } catch (err) {
+            result.errors.push(
+              `${item.siswa.nama_siswa} nilai: ${err?.message || "gagal"}`,
+            );
+          }
+        });
+        continue;
+      }
+
+      tasks.push(async () => {
+        try {
+          const res = await setCatatanTahsin({
+            siswaId: item.siswa.id,
+            kelasId,
+            tahunAjaranId,
+            catatan: item.catatan,
+            existingId: item.existingId,
+          });
+          if (res.error) throw new Error(res.error);
+          newCatatan[item.siswa.id] = {
+            id: res.record.id,
+            catatan: res.record.catatan,
+          };
+          result.catatan++;
+        } catch (err) {
+          result.errors.push(
+            `${item.siswa.nama_siswa} catatan: ${err?.message || "gagal"}`,
+          );
+        }
+      });
+    }
+
+    await runPool(tasks, 4);
+    setNilaiMap(newNilai);
+    setCatatanMap(newCatatan);
+    setPendingImpor(null);
+    setMenyimpanImpor(false);
+    setImportResult(result);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    show(
+      `${result.nilai + result.catatan} data diimpor`,
+      result.errors.length ? "info" : "success",
+    );
   }
 
   // ================= RENDER =================
@@ -1281,6 +1367,19 @@ export default function TahsinPanel({
             Belum diisi
           </span>
         </div>
+      )}
+
+      {/* ===== Modal konfirmasi impor ===== */}
+      {pendingImpor && (
+        <KonfirmasiImpor
+          judul="Konfirmasi impor tahsin"
+          subjudul="Periksa data yang akan diperbarui. Sel kosong di Excel tidak menghapus nilai/catatan yang sudah ada."
+          baris={pendingImpor.baris}
+          errors={pendingImpor.errors}
+          memproses={menyimpanImpor}
+          onBatal={() => !menyimpanImpor && setPendingImpor(null)}
+          onKonfirmasi={jalankanImpor}
+        />
       )}
 
       {/* ===== Modal hasil impor ===== */}

@@ -11,7 +11,8 @@ import {
 } from "@/actions/walikelas-capaian-kompetensi.action";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { getCurrentUser } from "@/lib/pocketbase";
-import * as XLSX from "xlsx-js-style";
+import { loadXLSX } from "@/lib/lazy-libs";
+import KonfirmasiImpor from "@/components/organism/rapor/KonfirmasiImpor";
 
 // ------------------------------------------------------------------
 // Helpers
@@ -121,6 +122,8 @@ export default function CapaianKompetensiPage() {
 
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
+  const [pendingImpor, setPendingImpor] = useState(null);
+  const [menyimpanImpor, setMenyimpanImpor] = useState(false);
   const fileInputRef = useRef(null);
 
   // Menu Excel (Template / Import / Export)
@@ -259,7 +262,7 @@ export default function CapaianKompetensiPage() {
   // ------------------------------------------------------------------
   // Download Template Excel (1 sheet, rapi)
   // ------------------------------------------------------------------
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = async () => {
     if (myMapelList.length === 0) {
       setToast("Tidak ada mapel untuk kelasmu.");
       return;
@@ -274,6 +277,7 @@ export default function CapaianKompetensiPage() {
       rows.push(["", "", ""]);
     }
 
+    const XLSX = await loadXLSX();
     const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
 
     ws["!cols"] = [{ wch: 32 }, { wch: 55 }, { wch: 55 }];
@@ -319,7 +323,8 @@ export default function CapaianKompetensiPage() {
   // ------------------------------------------------------------------
   // Export
   // ------------------------------------------------------------------
-  const handleExport = () => {
+  const handleExport = async () => {
+    const XLSX = await loadXLSX();
     if (filteredList.length === 0) {
       setToast("Tidak ada data untuk diexport.");
       return;
@@ -395,9 +400,10 @@ export default function CapaianKompetensiPage() {
   };
 
   // ------------------------------------------------------------------
-  // Import dari Excel
+  // Import dari Excel: parse dulu, tampilkan konfirmasi, baru simpan.
   // ------------------------------------------------------------------
   const handleFileChange = async (e) => {
+    const XLSX = await loadXLSX();
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -413,12 +419,8 @@ export default function CapaianKompetensiPage() {
       const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
 
       if (rows.length === 0) {
-        setImportResult({
-          success: 0,
-          failed: 0,
-          errors: ["File kosong atau tidak ada baris data."],
-        });
         setImporting(false);
+        setToast("File kosong atau tidak ada baris data.");
         return;
       }
 
@@ -429,19 +431,14 @@ export default function CapaianKompetensiPage() {
 
       const autoKelasId = guruKelasList[0]?.id;
       if (!autoKelasId) {
-        setImportResult({
-          success: 0,
-          failed: rows.length,
-          errors: ["Tidak ada kelas yang terhubung dengan akunmu."],
-        });
         setImporting(false);
+        setToast("Tidak ada kelas yang terhubung dengan akunmu.");
         return;
       }
 
       const errors = [];
-      let success = 0;
-      let failed = 0;
-      const createdItems = [];
+      const baris = [];
+      const siap = [];
 
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
@@ -451,77 +448,147 @@ export default function CapaianKompetensiPage() {
         const capTinggi = String(row["Capaian tinggi"] ?? "").trim();
         const capRendah = String(row["Capaian rendah"] ?? "").trim();
 
-        // Skip baris kosong (kalau ada baris cadangan)
-        if (!namaMapelRaw && !capTinggi && !capRendah) {
-          continue;
-        }
+        if (!namaMapelRaw && !capTinggi && !capRendah) continue;
+
+        const tolak = (ket) => {
+          errors.push(`Baris ${rowNum}: ${ket}`);
+          baris.push({
+            nama: namaMapelRaw || `Baris ${rowNum}`,
+            kolom: "capaian",
+            lama: "",
+            baru: "",
+            status: "tolak",
+          });
+        };
 
         if (!namaMapelRaw) {
-          errors.push(`Baris ${rowNum}: kolom "mata_pelajaran" kosong.`);
-          failed++;
+          tolak(`kolom "mata_pelajaran" kosong, dilewati.`);
           continue;
         }
 
         if (!capTinggi && !capRendah) {
-          errors.push(
-            `Baris ${rowNum}: minimal salah satu capaian (tinggi/rendah) harus diisi.`,
-          );
-          failed++;
+          tolak("minimal salah satu capaian (tinggi/rendah) harus diisi.");
           continue;
         }
 
         const mapel = mapelByName.get(namaMapelRaw.toLowerCase());
         if (!mapel) {
-          errors.push(
-            `Baris ${rowNum}: mapel "${namaMapelRaw}" tidak cocok dengan mapel untuk kelasmu.`,
-          );
-          failed++;
+          tolak(`mapel "${namaMapelRaw}" tidak cocok dengan mapel kelasmu.`);
           continue;
         }
 
-        try {
-          const created = await db.create("capaian_kompetensi", {
-            ujian_id: ujianId || "",
-            mapel_id: mapel.id,
-            kelas_id: autoKelasId,
-            capaian_tinggi: capTinggi,
-            capaian_rendah: capRendah,
+        const lama =
+          list.find(
+            (c) =>
+              (Array.isArray(c.mapel_id) ? c.mapel_id[0] : c.mapel_id) ===
+                mapel.id &&
+              (Array.isArray(c.kelas_id) ? c.kelas_id[0] : c.kelas_id) ===
+                autoKelasId &&
+              (Array.isArray(c.ujian_id) ? c.ujian_id[0] : c.ujian_id) ===
+                (ujianId || ""),
+          ) || null;
+
+        const lamaTinggi = lama?.capaian_tinggi || "";
+        const lamaRendah = lama?.capaian_rendah || "";
+        const sama =
+          (!capTinggi || capTinggi === lamaTinggi) &&
+          (!capRendah || capRendah === lamaRendah);
+
+        const status = sama ? "tetap" : lama ? "ubah" : "baru";
+        const lamaTeks = [lamaTinggi, lamaRendah].filter(Boolean).join(" / ");
+        const baruTeks = [capTinggi, capRendah].filter(Boolean).join(" / ");
+
+        baris.push({
+          nama: mapel.nama_mapel || namaMapelRaw,
+          kolom: "capaian tinggi / rendah",
+          lama: lamaTeks,
+          baru: baruTeks,
+          status,
+        });
+
+        if (status !== "tetap") {
+          siap.push({
+            mapel,
+            capTinggi,
+            capRendah,
+            existingId: lama?.id || null,
+            rowNum,
           });
-          const full = await db.getOne("capaian_kompetensi", created.id, {
-            expand: "mapel_id,kelas_id",
-          });
-          createdItems.push(full);
-          success++;
-        } catch (err) {
-          errors.push(`Baris ${rowNum}: ${firstErrorMessage(err)}`);
-          failed++;
         }
       }
 
-      if (createdItems.length > 0) {
-        setList((prev) => [...createdItems, ...prev]);
+      setImporting(false);
+
+      if (siap.length === 0) {
+        setImportResult({ success: 0, failed: errors.length, errors });
+        setToast(
+          errors.length
+            ? "Tidak ada data yang bisa diimpor. Cek detail error."
+            : "Semua data sama dengan yang tersimpan. Tidak ada perubahan.",
+        );
+        return;
       }
 
-      setImportResult({ success, failed, errors });
-
-      if (failed === 0 && success > 0) {
-        setToast(`${success} capaian berhasil diimport.`);
-      } else if (success > 0) {
-        setToast(`${success} berhasil, ${failed} gagal. Cek detail.`);
-      } else if (failed > 0) {
-        setToast(`Import gagal. Cek detail error.`);
-      } else {
-        setToast("Tidak ada data yang diimport.");
-      }
+      setPendingImpor({ baris, errors, siap });
     } catch (err) {
       console.error(err);
-      setImportResult({
-        success: 0,
-        failed: 0,
-        errors: ["Gagal membaca file. Pastikan format .xlsx / .xls valid."],
-      });
-    } finally {
       setImporting(false);
+      setToast("Gagal membaca file. Pastikan format .xlsx / .xls valid.");
+    }
+  };
+
+  const jalankanImpor = async () => {
+    if (!pendingImpor) return;
+    const { siap, errors } = pendingImpor;
+    setMenyimpanImpor(true);
+
+    const gagal = [...errors];
+    let success = 0;
+    let failed = 0;
+    const createdItems = [];
+    const diubah = [];
+
+    for (const item of siap) {
+      const payload = {
+        ujian_id: ujianId || "",
+        mapel_id: item.mapel.id,
+        kelas_id: guruKelasList[0]?.id,
+        capaian_tinggi: item.capTinggi,
+        capaian_rendah: item.capRendah,
+      };
+      try {
+        const rec = item.existingId
+          ? await db.update("capaian_kompetensi", item.existingId, payload)
+          : await db.create("capaian_kompetensi", payload);
+        const full = await db.getOne("capaian_kompetensi", rec.id, {
+          expand: "mapel_id,kelas_id",
+        });
+        if (item.existingId) diubah.push(full);
+        else createdItems.push(full);
+        success++;
+      } catch (err) {
+        gagal.push(`Baris ${item.rowNum}: ${firstErrorMessage(err)}`);
+        failed++;
+      }
+    }
+
+    if (createdItems.length > 0 || diubah.length > 0) {
+      setList((prev) => {
+        const map = new Map(diubah.map((c) => [c.id, c]));
+        return [...createdItems, ...prev.map((c) => map.get(c.id) || c)];
+      });
+    }
+
+    setPendingImpor(null);
+    setMenyimpanImpor(false);
+    setImportResult({ success, failed, errors: gagal });
+
+    if (failed === 0 && success > 0) {
+      setToast(`${success} capaian berhasil diimpor.`);
+    } else if (success > 0) {
+      setToast(`${success} berhasil, ${failed} gagal. Cek detail.`);
+    } else {
+      setToast("Import gagal. Cek detail error.");
     }
   };
 
@@ -1207,6 +1274,19 @@ export default function CapaianKompetensiPage() {
             </div>
           </div>
         </Modal>
+      )}
+
+      {/* Modal: konfirmasi sebelum impor */}
+      {pendingImpor && (
+        <KonfirmasiImpor
+          judul="Konfirmasi impor capaian kompetensi"
+          subjudul="Data di bawah akan disimpan. Sel capaian yang kosong di file tidak menghapus data lama."
+          baris={pendingImpor.baris}
+          errors={pendingImpor.errors}
+          memproses={menyimpanImpor}
+          onBatal={() => !menyimpanImpor && setPendingImpor(null)}
+          onKonfirmasi={jalankanImpor}
+        />
       )}
 
       {/* Modal: hasil import */}

@@ -8,7 +8,7 @@ import {
 import { getCurrentUser } from "@/lib/pocketbase";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import * as ExcelJS from "exceljs";
+import { loadExcelJS } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
 
 // ================================================================
@@ -210,6 +210,7 @@ export default function RekapNilaiPage() {
     try {
       setExporting(true);
 
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian";
       workbook.created = new Date();
@@ -400,6 +401,7 @@ export default function RekapNilaiPage() {
       };
 
       const collator = new Intl.Collator("id", { numeric: true });
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian";
       workbook.created = new Date();

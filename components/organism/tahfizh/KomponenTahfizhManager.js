@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import * as XLSX from "xlsx-js-style";
+import { loadXLSX } from "@/lib/lazy-libs";
 import { getTahunAjaranList } from "@/actions/tahun-ajaran.action";
 import {
   getMapelTahfizh,
@@ -226,7 +226,8 @@ export default function KomponenTahfizhManager() {
     }
   }
 
-  function handleTemplate() {
+  async function handleTemplate() {
+    const XLSX = await loadXLSX();
     const wb = XLSX.utils.book_new();
     kategoriList.forEach((kat) => {
       const rows = komponen
@@ -249,6 +250,7 @@ export default function KomponenTahfizhManager() {
       setError("");
       try {
         const buf = await file.arrayBuffer();
+        const XLSX = await loadXLSX();
         const wb = XLSX.read(buf, { type: "array" });
         let total = 0;
         for (const kat of kategoriList) {

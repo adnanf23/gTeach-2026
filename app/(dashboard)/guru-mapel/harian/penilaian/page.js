@@ -18,7 +18,7 @@ import { getTahunAjaranList } from "@/actions/tahun-ajaran.action";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isAuthenticated, getCurrentUser } from "@/lib/pocketbase";
-import * as ExcelJS from "exceljs";
+import { loadExcelJS } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
 import {
   FormatifTable,
@@ -1822,6 +1822,7 @@ export default function PenilaianGuruMapelPage() {
       const CYAN = "FFE0FFFF";
       const YELLOW = "FFFFFF00";
 
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian";
       workbook.created = new Date();
@@ -1986,6 +1987,7 @@ export default function PenilaianGuruMapelPage() {
       setImportResult(null);
 
       const arrayBuffer = await file.arrayBuffer();
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(arrayBuffer);
 
@@ -2262,6 +2264,7 @@ export default function PenilaianGuruMapelPage() {
       const lmById = new Map(lmAll.map((l) => [l.id, l]));
       const lmOrder = new Map(lmAll.map((l, i) => [l.id, i]));
 
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian";
       workbook.created = new Date();
@@ -2627,6 +2630,7 @@ export default function PenilaianGuruMapelPage() {
       setImportKelasProgress("Membaca file...");
 
       const arrayBuffer = await file.arrayBuffer();
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(arrayBuffer);
 
@@ -3167,6 +3171,7 @@ export default function PenilaianGuruMapelPage() {
     try {
       setExportingRapor(true);
 
+    const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian";
       workbook.created = new Date();
