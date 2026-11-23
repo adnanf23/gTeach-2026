@@ -16,15 +16,19 @@ const tmp = path.join(require("node:os").tmpdir(), `paging-${Date.now()}.cjs`);
 fs.writeFileSync(
   tmp,
   src.slice(mulai, akhir) +
-    "\nmodule.exports = { susunHalaman, segmenDariBlok, TINGGI_KONTEN, TINGGI_KOP, TINGGI_CATATAN, TINGGI_TUTUP, BARIS_MIN, BARIS_MAKS, kapasitasHalaman, barisMuat };",
+    "\nmodule.exports = { susunHalaman, susunCatatan, uraiCatatan, segmenDariBlok, TINGGI_KONTEN, TINGGI_KOP, TINGGI_CATATAN, TINGGI_TUTUP, TINGGI_KEPALA_CATATAN, TINGGI_BARIS_CATATAN, BARIS_MIN, BARIS_MAKS, kapasitasHalaman, barisMuat };",
 );
 const {
   susunHalaman,
+  susunCatatan,
+  uraiCatatan,
   segmenDariBlok,
   TINGGI_KONTEN,
   TINGGI_KOP,
   TINGGI_CATATAN,
   TINGGI_TUTUP,
+  TINGGI_KEPALA_CATATAN,
+  TINGGI_BARIS_CATATAN,
   BARIS_MIN,
   BARIS_MAKS,
   kapasitasHalaman,
@@ -97,25 +101,36 @@ assert.equal(barisMuat(1), Math.floor(TINGGI_KONTEN / BARIS_MIN));
   assert.ok(sisa >= TINGGI_TUTUP, `halaman terakhir kurang ruang tutup: ${sisa} < ${TINGGI_TUTUP}`);
 }
 
-// ── Kasus 3: tingkat 6 (hafalan panjang, penutup panjang) ────────────────
+// ── Kasus 3: tingkat 6 (hafalan panjang, catatan panjang) ────────────────
 {
   const list = [kat("hafalan", 38)];
   const halaman = susunHalaman(list, ambil(list));
   assert.equal(totalItem(halaman), 38, "38 item harus utuh");
-  // 38 item = 703px + penutup 540px tidak muat 980px, jadi penutup pindah ke
-  // halaman 2 dan halaman 1 dipadatkan lewat padding baris (bukan pecah data).
-  assert.ok(halaman.length === 2, `harus 2 halaman, dapat ${halaman.length}`);
-  const h1 = halaman[0];
-  assert.equal(totalItem([h1]), 38, "semua item di halaman 1");
-  // Kekosongan 32 -> 52 baris harus tertutup padding sampai BARIS_MAKS.
-  const tinggiBaris = (kapasitasHalaman(0)) / h1.baris;
+  // Catatan panjang harus lanjut ke halaman berikut, bukan terpotong.
+  const teks = Array.from({ length: 600 }, (_, i) => `catatan baris ${i + 1}`).join(" ");
+  const { potongan, pakai } = susunCatatan(halaman, teks);
+  const hasil = potongan.filter(Boolean);
+  assert.ok(hasil.length >= 2, `catatan panjang harus pecah halaman, dapat ${hasil.length}`);
+  assert.equal(hasil[0].pertama, true, "potongan pertama bukan lanjutan");
+  assert.ok(hasil.slice(1).every((p) => p.pertama === false), "potongan setelahnya wajib lanjutan");
+  const gabung = hasil.map((p) => p.teks).join(" ");
+  assert.equal(gabung, uraiCatatan(teks).join(" "), "teks catatan hilang/tertukar");
+  // Tiap halaman: isi + catatan + (tutup di halaman terakhir) tidak boleh lebih.
+  halaman.forEach((h, i) => {
+    const pakaiHalaman = pakai[i] || 0;
+    const sisa = kapasitasHalaman(i) - h.baris * BARIS_MIN - pakaiHalaman;
+    const wajib = i === halaman.length - 1 ? TINGGI_TUTUP : 0;
+    assert.ok(sisa >= wajib - 1, `halaman ${i + 1} kelebihan isi: sisa ${sisa} < ${wajib}`);
+  });
+  // Catatan pendek tetap satu potongan di halaman yang ada ruang.
+  const pendek = susunCatatan(susunHalaman([kat("hafalan", 5)], ambil([kat("hafalan", 5)])), "catatan singkat");
+  assert.equal(pendek.potongan.filter(Boolean).length, 1, "catatan pendek tidak boleh dipecah");
+  assert.ok(pendek.pakai.some((v) => v > 0), "catatan pendek harus ditempatkan");
   assert.ok(
-    tinggiBaris <= BARIS_MAKS,
-    `baris perlu ${tinggiBaris.toFixed(1)}px, melebihi BARIS_MAKS ${BARIS_MAKS}`,
+    pendek.pakai.some((v) => v > 0 && v < TINGGI_CATATAN * 2),
+    "catatan pendek harus pakai satu blok catatan",
   );
-  const last = halaman[halaman.length - 1];
-  const sisa = kapasitasHalaman(halaman.length - 1) - last.baris * BARIS_MIN;
-  assert.ok(sisa >= TINGGI_TUTUP, `tutup tidak muat: ${sisa} < ${TINGGI_TUTUP}`);
+  assert.ok(uraiCatatan("").length === 0, "catatan kosong tidak menghasilkan baris");
 }
 
 // ── Kasus 4: isi sangat banyak, tidak ada item hilang ────────────────────

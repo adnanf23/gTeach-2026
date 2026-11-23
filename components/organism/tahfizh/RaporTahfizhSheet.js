@@ -149,7 +149,80 @@ const TINGGI_TEKS = 16.4;
 
 const kapasitasHalaman = (idx) => TINGGI_KONTEN - (idx === 0 ? TINGGI_KOP : 0);
 const barisMuat = (idx) => Math.floor(kapasitasHalaman(idx) / BARIS_MIN);
-const tinggiBlok = (b) => b.jumlah + (b.lanjutan ? 0 : 2);
+
+// Catatan tahfizh bisa lebih panjang dari satu halaman. Teks dipecah jadi
+// baris visual (perkiraan Arial 14px, lebar teks 650px) lalu dibagi per
+// halaman; sisanya lanjut ke halaman berikutnya.
+const LEBAR_CATATAN = 650;
+const LEBAR_KARAKTER = 7.3;
+const TINGGI_BARIS_CATATAN = 18.9;
+// Tinggi catatan di luar baris teks: margin 54 + padding 26 + border 2 +
+// judul ~35 + sisa aman ~1 baris.
+const TINGGI_KEPALA_CATATAN = 150;
+
+function uraiCatatan(teks) {
+  const perBaris = Math.max(20, Math.floor(LEBAR_CATATAN / LEBAR_KARAKTER));
+  const baris = [];
+  let cur = "";
+  for (const kata of String(teks).split(/\s+/).filter(Boolean)) {
+    const calon = cur ? `${cur} ${kata}` : kata;
+    if (cur && calon.length > perBaris) {
+      baris.push(cur);
+      cur = kata;
+    } else {
+      cur = calon;
+    }
+  }
+  if (cur) baris.push(cur);
+  return baris;
+}
+
+function susunCatatan(halaman, teks) {
+  const barisCatatan = uraiCatatan(teks || "");
+  const potongan = halaman.map(() => null);
+  const pakai = halaman.map(() => 0);
+
+  if (barisCatatan.length) {
+    const ruang = (i) => {
+      const sisa = kapasitasHalaman(i) - halaman[i].baris * BARIS_MIN;
+      return sisa - (i === halaman.length - 1 ? TINGGI_TUTUP : 0);
+    };
+    let idx = halaman.findIndex((h, i) => ruang(i) >= TINGGI_CATATAN);
+    if (idx < 0) idx = halaman.length - 1;
+
+    let pos = 0;
+    while (pos < barisCatatan.length) {
+      if (idx >= halaman.length) {
+        halaman.push({ blok: [], baris: 0 });
+        potongan.push(null);
+        pakai.push(0);
+      }
+      const muat = Math.floor(
+        (ruang(idx) - TINGGI_KEPALA_CATATAN) / TINGGI_BARIS_CATATAN,
+      );
+      if (muat < 1) {
+        idx += 1;
+        continue;
+      }
+      const ambil = barisCatatan.slice(pos, pos + muat);
+      potongan[idx] = { pertama: pos === 0, teks: ambil.join(" ") };
+      pakai[idx] = TINGGI_KEPALA_CATATAN + ambil.length * TINGGI_BARIS_CATATAN;
+      pos += ambil.length;
+      idx += 1;
+    }
+  }
+
+  const idxAkhir = halaman.length - 1;
+  const sisaAkhir =
+    kapasitasHalaman(idxAkhir) - halaman[idxAkhir].baris * BARIS_MIN - pakai[idxAkhir];
+  if (sisaAkhir < TINGGI_TUTUP) {
+    halaman.push({ blok: [], baris: 0 });
+    potongan.push(null);
+    pakai.push(0);
+  }
+
+  return { potongan, pakai };
+}
 
 function blokDariKategori(info, items) {
   const duaK = Number(info.kolom) === 2;
@@ -190,48 +263,11 @@ function susunHalaman(kategoriList, ambilKomponen) {
     }
   }
 
-  // Halaman terakhir harus menyisakan ruang untuk catatan.
-  for (;;) {
-    const idx = halaman.length - 1;
-    const last = halaman[idx];
-    const sisa = () => kapasitasHalaman(idx) - last.baris * BARIS_MIN;
-    if (sisa() >= TINGGI_CATATAN || last.blok.length === 0) break;
-
-    const pindah = [];
-    while (last.blok.length > 1 && sisa() < TINGGI_CATATAN) {
-      const b = last.blok.pop();
-      last.baris -= tinggiBlok(b);
-      pindah.unshift(b);
-    }
-    if (last.blok.length === 1 && sisa() < TINGGI_CATATAN) {
-      const b = last.blok[0];
-      const biayaHeader = b.lanjutan ? 0 : 2;
-      const muatBaris =
-        Math.floor((kapasitasHalaman(idx) - TINGGI_CATATAN) / BARIS_MIN) -
-        biayaHeader;
-      if (muatBaris >= 1 && b.jumlah > 1) {
-        const potong = Math.min(muatBaris, b.jumlah - 1);
-        last.blok[0] = { ...b, jumlah: potong };
-        last.baris = biayaHeader + potong;
-        pindah.unshift({
-          ...b,
-          mulai: b.mulai + potong,
-          jumlah: b.jumlah - potong,
-          lanjutan: true,
-        });
-      }
-    }
-    if (!pindah.length) break;
-    const baru = halamanBaru();
-    baru.blok = pindah;
-    baru.baris = pindah.reduce((n, b) => n + tinggiBlok(b), 0);
-  }
-
   // Tutup butuh halaman sendiri kalau sisa ruang tidak cukup.
   const akhir = halaman[halaman.length - 1];
   const sisaAkhir =
     kapasitasHalaman(halaman.length - 1) - akhir.baris * BARIS_MIN;
-  if (sisaAkhir < TINGGI_CATATAN + TINGGI_TUTUP) {
+  if (akhir.baris > 0 && sisaAkhir < TINGGI_TUTUP) {
     halaman.push({ blok: [], baris: 0 });
   }
 
@@ -284,17 +320,8 @@ export default function RaporTahfizhSheet({
     (rapor?.komponen || []).filter((k) => (k.kategori || "") === kategori);
 
   const halaman = susunHalaman(kategoriList, komponenByKategori);
-
-  const sisaBaris = halaman.map(
-    (h, idx) => kapasitasHalaman(idx) - h.baris * BARIS_MIN,
-  );
-  const catatanDiSini = halaman.map(() => false);
-  const idxCatatan = halaman.findIndex((h, idx) => {
-    if (idx === halaman.length - 1 && h.baris === 0) return true;
-    return sisaBaris[idx] >= TINGGI_CATATAN;
-  });
-  const posCatatan = idxCatatan >= 0 ? idxCatatan : halaman.length - 1;
-  catatanDiSini[posCatatan] = true;
+  const { potongan: catatanPerHalaman = [], pakai: pakaiCatatan = [] } =
+    susunCatatan(halaman, rapor?.catatanTahfizh || "-");
 
   const paddingBaris = (() => {
     let pad = Infinity;
@@ -302,7 +329,7 @@ export default function RaporTahfizhSheet({
       if (!h.baris) return;
       let ruang = kapasitasHalaman(idx);
       if (idx === halaman.length - 1) ruang -= TINGGI_TUTUP;
-      if (catatanDiSini[idx]) ruang -= TINGGI_CATATAN;
+      ruang -= pakaiCatatan[idx] || 0;
       const tinggi = Math.min(BARIS_MAKS, Math.max(BARIS_MIN, ruang / h.baris));
       pad = Math.min(pad, (tinggi - TINGGI_TEKS) / 2);
     });
@@ -696,10 +723,13 @@ export default function RaporTahfizhSheet({
                 </div>
               )}
 
-              {catatanDiSini[idx] && (
+              {catatanPerHalaman[idx] && (
                 <div className="rt-catatan">
-                  <b>CATATAN TAHFIZH :</b>
-                  <p>{rapor?.catatanTahfizh || "-"}</p>
+                  <b>
+                    CATATAN TAHFIZH
+                    {catatanPerHalaman[idx].pertama ? " :" : " (lanjutan) :"}
+                  </b>
+                  <p>{catatanPerHalaman[idx].teks || "-"}</p>
                 </div>
               )}
 
