@@ -32,6 +32,7 @@ import { createPortal, flushSync } from "react-dom";
 // ✅ TTD kepala sekolah dari folder assets (static import Next.js)
 import ttdKepsekAsset from "@/assets/TTD BUNDA AHDA_STAMPEL_BOLD.png";
 import RaporTahfizhSheet from "@/components/organism/tahfizh/RaporTahfizhSheet";
+import { namaFileRapor } from "@/lib/nama-file";
 
 // Pilih lembar rapor sesuai template ujian (akademik / tahfiz / kombinasi).
 const RaporSheet = ({ siswa, rapor, ujian }) => {
@@ -856,10 +857,6 @@ export default function AdminRaporPage() {
   });
   const [loadedKelasId, setLoadedKelasId] = useState("");
   const [pengaturan, setPengaturan] = useState(null);
-  // Tanggal rapor (pengaturan_rapor) -> batas nilai yang dihitung.
-  const [baseTanggal, setBaseTanggal] = useState(null);
-  // Ujian terpilih -> filter capaian kompetensi per ujian.
-  const [baseUjianId, setBaseUjianId] = useState(null);
 
   // alur: "pilih" → "cek" → "ringkasan"
   const [phase, setPhase] = useState("pilih");
@@ -921,14 +918,36 @@ export default function AdminRaporPage() {
     setPrintItems([]);
   };
 
+  /* ───── pengaturan_rapor per periode ───── */
+  // Dimuat lebih dulu karena tanggal rapor dipakai sebagai batas nilai.
+  useEffect(() => {
+    if (!ujian) {
+      setPengaturan(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const res = await getPengaturanRapor(ujian);
+      if (!cancelled) setPengaturan({ ujianId: ujian.id, data: res.data });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [ujian]);
+
+  const pengaturanSiap = !!ujian && pengaturan?.ujianId === ujian.id;
+
   /* ───── data siswa + nilai saat kelas dipilih ───── */
+  // Tunggu pengaturan siap supaya fetch hanya sekali dengan batas tanggal
+  // yang benar (dulu ada effect perantara yang memicu fetch ulang dan
+  // mengosongkan daftar mode sebentar).
   useEffect(() => {
     cacheRef.current = {};
     inflightRef.current = {};
     resetAlur();
     setSiswaList([]);
     setLoadedKelasId("");
-    if (!kelas) return;
+    if (!kelas || !pengaturanSiap) return;
 
     let cancelled = false;
     (async () => {
@@ -937,8 +956,8 @@ export default function AdminRaporPage() {
       try {
         const res = await getRaporPrintKelasData({
           kelas,
-          tanggalMax: baseTanggal,
-          ujianId: baseUjianId,
+          tanggalMax: pengaturan.data?.tanggal_rapor || null,
+          ujianId: ujian?.id || null,
         });
         if (cancelled) return;
         if (res.error) {
@@ -965,36 +984,7 @@ export default function AdminRaporPage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kelasId, kelasList, baseTanggal, baseUjianId]);
-
-  /* ───── pengaturan_rapor per periode ───── */
-  useEffect(() => {
-    if (!ujian) {
-      setPengaturan(null);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      const res = await getPengaturanRapor(ujian);
-      if (!cancelled) setPengaturan({ ujianId: ujian.id, data: res.data });
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [ujian]);
-
-  // Batas tanggal rapor + filter capaian per ujian.
-  const tanggalRaporKey = pengaturan?.data?.tanggal_rapor || null;
-  const ujianRaporKey = pengaturan?.ujianId || null;
-  useEffect(() => {
-    if (ujianRaporKey) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setBaseUjianId(ujianRaporKey);
-      setBaseTanggal(tanggalRaporKey);
-    }
-  }, [ujianRaporKey, tanggalRaporKey]);
-
-  const pengaturanSiap = !!ujian && pengaturan?.ujianId === ujian.id;
+  }, [kelasId, kelasList, pengaturanSiap]);
   const siap =
     !!kelas &&
     loadedKelasId === kelas.id &&
@@ -1144,10 +1134,19 @@ export default function AdminRaporPage() {
 
   // bersihkan area cetak setelah dialog print ditutup
   useEffect(() => {
-    const clear = () => setPrintItems([]);
+    const judulAwal = document.title;
+    const clear = () => {
+      setPrintItems([]);
+      document.title = judulAwal;
+    };
     window.addEventListener("afterprint", clear);
     return () => window.removeEventListener("afterprint", clear);
   }, []);
+
+  // Nama file PDF mengikuti document.title saat dialog print dibuka.
+  const pakaiJudulCetak = () => {
+    document.title = namaFileRapor(kelas, new Date());
+  };
 
   /* ───── fit kertas ───── */
   const fit = useFitScale(812, phase === "cek" && !!rapor);
@@ -1177,6 +1176,8 @@ export default function AdminRaporPage() {
           /* ignore */
         }
       }
+      pakaiJudulCetak();
+      await tungguFrame();
       window.print();
     } catch (e) {
       console.error(e);
@@ -1210,6 +1211,8 @@ export default function AdminRaporPage() {
           /* ignore */
         }
       }
+      pakaiJudulCetak();
+      await tungguFrame();
       window.print();
     } catch (e) {
       console.error(e);
