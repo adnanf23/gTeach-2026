@@ -146,7 +146,7 @@ const TINGGI_TUTUP = 278;
 const BARIS_MIN = 16.4;
 const BARIS_MAKS = 30;
 const TINGGI_TEKS = 16.4;
-// Kelas 5 punya item tahfizh paling banyak. Ukuran teks tetap, hanya
+// Tingkat 4 & 5 punya item tahfizh paling banyak. Ukuran teks tetap, hanya
 // tinggi baris (line-height 1 + padding sel) yang dirapatkan agar isi muat.
 // ROW_PADAT = 14px (font 14px * line-height 1) + border 1px = 15px.
 const ROW_PADAT = 15;
@@ -154,7 +154,7 @@ const TEKS_PADAT = 14;
 const BARIS_MAKS_PADAT = 17;
 
 const kapasitasHalaman = (idx) => TINGGI_KONTEN - (idx === 0 ? TINGGI_KOP : 0);
-// Kelas 5: tinggi baris dipadatkan, jadi satu halaman memuat lebih banyak.
+// Mode padat: tinggi baris lebih pendek, jadi satu halaman memuat lebih banyak.
 const barisMuat = (idx, padat = false) =>
   Math.floor(kapasitasHalaman(idx) / (padat ? ROW_PADAT : BARIS_MIN));
 
@@ -318,7 +318,9 @@ export default function RaporTahfizhSheet({
   const tingkatKelas = String(kelas?.tingkat ?? kelas?.nama_kelas ?? "").match(
     /\d+/,
   )?.[0];
-  const kelasPadat = tingkatKelas === "5";
+  // Tingkat 4 & 5 punya item tahfizh paling banyak: tinggi baris dipadatkan
+  // agar seluruh isi muat dan tidak terpotong.
+  const kelasPadat = tingkatKelas === "4" || tingkatKelas === "5";
   const semesterText = semester
     ? semesterLabel(semester)
     : semesterLabel(ta?.semester);
@@ -501,7 +503,7 @@ export default function RaporTahfizhSheet({
         .rt-center {
           text-align: center;
         }
-        /* ── Mode padat: hanya untuk kelas 5 (item tahfizh paling banyak) ──
+        /* ── Mode padat: tingkat 4 & 5 (item tahfizh paling banyak) ──
            Ukuran teks tetap; yang dirapatkan hanya tinggi baris tabel
            (line-height + padding sel) supaya isi muat & tidak terpotong. */
         .rt-padat .rt-table th,
