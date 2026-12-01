@@ -121,8 +121,87 @@ export async function getFirstListItem(collection, filter, options) {
   return run(() => recordRepository.findFirst(collection, filter, options));
 }
 
+// Nilai ujian AHB hanya boleh dibuat sampai `tanggal_rapor` di pengaturan rapor
+// semester tersebut. Tanpa batas ini, nilai bisa terus masuk setelah rapor
+// ditutup dan ikut mengubah angka rapor yang sudah dicetak.
+//
+// Import Excel membuat ratusan record sekaligus, jadi hasil lookup di-cache
+// singkat (kunci: ujian id -> jenis + semester, semester -> batas tanggal).
+const CACHE_TTL_MS = 60_000;
+let ujianCache = new Map();
+let batasAhbCache = new Map();
+
+async function getUjianRingkas(ujianId) {
+  const hit = ujianCache.get(ujianId);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
+
+  let value = null;
+  try {
+    const u = await recordRepository.findFirst(
+      "pengaturan_ujian",
+      `id = "${ujianId}"`,
+    );
+    const rel = u?.tahun_ajaran_id;
+    value = {
+      jenis: u?.jenis_ujian || "",
+      tahunAjaranId: Array.isArray(rel) ? rel[0] || "" : rel || "",
+    };
+  } catch {
+    value = null;
+  }
+  ujianCache.set(ujianId, { value, at: Date.now() });
+  return value;
+}
+
+async function getBatasAhb(tahunAjaranId) {
+  const hit = batasAhbCache.get(tahunAjaranId);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
+
+  let value = null;
+  try {
+    const pr = await recordRepository.findFirst(
+      "pengaturan_rapor",
+      `tahun_ajaran_id = "${tahunAjaranId}" && jenis_rapor = "ahb"`,
+    );
+    value = pr?.tanggal_rapor ? String(pr.tanggal_rapor).slice(0, 10) : null;
+  } catch {
+    value = null;
+  }
+  batasAhbCache.set(tahunAjaranId, { value, at: Date.now() });
+  return value;
+}
+
+// Perbandingan tanggal harus memakai kalender lokal (server berjalan di WIB),
+// bukan UTC — toISOString() bisa mundur sehari sebelum pukul 07.00 WIB.
+function tanggalLokalHariIni() {
+  const d = new Date();
+  const bulan = String(d.getMonth() + 1).padStart(2, "0");
+  const tanggal = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${bulan}-${tanggal}`;
+}
+
+async function assertNilaiAhbSebelumTanggalRapor(data) {
+  const ujianId = Array.isArray(data?.pengaturan_ujian_id)
+    ? data.pengaturan_ujian_id[0]
+    : data?.pengaturan_ujian_id;
+  if (!ujianId) return;
+
+  const ujian = await getUjianRingkas(ujianId);
+  if (!ujian || ujian.jenis !== "ahb") return;
+  if (!ujian.tahunAjaranId) return;
+
+  const batas = await getBatasAhb(ujian.tahunAjaranId);
+  if (!batas) return;
+
+  const hariIni = tanggalLokalHariIni();
+  if (hariIni > batas) {
+    throw new Error(`Nilai AHB sudah ditutup. Batas input tanggal ${batas}.`);
+  }
+}
+
 export async function create(collection, data, options) {
   return run(async () => {
+    if (collection === "nilai_ujian") await assertNilaiAhbSebelumTanggalRapor(data);
     const payload = await withActiveTahunAjaran(collection, data);
     const result = await recordRepository.insert(collection, payload, options);
     if (!options?.skipLog) await logCrud("menambah", collection, result?.id);

@@ -558,6 +558,7 @@ export default function PenilaianGuruMapelPage() {
 
   // UJIAN
   const [ujianAktif, setUjianAktif] = useState([]);
+  const [ujianNilai, setUjianNilai] = useState([]);
   const [loadingUjianAktif, setLoadingUjianAktif] = useState(false);
   const [selectedUjianId, setSelectedUjianId] = useState(null);
   const [nilaiUjian, setNilaiUjian] = useState({});
@@ -846,6 +847,7 @@ export default function PenilaianGuruMapelPage() {
           kelasId: selectedKelas.id,
           tingkat: selectedKelas.tingkat,
           mapel,
+          tahunAjaranId: selectedSemesterId,
         });
         if (res.error) {
           console.error("Error fetching ujian aktif:", res.error);
@@ -854,6 +856,7 @@ export default function PenilaianGuruMapelPage() {
         }
         if (!isMounted) return;
         setUjianAktif(res.ujianAktif);
+        setUjianNilai(res.ujianNilai || []);
         if (res.ujianAktif.length > 0) setSelectedUjianId(res.ujianAktif[0].id);
       } catch (err) {
         if (!err?.isAbort) {
@@ -870,13 +873,17 @@ export default function PenilaianGuruMapelPage() {
       isMounted = false;
     };
     // ⬇️ Tambahkan `mapel` & `selectedMapelId` agar refetch ketika ganti mapel
-  }, [selectedKelas, mapel, selectedMapelId]);
+  }, [selectedKelas, mapel, selectedMapelId, selectedSemesterId]);
 
   /* ==============================================================
    FETCH NILAI UJIAN
    ============================================================== */
   useEffect(() => {
-    if (ujianAktif.length === 0 || !selectedMapelId || siswaList.length === 0) {
+    // Nilai diambil untuk ujian buka (input) + AHB tertutup (hitungan rapor).
+    const ujianIds = Array.from(
+      new Set([...ujianAktif, ...ujianNilai].map((u) => u.id)),
+    );
+    if (ujianIds.length === 0 || !selectedMapelId || siswaList.length === 0) {
       setNilaiUjian({});
       return;
     }
@@ -888,7 +895,7 @@ export default function PenilaianGuruMapelPage() {
         // Fetch + pemetaan nilai ujian dilakukan di server action.
         const res = await getGuruMapelNilaiUjian({
           mapelId: selectedMapelId,
-          ujianIds: ujianAktif.map((u) => u.id),
+          ujianIds,
           siswaIds: siswaList.map((s) => s.id),
           tahunAjaranId: selectedSemesterId,
         });
@@ -913,7 +920,7 @@ export default function PenilaianGuruMapelPage() {
     return () => {
       isMounted = false;
     };
-  }, [ujianAktif, selectedMapelId, siswaList, selectedSemesterId]);
+  }, [ujianAktif, ujianNilai, selectedMapelId, siswaList, selectedSemesterId]);
 
   // ================= PINDAH KELAS =================
   function pindahKeKelas(opt) {
@@ -986,13 +993,13 @@ export default function PenilaianGuruMapelPage() {
 
   const utsIds = useMemo(
     () =>
-      ujianAktif.filter((u) => u.jenis_ujian === JENIS_UTS).map((u) => u.id),
-    [ujianAktif],
+      ujianNilai.filter((u) => u.jenis_ujian === JENIS_UTS).map((u) => u.id),
+    [ujianNilai],
   );
   const uasIds = useMemo(
     () =>
-      ujianAktif.filter((u) => u.jenis_ujian === JENIS_UAS).map((u) => u.id),
-    [ujianAktif],
+      ujianNilai.filter((u) => u.jenis_ujian === JENIS_UAS).map((u) => u.id),
+    [ujianNilai],
   );
 
   function avgUjian(ids, siswaId) {
@@ -1380,6 +1387,10 @@ export default function PenilaianGuruMapelPage() {
           err?.response?.data || err,
         );
         setCellStatus((prev) => ({ ...prev, [cellKey]: "error" }));
+        // Pesan batas tanggal rapor dari server perlu terlihat, bukan hanya log.
+        if (String(err?.message || "").includes("sudah ditutup")) {
+          showToast(err.message, "error");
+        }
       }
     }
   }

@@ -229,7 +229,16 @@ export default function RekapNilaiPage() {
               requestKey: null,
             }),
             db.getFullList("pengaturan_ujian", {
-              filter: `status_akses = "buka" && (target_kelas_id ~ "${kelasData.id}" || target_tingkat ~ "${String(kelasData.tingkat)}")`,
+              // AHB yang sudah ditutup tetap dihitung; semester dibatasi lewat
+              // tahun ajaran kelas supaya nilai semester lain tidak tercampur.
+              filter: [
+                `(target_kelas_id ~ "${kelasData.id}" || target_tingkat ~ "${String(kelasData.tingkat)}")`,
+                firstOf(kelasData.tahun_ajaran_id)
+                  ? `tahun_ajaran_id = "${firstOf(kelasData.tahun_ajaran_id)}"`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" && "),
               requestKey: null,
             }),
           ]);
@@ -315,16 +324,21 @@ export default function RekapNilaiPage() {
         }
         if (cancelled) return;
 
+        // Dikelompokkan per mapel -> ujian -> siswa. Tanpa mapel, nilai satu
+        // mapel menimpa mapel lain sehingga AHB/ASAS sama di semua mapel.
         const ujianMap = {};
         nilaiUjianData.forEach((n) => {
-          if (!ujianMap[n.pengaturan_ujian_id])
-            ujianMap[n.pengaturan_ujian_id] = {};
-          ujianMap[n.pengaturan_ujian_id][n.siswa_id] = n.nilai;
+          const mId = firstOf(n.mapel_id);
+          if (!mId) return;
+          if (!ujianMap[mId]) ujianMap[mId] = {};
+          if (!ujianMap[mId][n.pengaturan_ujian_id])
+            ujianMap[mId][n.pengaturan_ujian_id] = {};
+          ujianMap[mId][n.pengaturan_ujian_id][n.siswa_id] = n.nilai;
         });
 
-        function avgUjian(ids, siswaId) {
+        function avgUjian(ids, mapelId, siswaId) {
           const vals = ids
-            .map((uid) => ujianMap[uid]?.[siswaId])
+            .map((uid) => ujianMap[mapelId]?.[uid]?.[siswaId])
             .filter((v) => typeof v === "number" && !isNaN(v) && v !== -1);
           return average(vals);
         }
@@ -417,8 +431,9 @@ export default function RekapNilaiPage() {
           siswaData.forEach((s) => {
             const formatifAvg = average(formatifValues[m.id]?.[s.id] || []);
             const sumatifAvg = average(sumatifValues[m.id]?.[s.id] || []);
-            const utsVal = utsAvgMap[s.id];
-            const uasVal = uasAvgMap[s.id];
+            // AHB/ASAS dihitung per mapel.
+            const utsVal = avgUjian(utsIds, m.id, s.id);
+            const uasVal = avgUjian(uasIds, m.id, s.id);
 
             const komponen = [formatifAvg, sumatifAvg, utsVal, uasVal].filter(
               (v) => v !== null && v !== undefined && !isNaN(v) && v !== -1,

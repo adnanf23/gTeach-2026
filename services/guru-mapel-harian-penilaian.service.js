@@ -172,13 +172,16 @@ export async function getDetailKelasMapel({ kelasId, mapelId, tahunAjaranId }) {
 // ================================================================
 // UJIAN AKTIF UNTUK KELAS (+ FILTER KATEGORI MAPEL)
 // ================================================================
-export async function getUjianAktifKelas({ kelasId, tingkat, mapel }) {
+export async function getUjianAktifKelas({ kelasId, tingkat, mapel, tahunAjaranId }) {
   try {
-    const ujianData = await penilaianRepository.findPengaturanUjianBuka();
+    const [ujianBuka, ujianSemester] = await Promise.all([
+      penilaianRepository.findPengaturanUjianBuka(),
+      penilaianRepository.findPengaturanUjianSemester(tahunAjaranId),
+    ]);
 
     const kelasTingkat = String(tingkat ?? "").trim();
 
-    const matched = ujianData.filter((u) => {
+    const cocok = (u) => {
       const targetKelas = normalizeArr(u.target_kelas_id);
       const targetTingkat = normalizeArr(u.target_tingkat).map((t) =>
         String(t).trim(),
@@ -192,16 +195,20 @@ export async function getUjianAktifKelas({ kelasId, tingkat, mapel }) {
       if (!ujianBolehUntukMapel(u, mapel)) return false;
 
       return true;
-    });
+    };
 
-    matched.sort((a, b) => {
+    const sortJudul = (a, b) => {
       const ja = JENIS_URUTAN[a.jenis_ujian] ?? 99;
       const jb = JENIS_URUTAN[b.jenis_ujian] ?? 99;
       if (ja !== jb) return ja - jb;
       return (a.nama_ujian || "").localeCompare(b.nama_ujian || "", "id");
-    });
+    };
 
-    return { ujianAktif: matched, error: null };
+    const matched = ujianBuka.filter(cocok).sort(sortJudul);
+    // Nilai rapor tetap memakai AHB yang sudah ditutup.
+    const matchedNilai = ujianSemester.filter(cocok).sort(sortJudul);
+
+    return { ujianAktif: matched, ujianNilai: matchedNilai, error: null };
   } catch (error) {
     if (!error?.isAbort) console.error("Error fetching ujian aktif:", error);
     return { error: describeError(error) };

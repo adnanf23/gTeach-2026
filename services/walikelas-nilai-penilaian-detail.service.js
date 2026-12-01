@@ -20,14 +20,21 @@ export async function getPenilaianDetail({ userId, mapelId, tahunAjaranId }) {
 
     const mapelData = await detailRepository.findMapelById(mapelId);
 
-    const [siswaData, tpData, lpData, ujianData, absensiData] =
+    const [siswaData, tpData, lpData, ujianData, ujianNilaiData, absensiData] =
       await Promise.all([
         detailRepository.findSiswaByKelas(kelasData.id),
         detailRepository.findTpByMapelKelas(mapelId, kelasData.id),
         detailRepository.findLmByMapelKelas(mapelId, kelasData.id),
+        // Untuk input nilai: hanya ujian yang sedang dibuka.
         detailRepository.findUjianAktifByKelas(
           kelasData.id,
           kelasData.tingkat,
+        ),
+        // Untuk hitungan "Nilai rapor": AHB yang sudah ditutup tetap ikut.
+        detailRepository.findUjianNilaiByKelas(
+          kelasData.id,
+          kelasData.tingkat,
+          tahunAjaranId,
         ),
         detailRepository.findAbsensiByKelas(kelasData.id),
       ]);
@@ -122,11 +129,16 @@ export async function getPenilaianDetail({ userId, mapelId, tahunAjaranId }) {
       });
     }
 
+    // Nilai diambil untuk gabungan keduanya: tab input memakai ujian yang
+    // dibuka, sedangkan "Nilai rapor" juga perlu nilai AHB yang sudah ditutup.
+    const semuaUjianId = Array.from(
+      new Set([...ujianData, ...ujianNilaiData].map((u) => u.id)),
+    );
     const nilaiUjian = {};
-    if (ujianData.length > 0) {
+    if (semuaUjianId.length > 0) {
       const nuData = await detailRepository.findNilaiUjianByMapelSiswa(
         mapelId,
-        ujianData.map((u) => u.id),
+        semuaUjianId,
         siswaData.map((s) => s.id),
         tahunAjaranId,
       );
@@ -147,6 +159,8 @@ export async function getPenilaianDetail({ userId, mapelId, tahunAjaranId }) {
       tpList: tpData.sort((a, b) => tpNumber(a) - tpNumber(b)),
       lpList: lpData,
       ujianAktif: ujianData,
+      // Periode yang ikut dihitung sebagai nilai rapor (termasuk AHB tertutup).
+      ujianNilai: ujianNilaiData,
       absensiList: absensiData,
       mapelList,
       nilaiFormatif,

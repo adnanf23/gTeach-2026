@@ -249,3 +249,13 @@ export async function findPengaturanUjianBuka() {
     requestKey: null,
   });
 }
+
+// Semua ujian satu semester, termasuk yang sudah ditutup — dipakai menghitung
+// nilai rapor. Status `tutup` hanya mengunci input, bukan perhitungan.
+export async function findPengaturanUjianSemester(tahunAjaranId) {
+  const pb = await getServerPb();
+  return pb.collection("pengaturan_ujian").getFullList({
+    filter: withTahunAjaran("id != \"\"", tahunAjaranId),
+    requestKey: null,
+  });
+}

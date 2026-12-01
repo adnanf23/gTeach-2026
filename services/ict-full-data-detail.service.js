@@ -9,6 +9,8 @@ function tpNumber(tp) {
   return m ? parseInt(m[0], 10) : 0;
 }
 
+const firstOf = (val) => (Array.isArray(val) ? val[0] : val);
+
 // ================================================================
 // LOAD DATA FULL (per kelas & mapel)
 // Memanggil repository (data) lalu menyusun objek polos untuk halaman.
@@ -19,14 +21,21 @@ export async function getFullDataDetail({ kelasId, mapelId }) {
 
     const mapelData = await detailRepository.findMapelById(mapelId);
 
-    const [siswaData, tpData, lpData, ujianData, absensiData] =
+    const [siswaData, tpData, lpData, ujianData, ujianNilaiData, absensiData] =
       await Promise.all([
         detailRepository.findSiswaByKelas(kelasData.id),
         detailRepository.findTpByMapelKelas(mapelId, kelasData.id),
         detailRepository.findLmByMapelKelas(mapelId, kelasData.id),
+        // Untuk input nilai: hanya ujian yang sedang dibuka.
         detailRepository.findUjianAktifByKelas(
           kelasData.id,
           kelasData.tingkat,
+        ),
+        // Untuk hitungan "Nilai rapor": AHB yang sudah ditutup tetap ikut.
+        detailRepository.findUjianNilaiByKelas(
+          kelasData.id,
+          kelasData.tingkat,
+          firstOf(kelasData.tahun_ajaran_id) || "",
         ),
         detailRepository.findAbsensiByKelas(kelasData.id),
       ]);
@@ -122,11 +131,15 @@ export async function getFullDataDetail({ kelasId, mapelId }) {
     }
 
     // ================= UJIAN =================
+    // Gabungan: ujian buka (tab input) + AHB tertutup (hitungan nilai rapor).
+    const semuaUjianId = Array.from(
+      new Set([...ujianData, ...ujianNilaiData].map((u) => u.id)),
+    );
     const nilaiUjian = {};
-    if (ujianData.length > 0) {
+    if (semuaUjianId.length > 0) {
       const nuData = await detailRepository.findNilaiUjianByMapelSiswa(
         mapelId,
-        ujianData.map((u) => u.id),
+        semuaUjianId,
         siswaData.map((s) => s.id),
       );
       nuData.forEach((n) => {
@@ -146,6 +159,7 @@ export async function getFullDataDetail({ kelasId, mapelId }) {
       tpList: tpData.sort((a, b) => tpNumber(a) - tpNumber(b)),
       lpList: lpData,
       ujianAktif: ujianData,
+      ujianNilai: ujianNilaiData,
       absensiList: absensiData,
       mapelList,
       nilaiFormatif,

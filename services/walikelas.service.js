@@ -118,6 +118,8 @@ function monthBuckets(base) {
   }
   return days;
 }
+const firstOf = (val) => (Array.isArray(val) ? val[0] : val);
+
 function average(arr) {
   const nums = arr.filter(
     (v) => typeof v === "number" && !isNaN(v) && v !== -1,
@@ -135,9 +137,10 @@ async function buildLegerSiswaStats({ kelasData, siswaData, absensiData }) {
       walikelasRepository.findMapelSpesifikKelas(kelasData.id),
       walikelasRepository.findMapelByTingkat(String(kelasData.tingkat)),
       walikelasRepository.findPresentasePenilaian(),
-      walikelasRepository.findPengaturanUjianBuka(
+      walikelasRepository.findUjianNilaiByKelas(
         kelasData.id,
         String(kelasData.tingkat),
+        firstOf(kelasData.tahun_ajaran_id) || "",
       ),
       walikelasRepository.findNilaiFormatifByKelas(kelasData.id),
       walikelasRepository.findNilaiSumatifByKelas(kelasData.id),
@@ -216,24 +219,23 @@ async function buildLegerSiswaStats({ kelasData, siswaData, absensiData }) {
     walikelasRepository.findTujuanPembelajaranByFilter(mapelFilter),
     walikelasRepository.findLingkupMateriByFilter(mapelFilter),
   ]);
+  // Dikelompokkan per mapel -> ujian -> siswa. Tanpa mapel, nilai satu mapel
+  // menimpa mapel lain sehingga AHB/ASAS sama di semua mapel.
   const ujianMap = {};
   nilaiUjianData.forEach((n) => {
-    if (!ujianMap[n.pengaturan_ujian_id]) ujianMap[n.pengaturan_ujian_id] = {};
-    ujianMap[n.pengaturan_ujian_id][n.siswa_id] = n.nilai;
+    const mId = firstOf(n.mapel_id);
+    if (!mId) return;
+    if (!ujianMap[mId]) ujianMap[mId] = {};
+    if (!ujianMap[mId][n.pengaturan_ujian_id])
+      ujianMap[mId][n.pengaturan_ujian_id] = {};
+    ujianMap[mId][n.pengaturan_ujian_id][n.siswa_id] = n.nilai;
   });
-  function avgUjian(ids, siswaId) {
+  function avgUjian(ids, mapelId, siswaId) {
     const vals = ids
-      .map((uid) => ujianMap[uid]?.[siswaId])
+      .map((uid) => ujianMap[mapelId]?.[uid]?.[siswaId])
       .filter((v) => typeof v === "number" && !isNaN(v) && v !== -1);
     return average(vals);
   }
-  const utsAvgMap = {};
-  const uasAvgMap = {};
-  siswaData.forEach((s) => {
-    utsAvgMap[s.id] = avgUjian(utsIds, s.id);
-    uasAvgMap[s.id] = avgUjian(uasIds, s.id);
-  });
-
   const tpToMapel = {};
   tpAll.forEach((tp) => {
     tpToMapel[tp.id] = tp.mapel_id;
@@ -276,8 +278,8 @@ async function buildLegerSiswaStats({ kelasData, siswaData, absensiData }) {
     siswaData.forEach((s) => {
       const formatifAvg = average(formatifValues[m.id]?.[s.id] || []);
       const sumatifAvg = average(sumatifValues[m.id]?.[s.id] || []);
-      const utsVal = utsAvgMap[s.id];
-      const uasVal = uasAvgMap[s.id];
+      const utsVal = avgUjian(utsIds, m.id, s.id);
+      const uasVal = avgUjian(uasIds, m.id, s.id);
       const kehadiranVal = kehadiranMap[s.id];
 
       const otherComponents = [

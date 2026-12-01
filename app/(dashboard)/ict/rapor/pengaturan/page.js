@@ -267,9 +267,10 @@ export default function PengaturanRaporPage() {
     setError("");
     try {
       const nextAkses = !ujian.akses_rapor;
+      // Hanya menyentuh akses rapor. `status_akses` sengaja tidak ikut diubah:
+      // menutup akses rapor bukan berarti nilai AHB berhenti dihitung.
       const updated = await db.update("pengaturan_ujian", ujian.id, {
         akses_rapor: nextAkses,
-        status_akses: nextAkses ? "buka" : "tutup",
       });
       setUjianList((prev) =>
         prev.map((item) => (item.id === updated.id ? updated : item)),

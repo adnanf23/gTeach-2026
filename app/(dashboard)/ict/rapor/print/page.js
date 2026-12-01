@@ -33,6 +33,7 @@ import { createPortal, flushSync } from "react-dom";
 import ttdKepsekAsset from "@/assets/TTD BUNDA AHDA_STAMPEL_BOLD.png";
 import RaporTahfizhSheet from "@/components/organism/tahfizh/RaporTahfizhSheet";
 import { namaFileRapor } from "@/lib/nama-file";
+import { tahunAjaranIdDariUjian } from "@/lib/raporJenis";
 
 // Pilih lembar rapor sesuai template ujian (akademik / tahfiz / kombinasi).
 const RaporSheet = ({ siswa, rapor, ujian }) => {
@@ -958,6 +959,7 @@ export default function AdminRaporPage() {
           kelas,
           tanggalMax: pengaturan.data?.tanggal_rapor || null,
           ujianId: ujian?.id || null,
+          tahunAjaranId: tahunAjaranIdDariUjian(ujian),
         });
         if (cancelled) return;
         if (res.error) {

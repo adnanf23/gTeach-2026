@@ -158,7 +158,11 @@ export async function getLegerData({ userId, ujianId }) {
         legerRepository.findMapelSpesifikKelas(kelasData.id),
         legerRepository.findMapelByTingkat(kelasData.tingkat),
         legerRepository.findPlotingGuruByKelas(kelasData.id),
-        legerRepository.findUjianAktifByKelas(kelasData.id, kelasData.tingkat),
+        legerRepository.findUjianByKelas(
+          kelasData.id,
+          kelasData.tingkat,
+          tahunAjaranId,
+        ),
       ]);
 
     // ========== GABUNG & FILTER MAPEL ==========

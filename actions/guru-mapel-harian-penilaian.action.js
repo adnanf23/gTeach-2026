@@ -34,8 +34,18 @@ export async function getGuruMapelDetailKelas({
 // ================================================================
 // UJIAN AKTIF & NILAI UJIAN
 // ================================================================
-export async function getGuruMapelUjianAktif({ kelasId, tingkat, mapel }) {
-  return penilaianService.getUjianAktifKelas({ kelasId, tingkat, mapel });
+export async function getGuruMapelUjianAktif({
+  kelasId,
+  tingkat,
+  mapel,
+  tahunAjaranId,
+}) {
+  return penilaianService.getUjianAktifKelas({
+    kelasId,
+    tingkat,
+    mapel,
+    tahunAjaranId,
+  });
 }
 
 export async function getGuruMapelNilaiUjian({

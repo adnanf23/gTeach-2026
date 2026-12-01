@@ -105,7 +105,7 @@ function average(arr) {
   return nums.reduce((a, b) => a + b, 0) / nums.length;
 }
 
-async function hitungNilaiAkhir(kelasData, siswaData, tanggalMax) {
+async function hitungNilaiAkhir(kelasData, siswaData, tanggalMax, tahunAjaranId) {
   // Batas tanggal rapor: hanya nilai yang dibuat sampai tanggal itu.
   const createdMax = tanggalMax
     ? `${String(tanggalMax).slice(0, 10)} 23:59:59.999Z`
@@ -117,9 +117,12 @@ async function hitungNilaiAkhir(kelasData, siswaData, tanggalMax) {
       raporPrintRepository.findMapelSpesifikKelas(kelasData.id),
       raporPrintRepository.findMapelTargetTingkat(tingkat),
       raporPrintRepository.findPlotingByKelas(kelasData.id),
-      raporPrintRepository.findUjianBukaByKelasOrTingkat({
+      // AHB yang sudah ditutup tetap dihitung: status akses hanya mengunci
+      // input, bukan nilai yang sudah masuk.
+      raporPrintRepository.findUjianByKelasOrTingkat({
         kelasId: kelasData.id,
         tingkat,
+        tahunAjaranId,
       }),
     ],
   );
@@ -450,7 +453,12 @@ export async function getRaporPrintBase() {
 
 // Data satu kelas: daftar siswa, capaian kompetensi, dan nilai akhir seluruh
 // mapel (hasil agregasi hitungNilaiAkhir).
-export async function getRaporPrintKelasData({ kelas, tanggalMax, ujianId }) {
+export async function getRaporPrintKelasData({
+  kelas,
+  tanggalMax,
+  ujianId,
+  tahunAjaranId,
+}) {
   try {
     const [siswaData, capaianData] = await Promise.all([
       raporPrintRepository.findSiswaByKelas(kelas.id),
@@ -463,7 +471,12 @@ export async function getRaporPrintKelasData({ kelas, tanggalMax, ujianId }) {
       if (mid) cMap.set(mid, c);
     });
 
-    const hasil = await hitungNilaiAkhir(kelas, siswaData, tanggalMax);
+    const hasil = await hitungNilaiAkhir(
+      kelas,
+      siswaData,
+      tanggalMax,
+      tahunAjaranId,
+    );
 
     return {
       siswaList: siswaData,

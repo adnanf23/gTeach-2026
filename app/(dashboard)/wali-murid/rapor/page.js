@@ -255,7 +255,7 @@ function useBottomInset(active) {
    Rumus disamakan dengan halaman walikelas (dan leger):
    rata-rata sederhana dari Formatif, Sumatif, AHB, ASAS — per mapel.
    Kehadiran TIDAK ikut dihitung. */
-async function hitungNilaiAkhirSiswa(siswa, kelas, tanggalMax) {
+async function hitungNilaiAkhirSiswa(siswa, kelas, tanggalMax, tahunAjaranId) {
   // Batas tanggal rapor: hanya nilai yang dibuat sampai tanggal itu.
   const createdMax = tanggalMax
     ? `${String(tanggalMax).slice(0, 10)} 23:59:59.999Z`
@@ -263,6 +263,15 @@ async function hitungNilaiAkhirSiswa(siswa, kelas, tanggalMax) {
   const kelasId = kelas.id;
   const tingkat = String(kelas.tingkat);
   const sid = siswa.id;
+
+  // AHB yang sudah ditutup tetap dihitung: status akses hanya mengunci input,
+  // bukan nilai yang sudah masuk. Semester tetap dibatasi lewat tahun ajaran.
+  const ujianFilter = [
+    `(target_kelas_id ~ "${kelasId}" || target_tingkat ~ "${tingkat}")`,
+    tahunAjaranId ? `tahun_ajaran_id = "${tahunAjaranId}"` : "",
+  ]
+    .filter(Boolean)
+    .join(" && ");
 
   const [mapelKhusus, mapelTingkat, plotingData, ujianData] = await Promise.all(
     [
@@ -279,7 +288,7 @@ async function hitungNilaiAkhirSiswa(siswa, kelas, tanggalMax) {
         requestKey: null,
       }),
       db.getFullList("pengaturan_ujian", {
-        filter: `status_akses = "buka" && (target_kelas_id ~ "${kelasId}" || target_tingkat ~ "${tingkat}")`,
+        filter: ujianFilter,
         requestKey: null,
       }),
     ],
@@ -436,7 +445,12 @@ async function buildRapor(siswa, ujian, pengaturanRapor = null) {
   const kelasId = toArray(siswa.kelas_id)[0] || null;
 
   const { mapelList, nilaiAkhir } = kelas
-    ? await hitungNilaiAkhirSiswa(siswa, kelas, pengaturanRapor?.tanggal_rapor)
+    ? await hitungNilaiAkhirSiswa(
+        siswa,
+        kelas,
+        pengaturanRapor?.tanggal_rapor,
+        tahunAjaranIdDariUjian(ujian),
+      )
     : { mapelList: [], nilaiAkhir: {} };
 
   const [capaianRes, absenRes, ekskulRes, catatanRes, kokurikulerRes, kehadiranRes] =

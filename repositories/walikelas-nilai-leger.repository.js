@@ -79,10 +79,18 @@ export async function findPlotingGuruByKelas(kelasId) {
   });
 }
 
-export async function findUjianAktifByKelas(kelasId, tingkat) {
+// Semua ujian kelas/tingkat pada satu semester, termasuk yang `status_akses`-nya
+// "tutup" — nilai AHB yang sudah diinput tetap masuk hitungan leger.
+export async function findUjianByKelas(kelasId, tingkat, tahunAjaranId) {
   const pb = await getServerPb();
+  const filter = [
+    `(target_kelas_id ~ "${kelasId}" || target_tingkat ~ "${String(tingkat)}")`,
+    tahunAjaranId ? `tahun_ajaran_id = "${tahunAjaranId}"` : "",
+  ]
+    .filter(Boolean)
+    .join(" && ");
   return pb.collection("pengaturan_ujian").getFullList({
-    filter: `status_akses = "buka" && (target_kelas_id ~ "${kelasId}" || target_tingkat ~ "${String(tingkat)}")`,
+    filter,
     requestKey: null,
   });
 }

@@ -68,13 +68,19 @@ export async function getKelasDanSiswaCount() {
 // ================================================================
 export async function getLegerKelasData({ kelasId, tingkat }) {
   try {
+    // Semester kelas menentukan ujian mana yang boleh ikut dihitung, supaya
+    // nilai AHB semester lain tidak tercampur.
+    const kelasData = await nilaiSiswaRepository.findKelasById(kelasId);
+    const tahunAjaranId = firstOf(kelasData.tahun_ajaran_id) || "";
+
     const [siswaData, mapelKhusus, mapelTingkat, plotingData, ujianData] =
       await Promise.all([
         nilaiSiswaRepository.findSiswaByKelas(kelasId),
         nilaiSiswaRepository.findMapelSpesifikKelas(kelasId),
         nilaiSiswaRepository.findMapelByTingkat(tingkat),
         nilaiSiswaRepository.findPlotingGuruByKelas(kelasId),
-        nilaiSiswaRepository.findUjianAktifByKelas(kelasId, tingkat),
+        // AHB yang sudah ditutup tetap dihitung.
+        nilaiSiswaRepository.findUjianByKelas(kelasId, tingkat, tahunAjaranId),
       ]);
 
     // ========== GABUNG & FILTER MAPEL ==========
@@ -151,25 +157,24 @@ export async function getLegerKelasData({ kelasId, tingkat }) {
       );
     }
 
+    // Dikelompokkan per mapel -> ujian -> siswa. Tanpa mapel, nilai satu mapel
+    // akan menimpa mapel lain sehingga AHB/ASAS jadi sama di semua mapel.
     const ujianMap = {};
     nilaiUjianData.forEach((n) => {
-      if (!ujianMap[n.pengaturan_ujian_id])
-        ujianMap[n.pengaturan_ujian_id] = {};
-      ujianMap[n.pengaturan_ujian_id][n.siswa_id] = n.nilai;
+      const mId = firstOf(n.mapel_id);
+      if (!mId) return;
+      if (!ujianMap[mId]) ujianMap[mId] = {};
+      if (!ujianMap[mId][n.pengaturan_ujian_id])
+        ujianMap[mId][n.pengaturan_ujian_id] = {};
+      ujianMap[mId][n.pengaturan_ujian_id][n.siswa_id] = n.nilai;
     });
 
-    function avgUjian(ids, siswaId) {
+    function avgUjian(ids, mapelId, siswaId) {
       const vals = ids
-        .map((uid) => ujianMap[uid]?.[siswaId])
+        .map((uid) => ujianMap[mapelId]?.[uid]?.[siswaId])
         .filter((v) => typeof v === "number" && !isNaN(v) && v !== -1);
       return average(vals);
     }
-    const utsAvgMap = {};
-    const uasAvgMap = {};
-    siswaData.forEach((s) => {
-      utsAvgMap[s.id] = avgUjian(utsIds, s.id);
-      uasAvgMap[s.id] = avgUjian(uasIds, s.id);
-    });
 
     // ========== TP / LM ==========
     let tpAll = [];
@@ -230,8 +235,8 @@ export async function getLegerKelasData({ kelasId, tingkat }) {
       siswaData.forEach((s) => {
         const formatifAvg = average(formatifValues[m.id]?.[s.id] || []);
         const sumatifAvg = average(sumatifValues[m.id]?.[s.id] || []);
-        const utsVal = utsAvgMap[s.id];
-        const uasVal = uasAvgMap[s.id];
+        const utsVal = avgUjian(utsIds, m.id, s.id);
+        const uasVal = avgUjian(uasIds, m.id, s.id);
 
         const komponen = [formatifAvg, sumatifAvg, utsVal, uasVal].filter(
           (v) => v !== null && v !== undefined && !isNaN(v) && v !== -1,

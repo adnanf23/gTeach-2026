@@ -127,6 +127,22 @@ export async function findPengaturanUjianBuka(kelasId, tingkat) {
   });
 }
 
+// Semua ujian semester ini, termasuk yang sudah ditutup — nilai AHB yang sudah
+// diinput tetap dipakai menghitung rata-rata kelas.
+export async function findUjianNilaiByKelas(kelasId, tingkat, tahunAjaranId) {
+  const pb = await getServerPb();
+  const filter = [
+    `(target_kelas_id ~ "${kelasId}" || target_tingkat ~ "${tingkat}")`,
+    tahunAjaranId ? `tahun_ajaran_id = "${tahunAjaranId}"` : "",
+  ]
+    .filter(Boolean)
+    .join(" && ");
+  return pb.collection("pengaturan_ujian").getFullList({
+    filter,
+    requestKey: null,
+  });
+}
+
 export async function findNilaiFormatifByKelas(kelasId) {
   const pb = await getServerPb();
   return pb.collection("nilai_formatif").getFullList({

@@ -444,6 +444,7 @@ export default function PenilaianMapelPage() {
 
   // UJIAN
   const [ujianAktif, setUjianAktif] = useState([]);
+  const [ujianNilai, setUjianNilai] = useState([]);
   const [selectedUjianId, setSelectedUjianId] = useState(null);
   const [nilaiUjian, setNilaiUjian] = useState({});
 
@@ -567,6 +568,7 @@ export default function PenilaianMapelPage() {
         setTpList(res.tpList);
         setLpList(res.lpList);
         setUjianAktif(res.ujianAktif);
+        setUjianNilai(res.ujianNilai || []);
         setAbsensiList(res.absensiList);
         setMapelList(res.mapelList);
         setNilaiFormatif(res.nilaiFormatif);
@@ -670,13 +672,13 @@ export default function PenilaianMapelPage() {
 
   const utsIds = useMemo(
     () =>
-      ujianAktif.filter((u) => u.jenis_ujian === JENIS_UTS).map((u) => u.id),
-    [ujianAktif],
+      ujianNilai.filter((u) => u.jenis_ujian === JENIS_UTS).map((u) => u.id),
+    [ujianNilai],
   );
   const uasIds = useMemo(
     () =>
-      ujianAktif.filter((u) => u.jenis_ujian === JENIS_UAS).map((u) => u.id),
-    [ujianAktif],
+      ujianNilai.filter((u) => u.jenis_ujian === JENIS_UAS).map((u) => u.id),
+    [ujianNilai],
   );
 
   function avgUjian(ids, siswaId) {
@@ -1033,6 +1035,10 @@ export default function PenilaianMapelPage() {
           error?.response?.data || error,
         );
         setCellStatus((prev) => ({ ...prev, [cellKey]: "error" }));
+        // Pesan batas tanggal rapor dari server perlu terlihat, bukan hanya log.
+        if (String(error?.message || "").includes("sudah ditutup")) {
+          showToast(error.message, "error");
+        }
       }
     }
   }

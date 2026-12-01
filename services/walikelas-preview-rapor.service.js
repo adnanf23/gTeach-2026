@@ -100,7 +100,12 @@ function average(arr) {
   return nums.reduce((a, b) => a + b, 0) / nums.length;
 }
 
-async function hitungNilaiAkhir(kelasData, siswaData, tanggalMax) {
+async function hitungNilaiAkhir(
+  kelasData,
+  siswaData,
+  tanggalMax,
+  tahunAjaranId,
+) {
   const tingkat = String(kelasData.tingkat);
   // Hanya nilai yang dibuat sampai tanggal rapor yang ikut dihitung.
   const createdMax = tanggalMax
@@ -112,9 +117,12 @@ async function hitungNilaiAkhir(kelasData, siswaData, tanggalMax) {
       previewRaporRepository.findMapelSpesifikKelas(kelasData.id),
       previewRaporRepository.findMapelTargetTingkat(tingkat),
       previewRaporRepository.findPlotingByKelas(kelasData.id),
-      previewRaporRepository.findUjianBukaByKelasOrTingkat({
+      // AHB yang sudah ditutup tetap dihitung: status akses hanya mengunci
+      // input, bukan nilai yang sudah masuk.
+      previewRaporRepository.findUjianByKelasOrTingkat({
         kelasId: kelasData.id,
         tingkat,
+        tahunAjaranId,
       }),
     ],
   );
@@ -418,6 +426,7 @@ export async function getPreviewRaporBase({ userId, ujianId }) {
       kelasData,
       siswaData,
       pengaturanRapor?.tanggal_rapor || null,
+      tahunAjaranIdDariUjian(dipilih),
     );
 
     return {

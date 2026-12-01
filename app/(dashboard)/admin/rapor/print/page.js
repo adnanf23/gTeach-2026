@@ -317,12 +317,21 @@ function average(arr) {
   return nums.reduce((a, b) => a + b, 0) / nums.length;
 }
 
-async function hitungNilaiAkhir(kelasData, siswaData, tanggalMax) {
+async function hitungNilaiAkhir(kelasData, siswaData, tanggalMax, tahunAjaranId) {
   // Batas tanggal rapor: hanya nilai yang dibuat sampai tanggal itu.
   const createdMax = tanggalMax
     ? `${String(tanggalMax).slice(0, 10)} 23:59:59.999Z`
     : "";
   const tingkat = String(kelasData.tingkat);
+
+  // AHB yang sudah ditutup tetap dihitung: status akses hanya mengunci input,
+  // bukan nilai yang sudah masuk. Semester tetap dibatasi lewat tahun ajaran.
+  const ujianFilter = [
+    `(target_kelas_id ~ "${kelasData.id}" || target_tingkat ~ "${tingkat}")`,
+    tahunAjaranId ? `tahun_ajaran_id = "${tahunAjaranId}"` : "",
+  ]
+    .filter(Boolean)
+    .join(" && ");
 
   const [mapelKhusus, mapelTingkat, plotingData, ujianData] = await Promise.all(
     [
@@ -339,7 +348,7 @@ async function hitungNilaiAkhir(kelasData, siswaData, tanggalMax) {
         requestKey: null,
       }),
       db.getFullList("pengaturan_ujian", {
-        filter: `status_akses = "buka" && (target_kelas_id ~ "${kelasData.id}" || target_tingkat ~ "${tingkat}")`,
+        filter: ujianFilter,
         requestKey: null,
       }),
     ],
@@ -1432,6 +1441,7 @@ export default function AdminRaporPage() {
           kelas,
           siswaData,
           pengaturan.data?.tanggal_rapor || null,
+          tahunAjaranIdDariUjian(ujian),
         );
         if (cancelled) return;
         setNilaiAkhirData(hasil);

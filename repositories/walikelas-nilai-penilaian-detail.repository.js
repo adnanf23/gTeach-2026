@@ -55,6 +55,22 @@ export async function findUjianAktifByKelas(kelasId, tingkat) {
   });
 }
 
+// Semua ujian semester ini, termasuk yang sudah ditutup — dipakai menghitung
+// nilai rapor. Status `tutup` hanya mengunci input, bukan perhitungan.
+export async function findUjianNilaiByKelas(kelasId, tingkat, tahunAjaranId) {
+  const pb = await getServerPb();
+  const filter = [
+    `(target_kelas_id ~ "${kelasId}" || target_tingkat ~ "${String(tingkat)}")`,
+    tahunAjaranId ? `tahun_ajaran_id = "${tahunAjaranId}"` : "",
+  ]
+    .filter(Boolean)
+    .join(" && ");
+  return pb.collection("pengaturan_ujian").getFullList({
+    filter,
+    requestKey: null,
+  });
+}
+
 export async function findAbsensiByKelas(kelasId) {
   const pb = await getServerPb();
   return pb.collection("absensi").getFullList({
