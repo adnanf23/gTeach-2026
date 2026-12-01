@@ -16,15 +16,29 @@ function tpNumber(tp) {
 // ================================================================
 export async function getPenilaianDetail({ userId, mapelId, tahunAjaranId }) {
   try {
-    const kelasData = await detailRepository.findKelasByWalikelas(userId);
+    const kelasData = await detailRepository.findKelasByWalikelas(
+      userId,
+      tahunAjaranId,
+    );
+    if (!kelasData) {
+      return { error: "Anda belum terdaftar sebagai wali kelas." };
+    }
 
     const mapelData = await detailRepository.findMapelById(mapelId);
 
     const [siswaData, tpData, lpData, ujianData, ujianNilaiData, absensiData] =
       await Promise.all([
         detailRepository.findSiswaByKelas(kelasData.id),
-        detailRepository.findTpByMapelKelas(mapelId, kelasData.id),
-        detailRepository.findLmByMapelKelas(mapelId, kelasData.id),
+        detailRepository.findTpByMapelKelas(
+          mapelId,
+          kelasData.id,
+          tahunAjaranId,
+        ),
+        detailRepository.findLmByMapelKelas(
+          mapelId,
+          kelasData.id,
+          tahunAjaranId,
+        ),
         // Untuk input nilai: hanya ujian yang sedang dibuka.
         detailRepository.findUjianAktifByKelas(
           kelasData.id,

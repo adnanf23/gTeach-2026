@@ -173,9 +173,19 @@ export async function getImportSiswaData({ kelasId }) {
 // ================================================================
 export async function getMapelSheetData({ mapelId, kelasId }) {
   try {
+    // Kelas menentukan semester; TP/LM semester lain tidak boleh ikut.
+    let tahunAjaranId = "";
+    try {
+      const kelasRec = await fullDataRepository.findKelasById(kelasId);
+      const rel = kelasRec?.tahun_ajaran_id;
+      tahunAjaranId = Array.isArray(rel) ? rel[0] || "" : rel || "";
+    } catch {
+      tahunAjaranId = "";
+    }
+
     const [tpList, lmList, nfAll, nsAll, nuAll] = await Promise.all([
-      fullDataRepository.findTpByMapelKelas(mapelId, kelasId),
-      fullDataRepository.findLmByMapelKelas(mapelId, kelasId),
+      fullDataRepository.findTpByMapelKelas(mapelId, kelasId, tahunAjaranId),
+      fullDataRepository.findLmByMapelKelas(mapelId, kelasId, tahunAjaranId),
       fullDataRepository.findNilaiFormatifByKelas(kelasId),
       fullDataRepository.findNilaiSumatifByKelas(kelasId),
       fullDataRepository.findNilaiUjianByMapelId(mapelId),

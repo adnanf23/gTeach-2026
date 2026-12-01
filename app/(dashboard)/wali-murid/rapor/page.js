@@ -22,6 +22,12 @@ import { pb } from "@/lib/pocketbase";
 
 // ✅ TTD kepala sekolah dari folder assets (static import Next.js)
 import ttdKepsekAsset from "@/assets/TTD BUNDA AHDA_STAMPEL_BOLD.png";
+import RaporTahfizhSheet from "@/components/organism/tahfizh/RaporTahfizhSheet";
+import {
+  getRaporTahfizhContext,
+  getRaporTahfizhSiswa,
+} from "@/actions/tahfizh.action";
+import { getNilaiAhbTerbeku } from "@/actions/nilai-ahb-snapshot.action";
 import {
   jenisRaporDariUjian,
   tahunAjaranIdDariUjian,
@@ -337,7 +343,27 @@ async function hitungNilaiAkhirSiswa(siswa, kelas, tanggalMax, tahunAjaranId) {
         .join(" || "),
       requestKey: null,
     });
-    if (createdMax) {
+
+    // Rapor ASAS tidak boleh menggeser angka AHB yang sudah tercetak. Begitu
+    // tanggal rapor AHB terlewat, AHB dibaca dari snapshot (dibuat sekali oleh
+    // `getNilaiAhbTerbeku`). Selama rapor AHB masih berjalan, nilai dibaca
+    // live supaya perbaikan langsung terlihat. Komponen lain (formatif,
+    // sumatif, ASAS) tetap live dengan batas tanggal rapor yang aktif.
+    const bekuAhb = await getNilaiAhbTerbeku({ tahunAjaranId });
+    if (bekuAhb.beku) {
+      const utsSet = new Set(utsIds);
+      nilaiUjianData = nilaiUjianData.filter(
+        (r) => !utsSet.has(r.pengaturan_ujian_id),
+      );
+      bekuAhb.rows.forEach((r) => {
+        nilaiUjianData.push({
+          mapel_id: r.mapel_id,
+          pengaturan_ujian_id: r.ujian_id,
+          siswa_id: r.siswa_id,
+          nilai: r.nilai,
+        });
+      });
+    } else if (createdMax) {
       // filter `created` disaring di kode (tidak didukung PB).
       nilaiUjianData = nilaiUjianData.filter((r) => r.created <= createdMax);
     }
@@ -568,7 +594,49 @@ async function buildRapor(siswa, ujian, pengaturanRapor = null) {
   const waliKelasTtd =
     waliUser && waliUser.ttd ? pb.files.getURL(waliUser, waliUser.ttd) : null;
 
+  // Lembar tahfizh untuk template "tahfiz" / "kombinasi".
+  let tahfizh = null;
+  if (
+    kelasId &&
+    (ujian?.template_rapor === "tahfiz" ||
+      ujian?.template_rapor === "kombinasi")
+  ) {
+    const ctx = await getRaporTahfizhContext({
+      kelasId,
+      tahunAjaranId: ta?.id,
+    });
+    if (!ctx.error) {
+      const res = await getRaporTahfizhSiswa({
+        kelasId,
+        tahunAjaranId: ctx.tahunAjaranId,
+        mapelTahfizhId: ctx.mapelTahfizh?.id,
+        tahsinMapelId: ctx.tahsinMapel?.id,
+        siswaId: sid,
+      });
+      if (!res.error) {
+        tahfizh = {
+          kelas: ctx.kelas,
+          data: res,
+          kategoriRapor: ctx.kategoriRapor,
+          tahsinNama:
+            ctx.tahsinMapel?.Label || ctx.tahsinMapel?.nama_mapel || "Tahsin",
+          pengaturan: pengaturanRapor,
+          semester: ta?.semester || "",
+          tanggalRapor: pengaturanRapor?.tanggal_rapor
+            ? new Date(pengaturanRapor.tanggal_rapor).toLocaleDateString(
+                "id-ID",
+                { day: "numeric", month: "long", year: "numeric" },
+              )
+            : "",
+          kepalaSekolah:
+            pengaturanRapor?.kepala_sekolah || SEKOLAH_DEFAULT.kepala_sekolah,
+        };
+      }
+    }
+  }
+
   return {
+    tahfizh,
     judul: judulRapor(ujian, ta?.semester),
     semester: ta?.semester,
     tahun_ajaran: ta?.tahun || "-",
@@ -647,8 +715,50 @@ const NilaiTable = ({ rows, startIndex = 0, rowH }) => (
   </table>
 );
 
+/* ───────────── pilih lembar sesuai template ───────────── */
+const RaporSheet = ({ siswa, rapor, ujian }) => {
+  const t = rapor?.tahfizh || null;
+  if (ujian?.template_rapor === "tahfiz") {
+    return t ? (
+      <RaporTahfizhSheet
+        kelas={t.kelas}
+        siswa={siswa}
+        rapor={t.data}
+        kategoriRapor={t.kategoriRapor}
+        tahsinNama={t.tahsinNama}
+        pengaturan={t.pengaturan}
+        semester={t.semester}
+        tanggalRapor={t.tanggalRapor}
+        kepalaSekolah={t.kepalaSekolah}
+      />
+    ) : null;
+  }
+  return (
+    <>
+      <RaporPreview
+        siswa={siswa}
+        rapor={rapor}
+        jenisUjian={ujian?.jenis_ujian}
+      />
+      {ujian?.template_rapor === "kombinasi" && t ? (
+        <RaporTahfizhSheet
+          kelas={t.kelas}
+          siswa={siswa}
+          rapor={t.data}
+          kategoriRapor={t.kategoriRapor}
+          tahsinNama={t.tahsinNama}
+          pengaturan={t.pengaturan}
+          semester={t.semester}
+          tanggalRapor={t.tanggalRapor}
+          kepalaSekolah={t.kepalaSekolah}
+        />
+      ) : null}
+    </>
+  );
+};
+
 /* ───────────── preview rapor (tabel) ───────────── */
-const RaporPreview = ({ siswa, rapor, innerRef, jenisUjian }) => {
+const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
   const isAsas = String(jenisUjian || "").trim().toLowerCase() === "asas";
   const nilai = toArray(rapor.nilai);
   const ekskul = toArray(rapor.ekstrakurikuler);
@@ -670,7 +780,7 @@ const RaporPreview = ({ siswa, rapor, innerRef, jenisUjian }) => {
   const ttdKepsekSrc = ttdKepsekAsset?.src || null;
 
   return (
-    <div className="rapor-sheet" ref={innerRef}>
+    <div className="rapor-sheet">
       {/* ══════════════ HALAMAN 1 ══════════════ */}
       <div className="page page-1">
         <h1 className="rapor-title">
@@ -1469,13 +1579,11 @@ export default function RaporPage() {
                 className="rapor-fit-inner"
                 style={{ transform: `scale(${effectiveScale})` }}
               >
-                <div className={`rapor-paper ${zoom != null ? "zoomed" : ""}`}>
-                  <RaporPreview
-                    siswa={siswa}
-                    rapor={rapor}
-                    innerRef={sheetRef}
-                    jenisUjian={ujian?.jenis_ujian}
-                  />
+                <div
+                  ref={sheetRef}
+                  className={`rapor-paper ${zoom != null ? "zoomed" : ""}`}
+                >
+                  <RaporSheet siswa={siswa} rapor={rapor} ujian={ujian} />
                 </div>
               </div>
             </div>

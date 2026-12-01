@@ -217,3 +217,24 @@ export async function getRecordFileUrl(record, filename) {
   const pb = await getServerPb();
   return pb.files.getURL(record, filename);
 }
+
+// TTD wali kelas dibaca langsung dari kelas, bukan dari objek `kelas` yang
+// dikirim pemanggil. Jalur backup/download membangun objek kelas ringkas
+// ({ id, tingkat, nama_kelas }) tanpa expand, sehingga `kelas.expand` kosong
+// dan tanda tangan selalu "-".
+export async function findTtdWalikelasByKelas(kelasId) {
+  if (!kelasId) return null;
+  const pb = await getServerPb();
+  try {
+    const kelas = await pb.collection("kelas").getOne(kelasId, {
+      expand: "walikelas_id",
+      requestKey: null,
+    });
+    const wali = kelas?.expand?.walikelas_id;
+    const nama = wali?.nama_lengkap || "";
+    const ttd = wali?.ttd ? pb.files.getURL(wali, wali.ttd) : null;
+    return { nama, ttd };
+  } catch {
+    return null;
+  }
+}

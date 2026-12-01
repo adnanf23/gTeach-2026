@@ -18,14 +18,23 @@ const firstOf = (val) => (Array.isArray(val) ? val[0] : val);
 export async function getFullDataDetail({ kelasId, mapelId }) {
   try {
     const kelasData = await detailRepository.findKelasById(kelasId);
+    const tahunAjaranId = firstOf(kelasData.tahun_ajaran_id) || "";
 
     const mapelData = await detailRepository.findMapelById(mapelId);
 
     const [siswaData, tpData, lpData, ujianData, ujianNilaiData, absensiData] =
       await Promise.all([
         detailRepository.findSiswaByKelas(kelasData.id),
-        detailRepository.findTpByMapelKelas(mapelId, kelasData.id),
-        detailRepository.findLmByMapelKelas(mapelId, kelasData.id),
+        detailRepository.findTpByMapelKelas(
+          mapelId,
+          kelasData.id,
+          tahunAjaranId,
+        ),
+        detailRepository.findLmByMapelKelas(
+          mapelId,
+          kelasData.id,
+          tahunAjaranId,
+        ),
         // Untuk input nilai: hanya ujian yang sedang dibuka.
         detailRepository.findUjianAktifByKelas(
           kelasData.id,

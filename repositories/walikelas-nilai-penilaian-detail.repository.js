@@ -5,14 +5,18 @@ import { getServerPb } from "@/lib/pocketbase.server";
 // Satu-satunya lapisan yang menyentuh PocketBase untuk fitur penilaian detail
 // (per mapel) walikelas.
 
-export async function findKelasByWalikelas(userId) {
+// Wali kelas bisa punya satu kelas per semester. Tanpa memilih berdasarkan
+// tahun ajaran, `getFirstListItem` mengembalikan kelas sembarang — semester
+// yang tidak aktif ikut terpakai.
+export async function findKelasByWalikelas(userId, tahunAjaranId) {
   const pb = await getServerPb();
-  return pb
-    .collection("kelas")
-    .getFirstListItem(
-      `walikelas_id = "${userId}" || pendamping_id = "${userId}"`,
-      { requestKey: null },
-    );
+  const list = await pb.collection("kelas").getFullList({
+    filter: `walikelas_id = "${userId}" || pendamping_id = "${userId}"`,
+    sort: "tingkat,nama_kelas",
+    requestKey: null,
+  });
+  if (!tahunAjaranId) return list[0] || null;
+  return list.find((k) => k.tahun_ajaran_id === tahunAjaranId) || list[0] || null;
 }
 
 export async function findMapelById(mapelId) {
@@ -31,18 +35,31 @@ export async function findSiswaByKelas(kelasId) {
   });
 }
 
-export async function findTpByMapelKelas(mapelId, kelasId) {
+// TP & LM dimiliki per semester. Tanpa filter tahun ajaran, materi semester
+// lain ikut terbawa saat pindah semester walau nilainya sudah kosong.
+const filterMateri = (base, tahunAjaranId) =>
+  [base, tahunAjaranId ? `tahun_ajaran_id = "${tahunAjaranId}"` : ""]
+    .filter(Boolean)
+    .join(" && ");
+
+export async function findTpByMapelKelas(mapelId, kelasId, tahunAjaranId) {
   const pb = await getServerPb();
   return pb.collection("tujuan_pembelajaran").getFullList({
-    filter: `mapel_id ~ "${mapelId}" && kelas_id ~ "${kelasId}"`,
+    filter: filterMateri(
+      `mapel_id ~ "${mapelId}" && kelas_id ~ "${kelasId}"`,
+      tahunAjaranId,
+    ),
     requestKey: null,
   });
 }
 
-export async function findLmByMapelKelas(mapelId, kelasId) {
+export async function findLmByMapelKelas(mapelId, kelasId, tahunAjaranId) {
   const pb = await getServerPb();
   return pb.collection("lingkup_materi").getFullList({
-    filter: `mapel_id ~ "${mapelId}" && kelas_id ~ "${kelasId}"`,
+    filter: filterMateri(
+      `mapel_id ~ "${mapelId}" && kelas_id ~ "${kelasId}"`,
+      tahunAjaranId,
+    ),
     requestKey: null,
   });
 }

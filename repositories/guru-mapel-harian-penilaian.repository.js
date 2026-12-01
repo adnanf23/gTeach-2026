@@ -36,6 +36,11 @@ export async function findPlotingGuruByGuru(guruId) {
 // ================================================================
 // SISWA
 // ================================================================
+export async function findKelasById(kelasId) {
+  const pb = await getServerPb();
+  return pb.collection("kelas").getOne(kelasId, { requestKey: null });
+}
+
 export async function findSiswaByKelas(kelasId) {
   const pb = await getServerPb();
   return pb.collection("siswa").getFullList({
@@ -65,26 +70,42 @@ export async function findSiswaByKelasIds(kelasIds) {
 // ================================================================
 // TUJUAN PEMBELAJARAN (TP) & LINGKUP MATERI (LM)
 // ================================================================
-export async function findTpByMapelKelas(mapelId, kelasId) {
+// TP & LM dimiliki per semester. Tanpa filter tahun ajaran, materi semester
+// lain ikut terbawa saat pindah semester walau nilainya sudah kosong.
+const filterMateri = (base, tahunAjaranId) =>
+  [base, tahunAjaranId ? `tahun_ajaran_id = "${tahunAjaranId}"` : ""]
+    .filter(Boolean)
+    .join(" && ");
+
+export async function findTpByMapelKelas(mapelId, kelasId, tahunAjaranId) {
   const pb = await getServerPb();
   return pb.collection("tujuan_pembelajaran").getFullList({
-    filter: `mapel_id ~ "${mapelId}" && kelas_id ~ "${kelasId}"`,
+    filter: filterMateri(
+      `mapel_id ~ "${mapelId}" && kelas_id ~ "${kelasId}"`,
+      tahunAjaranId,
+    ),
     requestKey: null,
   });
 }
 
-export async function findLmByMapelKelas(mapelId, kelasId) {
+export async function findLmByMapelKelas(mapelId, kelasId, tahunAjaranId) {
   const pb = await getServerPb();
   return pb.collection("lingkup_materi").getFullList({
-    filter: `mapel_id ~ "${mapelId}" && kelas_id ~ "${kelasId}"`,
+    filter: filterMateri(
+      `mapel_id ~ "${mapelId}" && kelas_id ~ "${kelasId}"`,
+      tahunAjaranId,
+    ),
     requestKey: null,
   });
 }
 
-export async function findLmByMapelKelasSorted(mapelId, kelasId) {
+export async function findLmByMapelKelasSorted(mapelId, kelasId, tahunAjaranId) {
   const pb = await getServerPb();
   return pb.collection("lingkup_materi").getFullList({
-    filter: `mapel_id ~ "${mapelId}" && kelas_id ~ "${kelasId}"`,
+    filter: filterMateri(
+      `mapel_id ~ "${mapelId}" && kelas_id ~ "${kelasId}"`,
+      tahunAjaranId,
+    ),
     sort: "created",
     requestKey: null,
   });

@@ -8,7 +8,10 @@ import * as penilaianRepository from "@/repositories/walikelas-nilai-penilaian.r
 export async function getPenilaianData({ userId, tahunAjaranId }) {
   try {
     // 1. Ambil data kelas
-    const kelas = await penilaianRepository.findKelasByWalikelas(userId);
+    const kelas = await penilaianRepository.findKelasByWalikelas(
+      userId,
+      tahunAjaranId,
+    );
 
     let mapel = [];
     let ujianAktif = [];

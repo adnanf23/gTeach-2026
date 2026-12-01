@@ -111,8 +111,8 @@ export async function getDetailKelasMapel({ kelasId, mapelId, tahunAjaranId }) {
   try {
     const [siswaRecords, tpRecords, lpRecords] = await Promise.all([
       penilaianRepository.findSiswaByKelas(kelasId),
-      penilaianRepository.findTpByMapelKelas(mapelId, kelasId),
-      penilaianRepository.findLmByMapelKelas(mapelId, kelasId),
+      penilaianRepository.findTpByMapelKelas(mapelId, kelasId, tahunAjaranId),
+      penilaianRepository.findLmByMapelKelas(mapelId, kelasId, tahunAjaranId),
     ]);
 
     const siswaList = siswaRecords;
@@ -397,12 +397,24 @@ export async function getMateriNilaiKelasMapel({
   kelasId,
   tingkat,
   mapel,
+  tahunAjaranId,
 }) {
   try {
+    // Kelas menentukan semesternya bila pemanggil tidak mengirim tahun ajaran.
+    let taId = tahunAjaranId || "";
+    if (!taId) {
+      try {
+        const kelasRec = await penilaianRepository.findKelasById(kelasId);
+        taId = firstOf(kelasRec?.tahun_ajaran_id) || "";
+      } catch {
+        taId = "";
+      }
+    }
+
     const [tpList, lmList, nfAll, nsAll, nuAll, ujianData] = await Promise.all(
       [
-        penilaianRepository.findTpByMapelKelas(mapelId, kelasId),
-        penilaianRepository.findLmByMapelKelasSorted(mapelId, kelasId),
+        penilaianRepository.findTpByMapelKelas(mapelId, kelasId, taId),
+        penilaianRepository.findLmByMapelKelasSorted(mapelId, kelasId, taId),
         penilaianRepository.findNilaiFormatifByKelas(kelasId),
         penilaianRepository.findNilaiSumatifByKelas(kelasId),
         penilaianRepository.findNilaiUjianByMapelId(mapelId),

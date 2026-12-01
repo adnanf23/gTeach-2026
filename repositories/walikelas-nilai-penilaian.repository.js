@@ -5,14 +5,18 @@ import { getServerPb } from "@/lib/pocketbase.server";
 // Satu-satunya lapisan yang menyentuh PocketBase untuk fitur pemilihan mapel
 // penilaian walikelas.
 
-export async function findKelasByWalikelas(userId) {
+// Wali kelas bisa punya satu kelas per semester. Tanpa memilih berdasarkan
+// tahun ajaran, `getFirstListItem` mengembalikan kelas sembarang — semester
+// yang tidak aktif ikut terpakai.
+export async function findKelasByWalikelas(userId, tahunAjaranId) {
   const pb = await getServerPb();
-  return pb
-    .collection("kelas")
-    .getFirstListItem(
-      `walikelas_id = "${userId}" || pendamping_id = "${userId}"`,
-      { requestKey: null },
-    );
+  const list = await pb.collection("kelas").getFullList({
+    filter: `walikelas_id = "${userId}" || pendamping_id = "${userId}"`,
+    sort: "tingkat,nama_kelas",
+    requestKey: null,
+  });
+  if (!tahunAjaranId) return list[0] || null;
+  return list.find((k) => k.tahun_ajaran_id === tahunAjaranId) || list[0] || null;
 }
 
 export async function findMapelSpesifikKelas(kelasId) {

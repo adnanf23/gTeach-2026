@@ -348,11 +348,15 @@ async function buildRapor(
         .join("\n")
     : "-";
 
-  const waliUser = kelas?.expand?.walikelas_id;
+  // `kelas` bisa datang sebagai objek ringkas (tanpa expand) dari jalur
+  // backup/download, jadi wali kelas diambil ulang langsung dari DB.
+  const wali = await raporPrintRepository.findTtdWalikelasByKelas(kelas.id);
+  const waliUser = kelas?.expand?.walikelas_id || null;
   const waliKelasTtd =
-    waliUser && waliUser.ttd
+    wali?.ttd ||
+    (waliUser && waliUser.ttd
       ? await raporPrintRepository.getRecordFileUrl(waliUser, waliUser.ttd)
-      : null;
+      : null);
 
   // Data lembar tahfizh (template tahfiz / kombinasi).
   let tahfizh = null;
@@ -400,7 +404,7 @@ async function buildRapor(
     tahun_ajaran: ta?.tahun || "-",
     kelas: kelas?.tingkat,
     fase: faseDari(kelas?.tingkat),
-    wali_kelas: waliUser?.nama_lengkap || "-",
+    wali_kelas: wali?.nama || waliUser?.nama_lengkap || "-",
     wali_kelas_ttd: waliKelasTtd,
     kepala_sekolah:
       pengaturanRapor?.kepala_sekolah || SEKOLAH_DEFAULT.kepala_sekolah,

@@ -39,12 +39,42 @@ async function getTahunAjaranList() {
   }
 }
 
+// TP & LM adalah milik semester kelasnya, bukan semester yang kebetulan aktif
+// di pengaturan. Tanpa ini, materi yang dibuat saat membuka semester lama
+// tercatat di semester aktif lalu muncul di sana.
+async function tahunAjaranDariKelas(kelasId) {
+  if (!kelasId) return null;
+  try {
+    const rec = await recordRepository.findOne("kelas", kelasId);
+    const rel = rec?.tahun_ajaran_id;
+    const id = Array.isArray(rel) ? rel[0] || "" : rel || "";
+    return id || null;
+  } catch {
+    return null;
+  }
+}
+
+const SEMESTER_DARI_KELAS = new Set([
+  "tujuan_pembelajaran",
+  "lingkup_materi",
+  "nilai_formatif",
+  "nilai_sumatif",
+]);
+
 // Isi otomatis tahun_ajaran_id bila belum diisi.
 async function withActiveTahunAjaran(collection, data) {
   if (!TAHUN_AJARAN_COLLECTIONS.has(collection)) return data;
   if (!data || typeof data !== "object") return data;
   if (typeof FormData !== "undefined" && data instanceof FormData) return data;
   if (data.tahun_ajaran_id) return data;
+
+  if (SEMESTER_DARI_KELAS.has(collection)) {
+    const kelasId = Array.isArray(data.kelas_id)
+      ? data.kelas_id[0]
+      : data.kelas_id;
+    const taId = await tahunAjaranDariKelas(kelasId);
+    if (taId) return { ...data, tahun_ajaran_id: taId };
+  }
 
   const list = await getTahunAjaranList();
   if (list.length === 0) return data;
