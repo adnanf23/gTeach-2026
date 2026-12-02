@@ -12,6 +12,7 @@ import {
 import RaporPreview, {
   RAPOR_CSS,
 } from "@/components/organism/rapor/RaporPreview";
+import RaporTahfizhSheet from "@/components/organism/tahfizh/RaporTahfizhSheet";
 import {
   getBackupKelasRaporData,
   getBackupLegerKelas,
@@ -34,6 +35,19 @@ const slug = (s) =>
 
 const tungguFrame = () =>
   new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+// Logo / watermark / TTD harus selesai dimuat sebelum di-rasterize,
+// kalau tidak hasil PNG-nya kosong di bagian gambar.
+const tungguGambar = (root) =>
+  Promise.all(
+    Array.from(root?.querySelectorAll("img") || []).map((img) =>
+      img.complete
+        ? null
+        : new Promise((res) => {
+            img.onload = img.onerror = () => res();
+          }),
+    ),
+  );
 
 const angka = (v) => (typeof v === "number" && !isNaN(v) ? Math.round(v) : 0);
 
@@ -95,6 +109,40 @@ const IconAlert = (p) => (
     <circle cx="12" cy="12" r="9" />
   </Svg>
 );
+
+/* ───────────── pilih lembar rapor ───────────── */
+
+// Sama dengan halaman cetak rapor: template "tahfiz" hanya lembar tahfizh,
+// "kombinasi" keduanya, selain itu rapor akademik saja.
+function RaporSheet({ siswa, rapor, ujian }) {
+  const t = rapor?.tahfizh || null;
+  const lembarTahfizh = (
+    <RaporTahfizhSheet
+      kelas={t?.kelas}
+      siswa={siswa}
+      rapor={t?.data}
+      kategoriRapor={t?.kategoriRapor}
+      tahsinNama={t?.tahsinNama}
+      pengaturan={t?.pengaturan}
+      semester={t?.semester}
+      tanggalRapor={t?.tanggalRapor}
+      kepalaSekolah={t?.kepalaSekolah}
+    />
+  );
+  if (ujian?.template_rapor === "tahfiz") return t ? lembarTahfizh : null;
+  return (
+    <>
+      {rapor?.nilai ? (
+        <RaporPreview
+          siswa={siswa}
+          rapor={rapor}
+          jenisUjian={ujian?.jenis_ujian}
+        />
+      ) : null}
+      {ujian?.template_rapor === "kombinasi" && t ? lembarTahfizh : null}
+    </>
+  );
+}
 
 /* ───────────── penyusun sheet leger ───────────── */
 
@@ -448,15 +496,22 @@ export default function DownloadAllNilaiPage() {
     if (res.error || !res.rapor) return null;
 
     flushSync(() => {
-      setProses((p) => ({ ...p, render: { siswa, rapor: res.rapor } }));
+      setProses((p) => ({
+        ...p,
+        render: { siswa, rapor: res.rapor, ujian },
+      }));
     });
     await tungguFrame();
+    await tungguGambar(sheetRef.current);
     if (document.fonts?.ready) await document.fonts.ready;
 
     const sheet = sheetRef.current;
     if (!sheet) return null;
 
-    const lembar = Array.from(sheet.querySelectorAll(".page"));
+    // Lembar tahfizh memakai .rt-page, rapor akademik memakai .page.
+    const lembar = Array.from(
+      sheet.querySelectorAll(".page, .rt-page"),
+    );
     if (!lembar.length) return null;
 
     const jsPDF = await loadJsPDF();
@@ -491,7 +546,9 @@ export default function DownloadAllNilaiPage() {
     setKs({});
     setAktifId(null);
 
-    const label = `${String(periode.jenis || "").toUpperCase()}`;
+    // Sejak semua periode ditampilkan, jenis_ujian bisa "lainnya" atau kosong;
+    // pakai nama periode sebagai cadangan agar nama file tetap bermakna.
+    const label = String(periode.jenis || periode.nama || "NILAI").toUpperCase();
     const judul = `LEGER NILAI ${periode.nama}`;
     const daftar = kelasAktif;
     const total = daftar.length;
@@ -732,7 +789,7 @@ export default function DownloadAllNilaiPage() {
               className={fieldCls}
             >
               {!adaPeriode && (
-                <option value="">Belum ada periode AHB/ASAS</option>
+                <option value="">Belum ada periode</option>
               )}
               {init?.periodeList.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -775,7 +832,7 @@ export default function DownloadAllNilaiPage() {
         {periode && (
           <div className="flex flex-wrap items-center gap-2">
             <Chip tone="violet" className="!px-3 !py-1.5 !text-xs">
-              {String(periode.jenis || "").toUpperCase()}
+              {String(periode.jenis || periode.nama || "-").toUpperCase()}
             </Chip>
             {periode.tahun && (
               <Chip tone="slate" className="!px-3 !py-1.5 !text-xs">
@@ -881,18 +938,26 @@ export default function DownloadAllNilaiPage() {
       </div>
 
       <style>{RAPOR_CSS}</style>
+      <style>{`
+        /* Bayangan kertas tidak boleh ikut ter-rasterize ke PDF. */
+        .rapor-raster .page, .rapor-raster .rt-page {
+          box-shadow: none !important;
+          margin: 0 !important;
+          border-radius: 0 !important;
+        }
+      `}</style>
 
       {/* Stage render rapor tersembunyi (off-screen) */}
       <div
         aria-hidden
-        className="pointer-events-none fixed -left-[9999px] top-0"
+        className="rapor-raster pointer-events-none fixed -left-[9999px] top-0"
       >
         {proses?.render && (
           <div ref={sheetRef}>
-            <RaporPreview
+            <RaporSheet
               siswa={proses.render.siswa}
               rapor={proses.render.rapor}
-              jenisUjian={periode?.jenis}
+              ujian={proses.render.ujian}
             />
           </div>
         )}

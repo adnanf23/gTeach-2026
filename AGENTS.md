@@ -45,7 +45,7 @@ app/ (client "use client") -> actions/ ("use server", tipis) -> services/ (bisni
 | `scripts/` | skrip cek sekali-jalan (`check-*.cjs`, `backfill-tahun-ajaran.mjs`) |
 | `assets/` | scan rapor asli: `rapor_asas/`, `rapor_tahfiz/` — acuan layout cetak |
 | `public/` | hanya `vercel.svg` |
-| `App/`, `Web`, `administrasi`, `gGans/`, `kelas/` | **kosong / sisa** — bukan bagian app. Abaikan. |
+| `auth.json` | **kredensial** `{token, record}` untuk `scripts/backfill-tahun-ajaran.mjs`. Ter-track git, jangan diperluas/di-commit ulang. |
 
 ### app/ — rute
 - `app/layout.js` root (font Geist, metadata "gTeach 2026"); `app/page.js` landing hero marketing statis tanpa data.
@@ -85,9 +85,9 @@ dijaga); `walikelas/*` 16 rute; `guru-mapel/*` 7; `wali-murid/*` 3. Halaman terb
 | `logger.js` | `createSystemLog({type,msg,endpoint,statusCode,payload})` client-side |
 | `cache.js` | `"server-only"` TTL cache: `cached`, `invalidate`, `awalBulanIni`, `bolehCacheSampai`, `upperTanggalDariFilter` |
 | `system-log-cache.js` | `"use client"` cache log realtime: `subscribeCache`, `getCache`, `seedCache`, `cacheIncomingLog`, `getCachedBucketCounts`, `recentCachedLogs` |
-| `lazy-libs.js` | lazy loader `loadExcelJS`, `loadXLSX`, `loadXLSXPkg`, `loadJsPDF`, `loadJSZip`, `loadToJpeg` |
+| `lazy-libs.js` | lazy loader `loadExcelJS`, `loadXLSX`, `loadXLSXPkg`, `loadJsPDF`, `loadJSZip`, `loadToPng` |
 | `excel-export.js` | `"use client"` ExcelJS: `newWorkbook`, `addSheet`, `saveWorkbook`, `HEADER_LABELS` |
-| `leger-sheet.js` | `tambahSheetLeger(wb, {...})` — satu sheet leger Excel |
+| `leger-sheet.js` | `tambahSheetLeger(wb, {...})` — satu sheet leger Excel. Dua bentuk masukan: `mapelList`+`nilaiAkhirMap` (akademik) atau `kolom`+`nilaiMap`+`ringkasan:false` (tahfizh, header grup per kategori). |
 | `nama-file.js` | `tanggalFile`, `namaFileRapor` |
 | `raporJenis.js` | `JENIS_RAPOR` = `["tahfiz","ahb","asas"]`, `LABEL_JENIS_RAPOR`, `jenisRaporDariUjian`, `tahunAjaranIdDariUjian` |
 | `semester.js` | `rentangSemester`, `semesterUntukTanggal`, `semesterAktif` |
@@ -123,10 +123,15 @@ Tiga benteng: belum login -> redirect login; sudah login buka login -> redirect 
 ## Aturan penting
 - **Jangan edit skema DB** dari kode. Skema diubah manual oleh user di PocketBase.
 - Filter `created` di query PocketBase -> HTTP 400. Batasi tanggal di JS, bukan di filter.
+- **`sort: "created"` / `"-created"` di koleksi `pengaturan_ujian` -> HTTP 400** `Something went wrong while processing your request`. Pakai `sort: "-id"`. Koleksi lain (`kelas`, `nilai_formatif`) menerima `created` dengan normal.
 - Koleksi baru untuk CRUD generik harus ditambah ke `ALLOWED_COLLECTIONS`.
 - Semua create/update/delete harus tercatat di `system_log` (`writeLog`).
 - Ukuran rapor cetak: **F4 (215x330 mm, margin ~8mm)**, bukan A4.
-- Rapor PDF: `window.print()` (teks asli), bukan screenshot + jsPDF.
+- Rapor PDF: `window.print()` (teks asli), bukan screenshot + jsPDF. Pengecualian: Download All (`ict/nilai-siswa/download-nilai`) meraster tiap `.page`/`.rt-page` lewat `html-to-image` + jsPDF.
+- **Leger tahfizh** (`getLegerPeriode` -> `getLegerTahfizh`): kalau `jenisRaporDariUjian(ujian) === "tahfiz"`, kolom diganti komponen tahfizh tingkat kelas itu (predikat A/B/C/D), tanpa JUMLAH/RATA-RATA/RANK. Komponen tingkat 3 bisa 117 kolom.
+- **Periode Download All** hanya `jenis_ujian` ahb/asas atau `template_rapor` tahfiz/kombinasi. Periode "lainnya" bertemplate akademik (mis. Koding) sengaja disembunyikan.
+- Download All tidak bergantung pada `akses_rapor`/`status_akses` — itu arsip nilai, bukan halaman rapor.
 - Catatan/kompetensi terikat `ujian_id` agar AHB tidak bocor ke rapor ASAS.
 - `tahun_ajaran_id` diisi otomatis saat create; jangan minta user mengisi manual.
 - Setelah verifikasi: jalankan `pnpm lint` / `pnpm build`, jangan klaim selesai tanpa bukti.
+- **Jangan `rm -rf .next` saat dev server jalan** — cache Turbopack rusak, halaman error sampai dev di-restart.

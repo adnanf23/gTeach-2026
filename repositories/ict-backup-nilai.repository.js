@@ -7,12 +7,19 @@ import { getServerPb } from "@/lib/pocketbase.server";
 
 /* ───────────── periode & kelas ───────────── */
 
+// Periode yang dicetak/di-backup: AHB, ASAS, dan rapor tahfizh/kombinasi.
+// Tidak bergantung pada akses_rapor maupun status_akses, karena ini arsip
+// nilai, bukan halaman rapor. Periode "lainnya" bertemplate akademik (mis.
+// mapel Koding) tidak punya rapor, jadi tidak ditampilkan.
 export async function findPeriodeRapor() {
   const pb = await getServerPb();
   return pb.collection("pengaturan_ujian").getFullList({
     batch: 500,
-    filter: `(jenis_ujian = "ahb" || jenis_ujian = "asas")`,
     expand: "tahun_ajaran_id",
+    filter: `(jenis_ujian = "ahb" || jenis_ujian = "asas" || template_rapor = "tahfiz" || template_rapor = "kombinasi")`,
+    // Jangan sort `created`: PocketBase menolaknya dengan HTTP 400.
+    // Urutan terbaru dulu tetap didapat dari `-id` (id berbasis timestamp).
+    sort: "-id",
     requestKey: null,
   });
 }
