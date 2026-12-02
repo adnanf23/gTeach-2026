@@ -37,12 +37,12 @@ function formatDate(dateStr) {
 
 function jenisUjianBadge(jenis) {
   const map = {
-    ahb: "bg-blue-50 text-blue-700 border-blue-100",
-    asas: "bg-indigo-50 text-indigo-700 border-indigo-100",
-    asat: "bg-purple-50 text-purple-700 border-purple-100",
+    ahb: "bg-blue-50 text-blue-600 border-blue-100",
+    asas: "bg-indigo-50 text-indigo-600 border-indigo-100",
+    asat: "bg-purple-50 text-purple-600 border-purple-100",
     lainnya: "bg-sky-50 text-sky-700 border-sky-100",
   };
-  return map[jenis] || "bg-slate-50 text-slate-600 border-slate-200";
+  return map[jenis] || "bg-slate-50 text-slate-500 border-slate-100";
 }
 
 const emptyForm = {
@@ -74,6 +74,16 @@ export default function PengaturanRaporPage() {
   const [savingForm, setSavingForm] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [togglingAksesId, setTogglingAksesId] = useState(null);
+
+  // Halaman yang sama dipakai dashboard ICT dan admin: beda hanya aksen.
+  const [tema] = useState(() =>
+    typeof window !== "undefined" &&
+    window.location.pathname.split("/")[1] === "admin"
+      ? "theme-blue"
+      : "theme-black",
+  );
+  const isAdmin = tema === "theme-blue";
+  const rootLabel = isAdmin ? "Admin" : "ICT";
 
   const selectedTahunAjaran = useMemo(
     () => tahunAjaranList.find((t) => t.id === selectedTahunAjaranId) || null,
@@ -162,7 +172,7 @@ export default function PengaturanRaporPage() {
       setLoadingData(true);
       setError("");
       try {
-        // Baca pengaturan_ujian + pengaturan_rapor turunannya dilakukan di action.
+        // Baca pengaturan_ujian + pengaturan_rapor turunannya di action.
         const res = await getPengaturanRaporData(selectedTahunAjaranId);
         if (!isMounted) return;
         if (res.error) {
@@ -318,11 +328,11 @@ export default function PengaturanRaporPage() {
     : null;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className={`min-h-screen bg-slate-50 text-slate-800 ${tema}`}>
       <div className="mx-auto max-w-6xl px-4 py-8">
         {/* Breadcrumb */}
         <div className="mb-6 text-xs text-slate-400 flex items-center gap-2">
-          <span>ICT</span> <span>/</span>{" "}
+          <span>{rootLabel}</span> <span>/</span>{" "}
           <span className="text-slate-800 font-medium">Pengaturan Rapor</span>
         </div>
 
@@ -356,7 +366,7 @@ export default function PengaturanRaporPage() {
                   setSelectedTahunAjaranId(e.target.value);
                   closeForm();
                 }}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-slate-500 shadow-sm"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-accent-500 shadow-sm"
               >
                 {tahunAjaranList.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -369,14 +379,14 @@ export default function PengaturanRaporPage() {
           )}
         </div>
 
-        {/* Banner Card - Nuansa Hitam */}
+        {/* Banner ringkasan */}
         {selectedTahunAjaran && (
-          <div className="mb-8 rounded-2xl bg-slate-900 p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
+          <div className="accent-banner mb-8 rounded-2xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
             <div className="absolute top-0 right-0 -mt-16 -mr-16 h-64 w-64 rounded-full bg-white/5 blur-2xl pointer-events-none" />
 
             <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-2">
+                <p className="text-xs uppercase tracking-widest text-white/60 font-semibold mb-2">
                   Tahun Ajaran {selectedTahunAjaran.tahun} · Semester{" "}
                   {selectedTahunAjaran.semester}
                 </p>
@@ -385,7 +395,7 @@ export default function PengaturanRaporPage() {
                   Diatur
                 </h2>
                 {jumlahKosong > 0 && (
-                  <p className="text-sm text-slate-400 mt-2">
+                  <p className="text-sm text-white/60 mt-2">
                     {jumlahKosong} jenis rapor belum memiliki pengaturan.
                   </p>
                 )}
@@ -404,7 +414,7 @@ export default function PengaturanRaporPage() {
 
         {/* Form edit/tambah */}
         {editingJenis && (
-          <div className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+          <div className="mb-8 rounded-2xl border border-accent-100 bg-white p-6 shadow-sm space-y-5">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
@@ -438,7 +448,7 @@ export default function PengaturanRaporPage() {
                     setForm((f) => ({ ...f, nama_sekolah: e.target.value }))
                   }
                   placeholder="Contoh: SDIT Al-Hikmah"
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-slate-500 focus:bg-white transition-colors placeholder:text-slate-400"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-accent-500 focus:bg-white transition-colors placeholder:text-slate-400"
                 />
               </div>
 
@@ -453,7 +463,7 @@ export default function PengaturanRaporPage() {
                     setForm((f) => ({ ...f, kepala_sekolah: e.target.value }))
                   }
                   placeholder="Contoh: Syafrina Ahda, S.Pd., M.M."
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-slate-500 focus:bg-white transition-colors placeholder:text-slate-400"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-accent-500 focus:bg-white transition-colors placeholder:text-slate-400"
                 />
               </div>
             </div>
@@ -469,7 +479,7 @@ export default function PengaturanRaporPage() {
                   setForm((f) => ({ ...f, alamat: e.target.value }))
                 }
                 placeholder="Contoh: Jl. Pendidikan No. 123, Jakarta"
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-slate-500 focus:bg-white transition-colors placeholder:text-slate-400 resize-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-accent-500 focus:bg-white transition-colors placeholder:text-slate-400 resize-none"
               />
             </div>
 
@@ -483,7 +493,7 @@ export default function PengaturanRaporPage() {
                 onChange={(e) =>
                   setForm((f) => ({ ...f, tanggal_rapor: e.target.value }))
                 }
-                className="mt-1.5 w-full sm:w-64 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-slate-500 focus:bg-white transition-colors"
+                className="mt-1.5 w-full sm:w-64 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-accent-500 focus:bg-white transition-colors"
               />
               {form.tanggal_rapor && (
                 <p className="mt-1.5 text-xs text-slate-400">
@@ -519,7 +529,7 @@ export default function PengaturanRaporPage() {
                   type="button"
                   disabled={savingForm}
                   onClick={submitForm}
-                  className="rounded-lg bg-slate-900 px-6 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 transition"
+                  className="accent-primary rounded-lg px-6 py-2.5 text-xs font-semibold disabled:opacity-50 transition"
                 >
                   {savingForm ? "Menyimpan..." : "Simpan"}
                 </button>
@@ -552,7 +562,7 @@ export default function PengaturanRaporPage() {
                   key={jenis}
                   className={`rounded-2xl border bg-white p-5 shadow-sm transition ${
                     isEditing
-                      ? "border-slate-400 ring-2 ring-slate-200"
+                      ? "border-accent-400 ring-2 ring-accent-100"
                       : "border-slate-200 hover:shadow-md"
                   }`}
                 >
@@ -650,7 +660,7 @@ export default function PengaturanRaporPage() {
                         className={`rounded-lg px-4 py-2 text-xs font-semibold border transition ${
                           rapor
                             ? "bg-slate-50 text-slate-600 border-slate-300 hover:bg-slate-100"
-                            : "bg-slate-900 text-white border-slate-900 hover:bg-slate-800"
+                            : "accent-primary border-transparent"
                         }`}
                       >
                         {rapor ? "Edit Rapor" : "Atur Rapor"}

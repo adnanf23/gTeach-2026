@@ -1,5 +1,6 @@
 import * as backupRepo from "@/repositories/ict-backup-nilai.repository";
 import * as raporPrintService from "@/services/ict-rapor-print.service";
+import { tahunAjaranIdDariUjian } from "@/lib/raporJenis";
 
 /* ------------------------------------------------------------------ */
 /* Util murni                                                          */
@@ -61,48 +62,29 @@ export async function getBackupNilaiInit() {
 /* Leger satu kelas untuk satu periode                                 */
 /* ------------------------------------------------------------------ */
 
-// Leger periode = nilai ujian periode itu. Kolom mapel diambil dari mapel yang
-// benar-benar punya nilai di kelas tersebut, supaya tidak ada kolom kosong.
-export async function getLegerPeriode({ kelasId, ujianId }) {
+// Leger periode = nilai akhir mapel (formatif + sumatif + AHB + ASAS), rumus
+// yang sama dengan halaman leger walikelas dan cetak rapor. Sebelumnya fungsi
+// ini memakai nilai mentah ujian periode terpilih saja, sehingga angkanya
+// berbeda dengan leger dan rapor.
+export async function getLegerPeriode({ kelasId, ujian, tingkat, namaKelas }) {
   try {
-    const [siswa, nilaiUjian] = await Promise.all([
-      backupRepo.findSiswaByKelasIds([kelasId]),
-      backupRepo.findNilaiUjianPeriode(ujianId),
-    ]);
+    const siswa = await backupRepo.findSiswaByKelasIds([kelasId]);
 
-    const siswaIds = new Set(siswa.map((s) => s.id));
-    const rows = nilaiUjian.filter((n) =>
-      siswaIds.has(ids(n.siswa_id)[0]),
-    );
-
-    const mapelIds = Array.from(
-      new Set(rows.map((n) => ids(n.mapel_id)[0]).filter(Boolean)),
-    );
-
-    const mapelSemua = mapelIds.length
-      ? await backupRepo.findMapelByIds(mapelIds)
-      : [];
-    const mapelById = new Map(mapelSemua.map((m) => [m.id, m]));
-
-    const mapelList = mapelIds
-      .map((id) => mapelById.get(id) || { id, nama_mapel: "-" })
-      .sort((a, b) => mapelTitle(a).localeCompare(mapelTitle(b), "id"));
-
-    const nilaiBySiswaMapel = new Map();
-    rows.forEach((n) => {
-      const sid = ids(n.siswa_id)[0];
-      const mid = ids(n.mapel_id)[0];
-      const v = Number(n.nilai);
-      if (!sid || !mid || isNaN(v) || v === -1) return;
-      nilaiBySiswaMapel.set(`${sid}|${mid}`, v);
+    const hasilKelas = await getKelasRaporData({
+      kelas: { id: kelasId, tingkat: String(tingkat || ""), nama_kelas: namaKelas || "-" },
+      ujian,
     });
+    if (hasilKelas.error) return { error: hasilKelas.error };
 
+    const mapelList = [...(hasilKelas.mapelList || [])].sort((a, b) =>
+      mapelTitle(a).localeCompare(mapelTitle(b), "id"),
+    );
     const nilaiAkhirMap = {};
     mapelList.forEach((m) => {
       nilaiAkhirMap[m.id] = {};
       siswa.forEach((s) => {
-        const v = nilaiBySiswaMapel.get(`${s.id}|${m.id}`);
-        nilaiAkhirMap[m.id][s.id] = v === undefined ? null : v;
+        const v = hasilKelas.nilaiAkhir?.[m.id]?.[s.id];
+        nilaiAkhirMap[m.id][s.id] = typeof v === "number" ? v : null;
       });
     });
 
@@ -146,10 +128,13 @@ export async function getLegerPeriode({ kelasId, ujianId }) {
 
 export async function getKelasRaporData({ kelas, ujian }) {
   try {
-    const [pengaturan, hasil] = await Promise.all([
-      raporPrintService.getPengaturanRapor(ujian),
-      raporPrintService.getRaporPrintKelasData({ kelas, ujianId: ujian.id }),
-    ]);
+    const pengaturan = await raporPrintService.getPengaturanRapor(ujian);
+    const hasil = await raporPrintService.getRaporPrintKelasData({
+      kelas,
+      ujianId: ujian.id,
+      tahunAjaranId: tahunAjaranIdDariUjian(ujian),
+      tanggalMax: pengaturan.data?.tanggal_rapor || null,
+    });
     if (hasil.error) return { error: hasil.error };
 
     return {

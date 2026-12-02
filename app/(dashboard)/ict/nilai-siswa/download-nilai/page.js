@@ -7,7 +7,7 @@ import {
   loadExcelJS,
   loadJSZip,
   loadJsPDF,
-  loadToJpeg,
+  loadToPng,
 } from "@/lib/lazy-libs";
 import RaporPreview, {
   RAPOR_CSS,
@@ -434,6 +434,7 @@ export default function DownloadAllNilaiPage() {
   }
 
   // PDF satu rapor siswa. Tiap .page dirender terpisah -> satu halaman PDF.
+  // PNG (lossless) pada ~300 DPI: kualitas maksimal untuk cetak.
   async function pdfSiswa(siswa, kelasRapor, ujian) {
     const res = await getBackupRaporSiswa({
       siswa,
@@ -450,7 +451,7 @@ export default function DownloadAllNilaiPage() {
       setProses((p) => ({ ...p, render: { siswa, rapor: res.rapor } }));
     });
     await tungguFrame();
-    await document.fonts.ready;
+    if (document.fonts?.ready) await document.fonts.ready;
 
     const sheet = sheetRef.current;
     if (!sheet) return null;
@@ -459,7 +460,7 @@ export default function DownloadAllNilaiPage() {
     if (!lembar.length) return null;
 
     const jsPDF = await loadJsPDF();
-    const toJpeg = await loadToJpeg();
+    const toPng = await loadToPng();
     const pdf = new jsPDF({
       orientation: "portrait",
       unit: "mm",
@@ -470,13 +471,12 @@ export default function DownloadAllNilaiPage() {
     const pageH = pdf.internal.pageSize.getHeight();
 
     for (let i = 0; i < lembar.length; i++) {
-      const dataUrl = await toJpeg(lembar[i], {
-        quality: 0.86,
-        pixelRatio: 1.6,
+      const dataUrl = await toPng(lembar[i], {
+        pixelRatio: 3.17,
         backgroundColor: "#ffffff",
       });
       if (i > 0) pdf.addPage([215, 330], "portrait");
-      pdf.addImage(dataUrl, "JPEG", 0, 0, pageW, pageH, undefined, "FAST");
+      pdf.addImage(dataUrl, "PNG", 0, 0, pageW, pageH, undefined, "FAST");
     }
 
     setProses((p) => ({ ...p, render: null }));
@@ -527,7 +527,9 @@ export default function DownloadAllNilaiPage() {
 
         const leger = await getBackupLegerKelas({
           kelasId: k.id,
-          ujianId: periode.id,
+          ujian: periode.ujian,
+          tingkat: k.tingkat,
+          namaKelas: k.nama,
         });
         if (leger.error) {
           updKs(k.id, { leger: "err" });
@@ -594,7 +596,7 @@ export default function DownloadAllNilaiPage() {
         });
       }
 
-      /* 4 — rapor PDF */
+      /* 4 — rapor PDF per siswa */
       setStage(4);
       const valid = raporPerKelas.filter(
         (r) => !r.raporData.error && r.raporData.siswaList,

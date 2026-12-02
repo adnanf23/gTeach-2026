@@ -86,7 +86,9 @@ export default function ExportLegerPanel() {
 
         const leger = await getBackupLegerKelas({
           kelasId: k.id,
-          ujianId: periode.id,
+          ujian: periode.ujian,
+          tingkat: k.tingkat,
+          namaKelas: k.nama,
         });
         if (leger.error) {
           gagal++;

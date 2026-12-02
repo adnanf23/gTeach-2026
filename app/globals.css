@@ -68,6 +68,23 @@
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
+/* Banner ringkasan. Default hitam (ICT), biru untuk dashboard admin. */
+.accent-banner {
+  background: linear-gradient(
+    135deg,
+    rgba(0, 0, 0, 0.94) 0%,
+    rgba(23, 23, 23, 0.92) 55%,
+    rgba(64, 64, 64, 0.85) 100%
+  );
+}
+.theme-blue .accent-banner {
+  background: linear-gradient(
+    135deg,
+    var(--accent-600) 0%,
+    var(--accent-900) 100%
+  );
+}
+
 /* Tombol utama: solid untuk tema biru, kaca untuk tema hitam. */
 .accent-primary {
   background: var(--accent-600);

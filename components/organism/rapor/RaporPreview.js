@@ -35,10 +35,10 @@ const formatTanggal = (d) =>
     timeZone: "UTC",
   });
 
-const NilaiTable = ({ rows, startIndex = 0, rowH }) => (
+const NilaiTable = ({ rows, startIndex = 0, rowH, capFs }) => (
   <table
     className="rapor-table nilai-table text-left"
-    style={{ "--row-h": `${rowH}mm` }}
+    style={{ "--row-h": `${rowH}mm`, ...(capFs ? { "--fs-cap": `${capFs}px` } : {}) }}
   >
     <thead>
       <tr>
@@ -93,10 +93,22 @@ export default function RaporPreview({ siswa, rapor, innerRef, jenisUjian }) {
   const nilaiHal1 = nilai.slice(0, MAX_MAPEL_HAL1);
   const nilaiHal2 = nilai.slice(MAX_MAPEL_HAL1);
 
+  // Ukuran tabel halaman 1 sama dengan acuan cetak rapor admin.
   const rowH1 = nilaiHal1.length
     ? Math.min(30, Math.floor((290 / nilaiHal1.length) * 10) / 10)
     : 30;
   const rowH2 = 24;
+
+  // Capaian sangat panjang membuat sel tumbuh melebihi --row-h dan tabel
+  // meluber keluar halaman. Diukur di Chrome: dengan 8 mapel, teks capaian
+  // >2500 karakter (mis. kelas 4F, 2619) butuh font 12.5px agar muat 322mm;
+  // di bawah 2500 karakter masih muat pada 13.5px.
+  const capChars = nilaiHal1.reduce(
+    (a, m) =>
+      a + String(m.capaian_tinggi || "").length + String(m.capaian_rendah || "").length,
+    0
+  );
+  const capFs = capChars > 2500 ? 12.5 : 13.5;
 
   const ttdKepsekSrc = ttdKepsekAsset?.src || null;
 
@@ -149,7 +161,7 @@ export default function RaporPreview({ siswa, rapor, innerRef, jenisUjian }) {
           </tbody>
         </table>
 
-        <NilaiTable rows={nilaiHal1} startIndex={0} rowH={rowH1} />
+        <NilaiTable rows={nilaiHal1} startIndex={0} rowH={rowH1} capFs={capFs} />
       </div>
 
       {/* ══════════════ HALAMAN 2 ══════════════ */}
@@ -506,7 +518,7 @@ export const RAPOR_CSS = `
     .cap {
       padding: 4px 10px;
       border-bottom: 1px solid #000000;
-      font-size: var(--fs-isi);
+      font-size: var(--fs-cap, var(--fs-isi));
       display: flex;
       flex-direction: column;
       justify-content: center;

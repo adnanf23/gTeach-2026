@@ -24,12 +24,12 @@ const TEMPLATE_RAPOR_OPTIONS = ["akademik", "vocab", "tahfiz", "kombinasi"];
 
 function jenisUjianBadge(jenis) {
   const map = {
-    ahb: "bg-blue-50 text-blue-700 border-blue-100",
-    asas: "bg-indigo-50 text-indigo-700 border-indigo-100",
-    asat: "bg-purple-50 text-purple-700 border-purple-100",
+    ahb: "bg-blue-50 text-blue-600 border-blue-100",
+    asas: "bg-indigo-50 text-indigo-600 border-indigo-100",
+    asat: "bg-purple-50 text-purple-600 border-purple-100",
     lainnya: "bg-amber-50 text-amber-700 border-amber-100",
   };
-  return map[jenis] || "bg-slate-50 text-slate-600 border-slate-200";
+  return map[jenis] || "bg-slate-50 text-slate-500 border-slate-100";
 }
 
 const emptyForm = {
@@ -39,6 +39,7 @@ const emptyForm = {
   template_rapor: "akademik",
   jenis_ujian: "ahb",
   status_akses: "tutup",
+  akses_rapor: false,
   akses_guru_rapor: false,
 };
 
@@ -67,7 +68,18 @@ export default function ManajemenUjianPage() {
   const [savingForm, setSavingForm] = useState(false);
 
   const [togglingId, setTogglingId] = useState(null);
+  const [togglingRaporId, setTogglingRaporId] = useState(null);
   const [creatingSkema, setCreatingSkema] = useState(false);
+
+  // Halaman yang sama dipakai dashboard ICT dan admin: beda hanya aksen.
+  const [tema] = useState(() =>
+    typeof window !== "undefined" &&
+    window.location.pathname.split("/")[1] === "admin"
+      ? "theme-blue"
+      : "theme-black",
+  );
+  const isAdmin = tema === "theme-blue";
+  const rootLabel = isAdmin ? "Admin" : "ICT";
 
   const selectedTahunAjaran = useMemo(
     () => tahunAjaranList.find((t) => t.id === selectedTahunAjaranId) || null,
@@ -178,6 +190,7 @@ export default function ManajemenUjianPage() {
       template_rapor: u.template_rapor || "akademik",
       jenis_ujian: u.jenis_ujian || "ahb",
       status_akses: u.status_akses || "tutup",
+      akses_rapor: !!u.akses_rapor,
       akses_guru_rapor: !!u.akses_guru_rapor,
     });
     setShowForm(true);
@@ -222,6 +235,7 @@ export default function ManajemenUjianPage() {
         template_rapor: form.template_rapor,
         jenis_ujian: form.jenis_ujian,
         status_akses: form.status_akses,
+        akses_rapor: !!form.akses_rapor,
         akses_guru_rapor: !!form.akses_guru_rapor,
       };
 
@@ -280,6 +294,25 @@ export default function ManajemenUjianPage() {
     }
   }
 
+  async function toggleAksesRapor(u) {
+    const next = !u.akses_rapor;
+    setTogglingRaporId(u.id);
+    setError("");
+    try {
+      const updated = await db.update("pengaturan_ujian", u.id, {
+        akses_rapor: next,
+      });
+      setUjianList((prev) =>
+        prev.map((x) => (x.id === updated.id ? updated : x)),
+      );
+    } catch (err) {
+      console.error("Error toggling akses_rapor:", err);
+      setError("Gagal mengubah akses rapor.");
+    } finally {
+      setTogglingRaporId(null);
+    }
+  }
+
   async function buatSkemaStandar() {
     if (!selectedTahunAjaran) return;
     const semester = selectedTahunAjaran.semester;
@@ -320,6 +353,7 @@ export default function ManajemenUjianPage() {
             template_rapor: "akademik",
             jenis_ujian: item.jenis_ujian,
             status_akses: "tutup",
+            akses_rapor: false,
             requestKey: null,
           }),
         ),
@@ -359,11 +393,11 @@ export default function ManajemenUjianPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className={`min-h-screen bg-slate-50 text-slate-800 ${tema}`}>
       <div className="mx-auto max-w-6xl px-4 py-8">
         {/* Breadcrumb */}
         <div className="mb-6 text-xs text-slate-400 flex items-center gap-2">
-          <span>ICT</span> <span>/</span>{" "}
+          <span>{rootLabel}</span> <span>/</span>{" "}
           <span className="text-slate-800 font-medium">Manajemen Ujian</span>
         </div>
 
@@ -380,8 +414,8 @@ export default function ManajemenUjianPage() {
               Manajemen Ujian
             </h1>
             <p className="text-sm text-slate-500 mt-1">
-              Atur skema ujian (AHB/ASAS/ASAT) dan buka/tutup akses nilai ujian
-              per tingkat.
+              Atur skema ujian (AHB/ASAS/ASAT), buka/tutup akses nilai ujian,
+              dan kontrol akses buka rapor per tingkat.
             </p>
           </div>
 
@@ -393,7 +427,7 @@ export default function ManajemenUjianPage() {
               <select
                 value={selectedTahunAjaranId || ""}
                 onChange={(e) => setSelectedTahunAjaranId(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-slate-500 shadow-sm"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-accent-500 shadow-sm"
               >
                 {tahunAjaranList.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -406,22 +440,21 @@ export default function ManajemenUjianPage() {
           )}
         </div>
 
-        {/* Banner Card - Mengikuti gaya "REKAP NILAI SEMUA KELAS" */}
+        {/* Banner ringkasan */}
         {selectedTahunAjaran && (
-          <div className="mb-8 rounded-2xl bg-slate-900 p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
-            {/* Aksen dekoratif di kanan */}
+          <div className="accent-banner mb-8 rounded-2xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
             <div className="absolute top-0 right-0 -mt-16 -mr-16 h-64 w-64 rounded-full bg-white/5 blur-2xl pointer-events-none" />
 
             <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-2">
+                <p className="text-xs uppercase tracking-widest text-white/60 font-semibold mb-2">
                   Tahun Ajaran {selectedTahunAjaran.tahun} · Semester{" "}
                   {selectedTahunAjaran.semester}
                 </p>
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
                   {ujianList.length} Ujian Terdaftar
                 </h2>
-                <p className="text-sm text-slate-400 mt-2">
+                <p className="text-sm text-white/60 mt-2">
                   Kelola skema penilaian dan status akses nilai siswa.
                 </p>
               </div>
@@ -431,13 +464,13 @@ export default function ManajemenUjianPage() {
                 onClick={buatSkemaStandar}
                 className="rounded-lg bg-white/10 border border-white/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/20 transition disabled:opacity-50 backdrop-blur-sm whitespace-nowrap"
               >
-                {creatingSkema ? "Membuat..." : `+ Buat Skema Standar`}
+                {creatingSkema ? "Membuat..." : "+ Buat Skema Standar"}
               </button>
             </div>
           </div>
         )}
 
-        {/* Filter & Tambah Button */}
+        {/* Filter & Tambah */}
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 no-scrollbar w-full sm:w-fit border border-slate-200">
             {[{ value: "semua", label: "Semua" }, ...JENIS_UJIAN_OPTIONS].map(
@@ -446,9 +479,9 @@ export default function ManajemenUjianPage() {
                   key={opt.value}
                   type="button"
                   onClick={() => setFilterJenis(opt.value)}
-                  className={`whitespace-nowrap rounded-lg px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                  className={`whitespace-nowrap rounded-lg px-4 py-2 text-xs font-semibold transition-all ${
                     filterJenis === opt.value
-                      ? "bg-slate-900 text-white shadow-sm"
+                      ? "bg-white text-accent-600 shadow-sm border border-slate-200/50"
                       : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/50"
                   }`}
                 >
@@ -461,7 +494,7 @@ export default function ManajemenUjianPage() {
           <button
             type="button"
             onClick={openAddForm}
-            className="rounded-lg bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-slate-800 transition whitespace-nowrap"
+            className="accent-primary rounded-lg px-5 py-2.5 text-xs font-semibold shadow-sm transition whitespace-nowrap"
           >
             + Tambah Ujian
           </button>
@@ -469,7 +502,7 @@ export default function ManajemenUjianPage() {
 
         {/* Form tambah/edit */}
         {showForm && (
-          <div className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+          <div className="mb-8 rounded-2xl border border-accent-100 bg-accent-50/40 p-6 shadow-sm space-y-5">
             <h3 className="text-base font-bold text-slate-900">
               {editingId ? "Edit Ujian" : "Ujian Baru"}
             </h3>
@@ -485,7 +518,7 @@ export default function ManajemenUjianPage() {
                   setForm((f) => ({ ...f, nama_ujian: e.target.value }))
                 }
                 placeholder="Contoh: Try Out I, Ujian Sekolah, ASAS Semester 1"
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-slate-500 focus:bg-white transition-colors placeholder:text-slate-400"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-accent-500 transition-colors placeholder:text-slate-400"
               />
             </div>
 
@@ -499,7 +532,7 @@ export default function ManajemenUjianPage() {
                   onChange={(e) =>
                     setForm((f) => ({ ...f, jenis_ujian: e.target.value }))
                   }
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-slate-500 focus:bg-white transition-colors"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-accent-500 transition-colors"
                 >
                   {JENIS_UJIAN_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -518,7 +551,7 @@ export default function ManajemenUjianPage() {
                   onChange={(e) =>
                     setForm((f) => ({ ...f, template_rapor: e.target.value }))
                   }
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-slate-500 focus:bg-white transition-colors"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-accent-500 transition-colors"
                 >
                   {TEMPLATE_RAPOR_OPTIONS.map((t) => (
                     <option key={t} value={t}>
@@ -543,7 +576,7 @@ export default function ManajemenUjianPage() {
                   className={`mt-1.5 flex h-[42px] w-full items-center justify-between rounded-lg border px-3 text-sm transition ${
                     form.akses_guru_rapor
                       ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-                      : "border-slate-300 bg-slate-50 text-slate-500"
+                      : "border-slate-300 bg-white text-slate-500"
                   }`}
                 >
                   <span>{form.akses_guru_rapor ? "Dibuka" : "Ditutup"}</span>
@@ -568,8 +601,8 @@ export default function ManajemenUjianPage() {
                     onClick={() => toggleTingkat(t)}
                     className={`h-9 w-9 rounded-lg text-sm font-bold border transition ${
                       form.target_tingkat.includes(t)
-                        ? "bg-slate-900 text-white border-slate-900"
-                        : "bg-white text-slate-500 border-slate-300 hover:border-slate-400"
+                        ? "bg-accent-600 text-white border-accent-600"
+                        : "bg-white text-slate-500 border-slate-300 hover:border-accent-400"
                     }`}
                   >
                     {t}
@@ -599,8 +632,8 @@ export default function ManajemenUjianPage() {
                         onClick={() => toggleKelasSpesifik(k.id)}
                         className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition ${
                           form.target_kelas_id.includes(k.id)
-                            ? "bg-slate-900 text-white border-slate-900"
-                            : "bg-white text-slate-500 border-slate-300 hover:border-slate-400"
+                            ? "bg-accent-600 text-white border-accent-600"
+                            : "bg-white text-slate-500 border-slate-300 hover:border-accent-400"
                         }`}
                       >
                         {k.nama_kelas}
@@ -617,41 +650,76 @@ export default function ManajemenUjianPage() {
               </div>
             )}
 
-            <div>
-              <label className="text-xs font-medium text-slate-500">
-                Status Akses Awal
-              </label>
-              <div className="mt-2 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm((f) => ({ ...f, status_akses: "tutup" }))
-                  }
-                  className={`rounded-lg px-4 py-2 text-xs font-semibold border transition ${
-                    form.status_akses === "tutup"
-                      ? "bg-slate-900 text-white border-slate-900"
-                      : "bg-white text-slate-500 border-slate-300 hover:border-slate-400"
-                  }`}
-                >
-                  Tutup
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm((f) => ({ ...f, status_akses: "buka" }))
-                  }
-                  className={`rounded-lg px-4 py-2 text-xs font-semibold border transition ${
-                    form.status_akses === "buka"
-                      ? "bg-emerald-600 text-white border-emerald-600"
-                      : "bg-white text-slate-500 border-slate-300 hover:border-slate-400"
-                  }`}
-                >
-                  Buka
-                </button>
+            {/* Status akses: nilai ujian & rapor */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label className="text-xs font-medium text-slate-500">
+                  Status Akses Nilai Ujian
+                </label>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((f) => ({ ...f, status_akses: "tutup" }))
+                    }
+                    className={`flex-1 rounded-lg px-4 py-2 text-xs font-semibold border transition ${
+                      form.status_akses === "tutup"
+                        ? "bg-slate-700 text-white border-slate-700"
+                        : "bg-white text-slate-500 border-slate-300 hover:border-slate-400"
+                    }`}
+                  >
+                    Tutup Nilai
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((f) => ({ ...f, status_akses: "buka" }))
+                    }
+                    className={`flex-1 rounded-lg px-4 py-2 text-xs font-semibold border transition ${
+                      form.status_akses === "buka"
+                        ? "bg-emerald-600 text-white border-emerald-600"
+                        : "bg-white text-slate-500 border-slate-300 hover:border-emerald-300"
+                    }`}
+                  >
+                    Buka Nilai
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-slate-500">
+                  Akses Buka Rapor
+                </label>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((f) => ({ ...f, akses_rapor: false }))
+                    }
+                    className={`flex-1 rounded-lg px-4 py-2 text-xs font-semibold border transition ${
+                      !form.akses_rapor
+                        ? "bg-slate-700 text-white border-slate-700"
+                        : "bg-white text-slate-500 border-slate-300 hover:border-slate-400"
+                    }`}
+                  >
+                    Tutup Rapor
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, akses_rapor: true }))}
+                    className={`flex-1 rounded-lg px-4 py-2 text-xs font-semibold border transition ${
+                      form.akses_rapor
+                        ? "bg-amber-500 text-white border-amber-500"
+                        : "bg-white text-slate-500 border-slate-300 hover:border-amber-300"
+                    }`}
+                  >
+                    Buka Rapor
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div className="flex gap-3 justify-end pt-4 border-t border-slate-100">
+            <div className="flex gap-3 justify-end pt-4 border-t border-accent-100">
               <button
                 type="button"
                 onClick={() => {
@@ -666,7 +734,7 @@ export default function ManajemenUjianPage() {
                 type="button"
                 disabled={savingForm}
                 onClick={submitForm}
-                className="rounded-lg bg-slate-900 px-6 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 transition"
+                className="accent-primary rounded-lg px-6 py-2.5 text-xs font-semibold disabled:opacity-50 transition"
               >
                 {savingForm ? "Menyimpan..." : "Simpan Ujian"}
               </button>
@@ -718,6 +786,15 @@ export default function ManajemenUjianPage() {
                           ? "● Nilai Terbuka"
                           : "○ Nilai Tertutup"}
                       </span>
+                      <span
+                        className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded ${
+                          u.akses_rapor
+                            ? "text-amber-700 bg-amber-50 border border-amber-100"
+                            : "text-slate-500 bg-slate-100 border border-slate-200"
+                        }`}
+                      >
+                        {u.akses_rapor ? "● Rapor Terbuka" : "○ Rapor Tertutup"}
+                      </span>
                     </div>
                     <h3 className="text-base font-bold text-slate-900 mt-3">
                       {u.nama_ujian}
@@ -736,7 +813,7 @@ export default function ManajemenUjianPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
                     <button
                       type="button"
                       disabled={togglingId === u.id}
@@ -753,10 +830,29 @@ export default function ManajemenUjianPage() {
                           ? "Tutup Nilai"
                           : "Buka Nilai"}
                     </button>
+
+                    <button
+                      type="button"
+                      disabled={togglingRaporId === u.id}
+                      onClick={() => toggleAksesRapor(u)}
+                      className={`rounded-lg px-4 py-2 text-xs font-semibold border transition disabled:opacity-50 ${
+                        u.akses_rapor
+                          ? "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"
+                          : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
+                      }`}
+                      title="Kontrol akses buka rapor untuk wali/orang tua"
+                    >
+                      {togglingRaporId === u.id
+                        ? "..."
+                        : u.akses_rapor
+                          ? "Tutup Rapor"
+                          : "Buka Rapor"}
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => openEditForm(u)}
-                      className="rounded-lg p-2.5 text-slate-400 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                      className="rounded-lg p-2.5 text-slate-400 hover:bg-slate-100 hover:text-accent-600 transition-colors"
                       title="Edit"
                     >
                       <svg
