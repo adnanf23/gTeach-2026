@@ -16,6 +16,8 @@ import {
 } from "@/components/organism/table/penilaian-tables";
 import TahfizhPanel from "@/components/organism/tahfizh/TahfizhPanel";
 import TahsinPanel from "@/components/organism/tahfizh/TahsinPanel";
+import RiwayatNilaiPanel from "@/components/organism/table/RiwayatNilaiPanel";
+import { catatPerubahanNilai } from "@/actions/nilai-log.action";
 
 // ================================================================
 // KONFIGURASI
@@ -461,6 +463,9 @@ export default function PenilaianMapelPage() {
 
   // TEMPLATE & IMPORT (3 sheet: formatif, sumatif, ujian)
   const [showTemplateDialog, setShowTemplateDialog] = useState(false);
+  // Template mengikuti tab yang sedang dibuka; "semua" menggabungkan ketiganya
+  // dalam satu file. Impor tetap satu jalur: sheet mana pun yang ada diproses.
+  const [templateScope, setTemplateScope] = useState("semua");
   const [templateTpCount, setTemplateTpCount] = useState(1);
   const [templateKCount, setTemplateKCount] = useState(4);
   const [templateLmExtra, setTemplateLmExtra] = useState(3);
@@ -468,6 +473,8 @@ export default function PenilaianMapelPage() {
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
   const [tableVersion, setTableVersion] = useState(0);
+  const [showRiwayat, setShowRiwayat] = useState(false);
+  const [riwayatVersion, setRiwayatVersion] = useState(0);
   const importInputRef = useRef(null);
 
   // SCAN KERTAS
@@ -790,6 +797,27 @@ export default function PenilaianMapelPage() {
     }
   }
 
+  // ================= RIWAYAT PERUBAHAN NILAI =================
+  // Sama seperti halaman guru mapel: hanya perubahan/penghapusan yang dicatat.
+  // Kegagalan mencatat riwayat tidak boleh menggagalkan penyimpanan nilai.
+  function catatRiwayat(entries) {
+    const list = (Array.isArray(entries) ? entries : [entries]).filter(
+      (e) => e && e.aksi,
+    );
+    if (list.length === 0) return;
+    catatPerubahanNilai(
+      list.map((e) => ({
+        ...e,
+        kelas_id: e.kelas_id || kelas?.id || "",
+        mapel_id: e.mapel_id || mapelId || "",
+        tahun_ajaran_id: e.tahun_ajaran_id || selectedSemesterId || "",
+        diubah_oleh: user?.id || "",
+      })),
+    )
+      .then(() => setRiwayatVersion((v) => v + 1))
+      .catch(() => {});
+  }
+
   // ================= SIMPAN NILAI FORMATIF =================
   async function handleSaveFormatif(siswaId, tpId, kField, rawValue) {
     const cellKey = `f-${siswaId}-${tpId}-${kField}`;
@@ -847,6 +875,21 @@ export default function PenilaianMapelPage() {
         () => setCellStatus((prev) => ({ ...prev, [cellKey]: undefined })),
         1200,
       );
+
+      const lama = existing?.[kField];
+      if (typeof lama === "number" && lama !== -1 && lama !== nilaiValue) {
+        catatRiwayat({
+          tipe: "formatif",
+          aksi: "ubah",
+          siswa_id: siswaId,
+          kolom_id: tpId,
+          kolom_nama: `TP ${tpNumber(tpList.find((t) => t.id === tpId)) || ""}`.trim(),
+          field: kField,
+          nilai_lama: lama,
+          nilai_baru: nilaiValue,
+          record_id: saved.id,
+        });
+      }
     } catch (error) {
       if (!error?.isAbort) {
         console.error(
@@ -972,6 +1015,21 @@ export default function PenilaianMapelPage() {
         () => setCellStatus((prev) => ({ ...prev, [cellKey]: undefined })),
         1200,
       );
+
+      const lama = existing?.nilai;
+      if (typeof lama === "number" && lama !== -1 && lama !== nilaiValue) {
+        catatRiwayat({
+          tipe: "sumatif",
+          aksi: "ubah",
+          siswa_id: siswaId,
+          kolom_id: lpId,
+          kolom_nama: lpList.find((l) => l.id === lpId)?.nama || "LP",
+          field: "nilai",
+          nilai_lama: lama,
+          nilai_baru: nilaiValue,
+          record_id: saved.id,
+        });
+      }
     } catch (error) {
       if (!error?.isAbort) {
         console.error(
@@ -984,9 +1042,11 @@ export default function PenilaianMapelPage() {
   }
 
   // ================= SIMPAN NILAI UJIAN =================
-  async function handleSaveUjian(siswaId, rawValue) {
+  // `field` membedakan dua kolom pada ujian ASAS: "nilai_nyata" (angka asli,
+  // tidak dipakai hitungan rapor) dan "nilai" (nilai rapor).
+  async function handleSaveUjian(siswaId, rawValue, field = "nilai") {
     if (!selectedUjianId) return;
-    const cellKey = `u-${siswaId}`;
+    const cellKey = `u-${selectedUjianId}-${siswaId}-${field}`;
     const existing = nilaiUjian[selectedUjianId]?.[siswaId];
     const nilaiValue = rawValue === "" ? null : Number(rawValue);
 
@@ -998,21 +1058,40 @@ export default function PenilaianMapelPage() {
       return;
     }
     if (nilaiValue === null) return;
-    if (existing?.nilai === nilaiValue) return;
+    if (existing?.[field] === nilaiValue) return;
+
+    // Nilai rapor otomatis menyalin nilai nyata saat pertama diisi. Saat nilai
+    // nyata dikoreksi, nilai rapor hanya ikut turun kalau belum pernah di-up.
+    const payload = { [field]: nilaiValue };
+    const patch = { [field]: nilaiValue };
+    const nyataLama =
+      typeof existing?.nilai_nyata === "number" ? existing.nilai_nyata : null;
+    const raporLama =
+      typeof existing?.nilai === "number" ? existing.nilai : null;
+
+    if (field === "nilai_nyata") {
+      if (raporLama === null || raporLama === -1 || raporLama === nyataLama) {
+        payload.nilai = nilaiValue;
+        patch.nilai = nilaiValue;
+      }
+    } else if (nyataLama === null || nyataLama === -1) {
+      payload.nilai_nyata = nilaiValue;
+      patch.nilai_nyata = nilaiValue;
+    }
 
     setCellStatus((prev) => ({ ...prev, [cellKey]: "saving" }));
     try {
       let saved;
       if (existing?.recordId) {
-        saved = await db.update("nilai_ujian", existing.recordId,
-            { nilai: nilaiValue },
-            { requestKey: null },);
+        saved = await db.update("nilai_ujian", existing.recordId, payload, {
+          requestKey: null,
+        });
       } else {
         saved = await db.create("nilai_ujian", {
             siswa_id: siswaId,
             pengaturan_ujian_id: selectedUjianId,
             mapel_id: mapelId,
-            nilai: nilaiValue,
+            ...payload,
           },
           { requestKey: null },);
       }
@@ -1020,7 +1099,11 @@ export default function PenilaianMapelPage() {
         ...prev,
         [selectedUjianId]: {
           ...prev[selectedUjianId],
-          [siswaId]: { recordId: saved.id, nilai: nilaiValue },
+          [siswaId]: {
+            ...(prev[selectedUjianId]?.[siswaId] || {}),
+            ...patch,
+            recordId: saved.id,
+          },
         },
       }));
       setCellStatus((prev) => ({ ...prev, [cellKey]: "saved" }));
@@ -1028,6 +1111,26 @@ export default function PenilaianMapelPage() {
         () => setCellStatus((prev) => ({ ...prev, [cellKey]: undefined })),
         1200,
       );
+
+      const lamaField = existing?.[field];
+      if (
+        typeof lamaField === "number" &&
+        lamaField !== -1 &&
+        lamaField !== nilaiValue
+      ) {
+        catatRiwayat({
+          tipe: "ujian",
+          aksi: "ubah",
+          siswa_id: siswaId,
+          kolom_id: selectedUjianId,
+          kolom_nama:
+            ujianAktif.find((u) => u.id === selectedUjianId)?.nama_ujian || "",
+          field,
+          nilai_lama: lamaField,
+          nilai_baru: nilaiValue,
+          record_id: saved.id,
+        });
+      }
     } catch (error) {
       if (!error?.isAbort) {
         console.error(
@@ -1461,8 +1564,11 @@ export default function PenilaianMapelPage() {
     }
   }
 
-  // ================= DOWNLOAD TEMPLATE (3 SHEET) =================
-  async function handleDownloadTemplate() {
+  // ================= DOWNLOAD TEMPLATE =================
+  // `scope` menentukan sheet yang dibuat: "formatif", "sumatif", "ujian",
+  // atau "semua" (default). Impor tidak peduli scope — tiap sheet yang ada di
+  // file langsung diproses, jadi template scoped dan gabungan sama-sama valid.
+  async function handleDownloadTemplate(scope = templateScope) {
     try {
       setDownloadingTemplate(true);
 
@@ -1529,12 +1635,17 @@ export default function PenilaianMapelPage() {
       };
 
       // ---------- SHEET 1: FORMATIF ----------
+      const mauFormatif = scope === "semua" || scope === "formatif";
+      const mauSumatif = scope === "semua" || scope === "sumatif";
+      const mauUjian = scope === "semua" || scope === "ujian";
+
       const kLabels = SEMUA_KRITERIA.slice(0, templateKCount);
       const tpLabels = DAFTAR_NO_TP.slice(0, templateTpCount);
       const totalCols = 3 + templateTpCount * templateKCount;
 
-      const sheet = workbook.addWorksheet("FORMATIF");
+      const sheet = mauFormatif ? workbook.addWorksheet("FORMATIF") : null;
 
+      if (sheet) {
       styleTitle(sheet, `TEMPLATE NILAI FORMATIF - ${infoMapel}`, totalCols);
 
       const hr1 = sheet.getRow(2);
@@ -1613,6 +1724,7 @@ export default function PenilaianMapelPage() {
       for (let c = 4; c <= totalCols; c++) sheet.getColumn(c).width = 9;
 
       sheet.views = [{ state: "frozen", xSplit: 3, ySplit: 3 }];
+      }
 
       // ---------- SHEET 2 & 3: SUMATIF + UJIAN (header 1 baris) ----------
       // headers: array nama kolom; string kosong = kolom kosong (oranye)
@@ -1669,32 +1781,74 @@ export default function PenilaianMapelPage() {
       }
 
       // SUMATIF: kolom = LM yang sudah ada + kolom header kosong untuk LM baru
-      const lmHeaders = [
-        ...lpList.map((lp) => lp.nama || ""),
-        ...Array.from({ length: templateLmExtra }, () => ""),
-      ];
-      buildSimpleSheet(
-        "SUMATIF",
-        `TEMPLATE NILAI SUMATIF - ${infoMapel}  |  Isi nama LM baru di header oranye untuk membuat LM otomatis saat impor`,
-        lmHeaders,
-        (s, i) =>
-          i < lpList.length ? nilaiSumatif[s.id]?.[lpList[i].id]?.nilai : null,
-      );
+      if (mauSumatif) {
+        const lmHeaders = [
+          ...lpList.map((lp) => lp.nama || ""),
+          ...Array.from({ length: templateLmExtra }, () => ""),
+        ];
+        buildSimpleSheet(
+          "SUMATIF",
+          `TEMPLATE NILAI SUMATIF - ${infoMapel}  |  Isi nama LM baru di header oranye untuk membuat LM otomatis saat impor`,
+          lmHeaders,
+          (s, i) =>
+            i < lpList.length ? nilaiSumatif[s.id]?.[lpList[i].id]?.nilai : null,
+        );
+      }
 
-      // UJIAN: kolom = ujian aktif untuk kelas ini
-      buildSimpleSheet(
-        "UJIAN",
-        `TEMPLATE NILAI UJIAN - ${infoMapel}  |  Nama ujian pada header harus sesuai dengan ujian aktif`,
-        ujianAktif.map((u) => u.nama_ujian || ""),
-        (s, i) => nilaiUjian[ujianAktif[i]?.id]?.[s.id]?.nilai,
-      );
+      // UJIAN: kolom = ujian aktif untuk kelas ini. Ujian ASAS dipecah jadi dua
+      // kolom (nilai nyata + nilai rapor) karena rapor bisa memakai nilai yang
+      // sudah di-up.
+      if (mauUjian) {
+        const ujianKols = [];
+        ujianAktif.forEach((u) => {
+          if (u.jenis_ujian === JENIS_UAS) {
+            ujianKols.push({ ujian: u, field: "nilai_nyata" });
+            ujianKols.push({ ujian: u, field: "nilai" });
+          } else {
+            ujianKols.push({ ujian: u, field: "nilai" });
+          }
+        });
+        buildSimpleSheet(
+          "UJIAN",
+          `TEMPLATE NILAI UJIAN - ${infoMapel}  |  Nama ujian pada header harus sesuai dengan ujian aktif`,
+          ujianKols.map((k) =>
+            k.field === "nilai_nyata"
+              ? `${k.ujian.nama_ujian || ""} (NYATA)`
+              : k.field === "nilai" && k.ujian.jenis_ujian === JENIS_UAS
+                ? `${k.ujian.nama_ujian || ""} (RAPOR)`
+                : k.ujian.nama_ujian || "",
+          ),
+          (s, i) =>
+            ujianKols[i]
+              ? nilaiUjian[ujianKols[i].ujian.id]?.[s.id]?.[ujianKols[i].field]
+              : null,
+        );
+      }
+
+      if (workbook.worksheets.length === 0) {
+        throw new Error(
+          scope === "ujian"
+            ? "Belum ada ujian aktif untuk kelas ini."
+            : scope === "sumatif"
+              ? "Belum ada lingkup materi (LM) untuk mapel ini."
+              : "Belum ada data untuk membuat template.",
+        );
+      }
 
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
+      const labelScope =
+        scope === "ujian"
+          ? "Ujian"
+          : scope === "sumatif"
+            ? "Sumatif"
+            : scope === "formatif"
+              ? "Formatif"
+              : "Semua";
       const fileName =
-        `Template_Nilai_${mapel?.nama_mapel || "Mapel"}_${kelas?.nama_kelas || "Kelas"}.xlsx`.replace(
+        `Template_${labelScope}_${mapel?.nama_mapel || "Mapel"}_${kelas?.nama_kelas || "Kelas"}.xlsx`.replace(
           /\s+/g,
           "_",
         );
@@ -1703,7 +1857,7 @@ export default function PenilaianMapelPage() {
       showToast("Template diunduh", "success");
     } catch (error) {
       console.error("Gagal download template:", error);
-      showToast("Gagal mengunduh template", "error");
+      showToast(error?.message || "Gagal mengunduh template", "error");
     } finally {
       setDownloadingTemplate(false);
     }
@@ -2063,8 +2217,24 @@ export default function PenilaianMapelPage() {
               recordId: saved.id,
               nilai: nilaiBaru,
             };
-            if (val === null) result.empty++;
-            else result.saved++;
+            if (val === null) {
+              result.empty++;
+              // Mengosongkan sel lewat impor menimpa nilai lama — catat supaya
+              // bisa dipulihkan.
+              if (isFilledNilai(existing?.nilai)) {
+                catatRiwayat({
+                  tipe: "sumatif",
+                  aksi: "ubah",
+                  siswa_id: siswa.id,
+                  kolom_id: lm.id,
+                  kolom_nama: lm.nama || "LP",
+                  field: "nilai",
+                  nilai_lama: existing.nilai,
+                  nilai_baru: -1,
+                  record_id: saved.id,
+                });
+              }
+            } else result.saved++;
           } catch (err) {
             result.errors.push(
               `Baris ${rowNum} "${lm.nama}": ${err?.message || "gagal menyimpan"}`,
@@ -2099,21 +2269,34 @@ export default function PenilaianMapelPage() {
     });
 
     const colUjian = [];
-    const usedUjianIds = new Set();
+    const usedKols = new Set();
     for (const c of columns) {
-      const ujian = ujianMap.get(normText(c.name));
+      // Header ujian ASAS dipecah dua: "<nama> (NYATA)" dan "<nama> (RAPOR)".
+      // Nama lain dianggap kolom nilai rapor biasa.
+      let namaKolom = normText(c.name);
+      let field = "nilai";
+      if (/\(nyata\)$/i.test(namaKolom)) {
+        namaKolom = namaKolom.replace(/\(nyata\)$/i, "").trim();
+        field = "nilai_nyata";
+      } else if (/\(rapor\)$/i.test(namaKolom)) {
+        namaKolom = namaKolom.replace(/\(rapor\)$/i, "").trim();
+        field = "nilai";
+      }
+
+      const ujian = ujianMap.get(namaKolom);
       if (!ujian) {
         result.errors.push(
           `Ujian "${c.name}" tidak ditemukan / belum aktif untuk kelas ini, kolom dilewati.`,
         );
         continue;
       }
-      if (usedUjianIds.has(ujian.id)) {
+      const kolKey = `${ujian.id}-${field}`;
+      if (usedKols.has(kolKey)) {
         result.errors.push(`Header "${c.name}" duplikat, kolom dilewati.`);
         continue;
       }
-      usedUjianIds.add(ujian.id);
-      colUjian.push({ col: c.col, ujian });
+      usedKols.add(kolKey);
+      colUjian.push({ col: c.col, ujian, field });
     }
 
     const nilaiMap = JSON.parse(JSON.stringify(nilaiUjian || {}));
@@ -2134,7 +2317,7 @@ export default function PenilaianMapelPage() {
         continue;
       }
 
-      for (const { col, ujian } of colUjian) {
+      for (const { col, ujian, field } of colUjian) {
         let val = readCellNumber(row.getCell(col));
         if (val !== null && isNaN(val)) val = null;
         if (val !== null && (val < 0 || val > 100)) {
@@ -2143,40 +2326,45 @@ export default function PenilaianMapelPage() {
           );
           val = null;
         }
-        // sel kosong -> -1 (hanya bila record belum ada)
-        const nilaiBaru = val === null ? -1 : val;
+        if (val === null) continue;
 
         tasks.push(async () => {
           const existing = nilaiMap[ujian.id]?.[siswa.id];
-          if (val === null) {
-            // sudah -1 -> tidak perlu apa-apa; selain itu dikosongkan jadi -1
-            if (existing?.recordId && existing.nilai === -1) return;
-          } else if (isFilledNilai(existing?.nilai)) {
+          // Kolom nyata dan rapor berbagi satu record — periksa per kolom.
+          if (isFilledNilai(existing?.[field])) {
             result.skipped++;
             return;
           }
           try {
+            const payload = { [field]: val };
+            // Nilai rapor ASAS yang belum ada ikut menyalin nilai nyata.
+            if (
+              field === "nilai_nyata" &&
+              !isFilledNilai(existing?.nilai)
+            ) {
+              payload.nilai = val;
+            }
             let saved;
             if (existing?.recordId) {
               saved = await db.update("nilai_ujian", existing.recordId,
-                  { nilai: nilaiBaru },
+                  payload,
                   { requestKey: null },);
             } else {
               saved = await db.create("nilai_ujian", {
                   siswa_id: siswa.id,
                   pengaturan_ujian_id: ujian.id,
                   mapel_id: mapelId,
-                  nilai: nilaiBaru,
+                  ...payload,
                 },
                 { requestKey: null },);
             }
             if (!nilaiMap[ujian.id]) nilaiMap[ujian.id] = {};
             nilaiMap[ujian.id][siswa.id] = {
+              ...(nilaiMap[ujian.id][siswa.id] || {}),
               recordId: saved.id,
-              nilai: nilaiBaru,
+              ...payload,
             };
-            if (val === null) result.empty++;
-            else result.saved++;
+            result.saved++;
           } catch (err) {
             result.errors.push(
               `Baris ${rowNum} "${ujian.nama_ujian}": ${err?.message || "gagal menyimpan"}`,
@@ -2766,21 +2954,30 @@ export default function PenilaianMapelPage() {
         ? String(v)
         : v.toFixed(1);
 
-  // Adapter status cell: handleSaveUjian memakai key `u-${siswaId}`,
-  // sedangkan UjianTable (mode ujianList) membaca `u-${ujianId}-${siswaId}`
+  // Adapter status cell: handleSaveUjian memakai key
+  // `u-${ujianId}-${siswaId}-${field}`, sedangkan cellStatus masih ditulis
+  // dengan key lama `u-${siswaId}` oleh pemanggil lain.
   const ujianCellStatus = { ...cellStatus };
   if (selectedUjianId) {
     siswaList.forEach((s) => {
-      ujianCellStatus[`u-${selectedUjianId}-${s.id}`] = cellStatus[`u-${s.id}`];
+      ujianCellStatus[`u-${selectedUjianId}-${s.id}-nilai`] =
+        cellStatus[`u-${s.id}`];
     });
   }
 
-  // Tombol Template & Impor (1 file, 3 sheet) dipakai di tab formatif, sumatif, ujian
+  // Tombol Template mengikuti tab aktif; "semua" tersedia lewat dialog.
+  // Impor cuma satu: file berisi sheet apa pun akan diproses semua.
+  const scopeDariTab =
+    activeTab === "ujian" ? "ujian" : activeTab === "sumatif" ? "sumatif" : "formatif";
+
   const importButtons = (
     <>
       <button
-        onClick={() => setShowTemplateDialog(true)}
-        title="Unduh template Excel (sheet Formatif, Sumatif, Ujian)"
+        onClick={() => {
+          setTemplateScope(activeTab === "rapor" ? "semua" : scopeDariTab);
+          setShowTemplateDialog(true);
+        }}
+        title={`Unduh template nilai ${activeTab === "rapor" ? "semua kategori" : scopeDariTab}`}
         className={BTN_OUTLINE}
       >
         <Icon name="download" />
@@ -2789,7 +2986,7 @@ export default function PenilaianMapelPage() {
       <button
         onClick={() => importInputRef.current?.click()}
         disabled={importing}
-        title="Impor file Excel (sheet Formatif, Sumatif, Ujian)"
+        title="Impor file Excel (sheet Formatif, Sumatif, dan/atau Ujian)"
         className={BTN_OUTLINE}
       >
         <Icon name="upload" />
@@ -3075,6 +3272,16 @@ export default function PenilaianMapelPage() {
             </option>
           ))}
         </select>
+
+        <button
+          type="button"
+          onClick={() => setShowRiwayat(true)}
+          title="Lihat nilai yang diubah atau terhapus dan pulihkan bila perlu"
+          className={`${BTN_OUTLINE} ml-auto`}
+        >
+          <Icon name="swap" />
+          Riwayat perubahan
+        </button>
       </div>
 
       {/* ================= TABS ================= */}
@@ -3364,8 +3571,8 @@ export default function PenilaianMapelPage() {
                       ujianList={ujianTerpilih ? [ujianTerpilih] : []}
                       nilai={nilaiUjian}
                       cellStatus={ujianCellStatus}
-                      onSave={(siswaId, ujianId, rawValue) =>
-                        handleSaveUjian(siswaId, rawValue)
+                      onSave={(siswaId, ujianId, rawValue, field) =>
+                        handleSaveUjian(siswaId, rawValue, field)
                       }
                     />
                   </div>
@@ -3473,11 +3680,37 @@ export default function PenilaianMapelPage() {
         >
           <ModalHeader
             title="Unduh template nilai"
-            subtitle="Satu file Excel berisi 3 sheet: Formatif, Sumatif, dan Ujian."
+            subtitle="Pilih sheet yang mau diunduh. File yang sama juga bisa diimpor lewat tombol Impor."
             onClose={() => setShowTemplateDialog(false)}
             disabled={downloadingTemplate}
           />
           <div className="space-y-4 overflow-y-auto p-5">
+            <div>
+              <span className="mb-1.5 block text-xs font-semibold text-slate-600">
+                Sheet yang diunduh
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  ["formatif", "Formatif"],
+                  ["sumatif", "Sumatif"],
+                  ["ujian", "Ujian"],
+                  ["semua", "Semua"],
+                ].map(([nilai, label]) => (
+                  <button
+                    key={nilai}
+                    type="button"
+                    onClick={() => setTemplateScope(nilai)}
+                    className={`h-9 rounded-lg border text-sm font-semibold transition-colors ${
+                      templateScope === nilai
+                        ? "border-blue-600 bg-blue-600 text-white"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold text-slate-600">
@@ -3531,36 +3764,40 @@ export default function PenilaianMapelPage() {
 
             <div className="space-y-2 rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs text-slate-600">
               <p>
-                Template berisi <b>{siswaList.length} siswa</b> di setiap sheet:
+                Template berisi <b>{siswaList.length} siswa</b> pada sheet yang
+                dipilih:
               </p>
               <ul className="list-disc space-y-0.5 pl-4">
-                <li>
-                  <b>FORMATIF</b>: TP 1 sampai TP {templateTpCount},
-                  masing-masing K1 sampai K{templateKCount}.
-                </li>
-                <li>
-                  <b>SUMATIF</b>: {lpList.length} LM yang sudah ada
-                  {templateLmExtra > 0
-                    ? ` + ${templateLmExtra} kolom kosong. Isi nama LM baru di header kolom kosong, LM dibuat otomatis saat impor.`
-                    : "."}
-                </li>
-                <li>
-                  <b>UJIAN</b>: {ujianAktif.length} ujian aktif untuk kelas ini.
-                </li>
+                {(templateScope === "semua" || templateScope === "formatif") && (
+                  <li>
+                    <b>FORMATIF</b>: TP 1 sampai TP {templateTpCount},
+                    masing-masing K1 sampai K{templateKCount}.
+                  </li>
+                )}
+                {(templateScope === "semua" || templateScope === "sumatif") && (
+                  <li>
+                    <b>SUMATIF</b>: {lpList.length} LM yang sudah ada
+                    {templateLmExtra > 0
+                      ? ` + ${templateLmExtra} kolom kosong. Isi nama LM baru di header kolom kosong, LM dibuat otomatis saat impor.`
+                      : "."}
+                  </li>
+                )}
+                {(templateScope === "semua" || templateScope === "ujian") && (
+                  <li>
+                    <b>UJIAN</b>: {ujianAktif.length} ujian aktif untuk kelas
+                    ini{ujianAktif.length === 0
+                      ? " — belum ada ujian aktif, sheet ujian tidak dibuat."
+                      : ". Ujian ASAS punya kolom nyata dan rapor."}
+                  </li>
+                )}
               </ul>
               <div className="flex items-center gap-2 pt-1">
                 <span className="h-3 w-3 shrink-0 rounded-sm border border-yellow-300 bg-yellow-300" />
-                <span>
-                  Nilai yang sudah ada. Tidak ditimpa angka lain; jika
-                  dikosongkan, jadi -1 di DB.
-                </span>
+                <span>Nilai yang sudah ada. Angka ini tidak ditimpa saat impor.</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 shrink-0 rounded-sm border border-cyan-200 bg-cyan-100" />
-                <span>
-                  Nilai kosong, siap diisi. Sel yang dibiarkan kosong disimpan
-                  -1 saat impor.
-                </span>
+                <span>Nilai kosong, siap diisi.</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 shrink-0 rounded-sm border border-orange-200 bg-orange-200" />
@@ -3579,7 +3816,7 @@ export default function PenilaianMapelPage() {
             </button>
             <button
               type="button"
-              onClick={handleDownloadTemplate}
+              onClick={() => handleDownloadTemplate(templateScope)}
               disabled={downloadingTemplate}
               className={BTN_PRIMARY}
             >
@@ -4058,6 +4295,65 @@ export default function PenilaianMapelPage() {
               </button>
             )}
           </ModalFooter>
+        </Modal>
+      )}
+
+      {/* ================= MODAL RIWAYAT PERUBAHAN NILAI ================= */}
+      {showRiwayat && (
+        <Modal size="max-w-4xl" onClose={() => setShowRiwayat(false)}>
+          <ModalHeader
+            title="Riwayat perubahan nilai"
+            subtitle="Hanya nilai yang diubah atau terhapus yang tercatat. Nilai baru tidak perlu riwayat."
+            onClose={() => setShowRiwayat(false)}
+          />
+          <div className="flex-1 overflow-y-auto p-5">
+            <RiwayatNilaiPanel
+              kelasId={kelas?.id}
+              mapelId={mapelId}
+              tahunAjaranId={selectedSemesterId}
+              mapelNama={mapel?.nama_mapel}
+              kelasNama={kelas?.nama_kelas}
+              refreshKey={riwayatVersion}
+              onDipulihkan={(record, log) => {
+                if (!record) return;
+                if (record.tipe === "formatif") {
+                  setNilaiFormatif((prev) => ({
+                    ...prev,
+                    [log.siswa_id]: {
+                      ...prev[log.siswa_id],
+                      [log.kolom_id]: {
+                        ...(prev[log.siswa_id]?.[log.kolom_id] || {}),
+                        [record.field]: record.nilai,
+                      },
+                    },
+                  }));
+                } else if (record.tipe === "ujian") {
+                  setNilaiUjian((prev) => ({
+                    ...prev,
+                    [log.kolom_id]: {
+                      ...prev[log.kolom_id],
+                      [log.siswa_id]: {
+                        ...(prev[log.kolom_id]?.[log.siswa_id] || {}),
+                        [record.field]: record.nilai,
+                      },
+                    },
+                  }));
+                } else {
+                  setNilaiSumatif((prev) => ({
+                    ...prev,
+                    [log.siswa_id]: {
+                      ...prev[log.siswa_id],
+                      [log.kolom_id]: {
+                        ...(prev[log.siswa_id]?.[log.kolom_id] || {}),
+                        nilai: record.nilai,
+                      },
+                    },
+                  }));
+                }
+                showToast("Nilai dipulihkan", "success");
+              }}
+            />
+          </div>
         </Modal>
       )}
     </section>

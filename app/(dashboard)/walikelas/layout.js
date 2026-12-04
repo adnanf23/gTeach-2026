@@ -126,10 +126,23 @@ const NAV_GROUPS = [
         href: "/walikelas/nilai/leger",
         icon: "leger",
       },
+    ],
+  },
+  {
+    key: "ekstrakurikuler",
+    label: "Ekstrakurikuler",
+    icon: "catatan",
+    children: [
       {
-        key: "ekstrakurikuler",
-        label: "Ekstrakurikuler",
-        href: "/walikelas/nilai/ekstrakurikuler",
+        key: "ploting_ekskul",
+        label: "Ploting Ekskul",
+        href: "/walikelas/ekstrakurikuler/ploting-ekskul",
+        icon: "nilai",
+      },
+      {
+        key: "catatan_ekskul",
+        label: "Catatan Ekskul",
+        href: "/walikelas/ekstrakurikuler/catatan-ekskul",
         icon: "catatan",
       },
     ],

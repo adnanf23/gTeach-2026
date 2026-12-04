@@ -205,6 +205,31 @@ const NAV_GROUPS = [
     ],
   },
   {
+    key: "ekskul",
+    label: "Ekstrakurikuler",
+    icon: "nilai",
+    children: [
+      {
+        key: "ploting_ekskul",
+        label: "Ploting Ekskul",
+        href: "/admin/akademik/ekskul/ploting-ekskul",
+        icon: "nilai",
+      },
+      {
+        key: "catatan_ekskul",
+        label: "Catatan Ekskul",
+        href: "/admin/akademik/ekskul/catatan-ekskul",
+        icon: "catatan",
+      },
+      {
+        key: "master_ekskul",
+        label: "Master Ekskul",
+        href: "/admin/akademik/ekskul/master-ekskul",
+        icon: "mapel",
+      },
+    ],
+  },
+  {
     key: "catatan-kasus",
     label: "Catatan Kasus",
     href: "/admin/catatan-kasus",

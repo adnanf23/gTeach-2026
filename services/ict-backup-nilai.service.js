@@ -234,6 +234,7 @@ export async function getKelasRaporData({ kelas, ujian }) {
       kelas,
       ujianId: ujian.id,
       tahunAjaranId: tahunAjaranIdDariUjian(ujian),
+      jenisRapor: jenisRaporDariUjian(ujian),
       tanggalMax: pengaturan.data?.tanggal_rapor || null,
     });
     if (hasil.error) return { error: hasil.error };

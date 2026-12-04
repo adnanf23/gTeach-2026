@@ -17,6 +17,7 @@
 
 import { db } from "@/lib/db";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { fitSemuaHalaman, useRaporFit } from "@/lib/rapor-fit";
 import { createPortal } from "react-dom";
 import { pb } from "@/lib/pocketbase";
 
@@ -28,10 +29,12 @@ import {
   getRaporTahfizhSiswa,
 } from "@/actions/tahfizh.action";
 import { getNilaiAhbTerbeku } from "@/actions/nilai-ahb-snapshot.action";
+import { nilaiAkhirRapor } from "@/lib/nilai-akhir";
 import {
   jenisRaporDariUjian,
   tahunAjaranIdDariUjian,
 } from "@/lib/raporJenis";
+import RaporFooter from "@/components/organism/rapor/RaporFooter";
 
 /* ───────────── konfigurasi ───────────── */
 const SEKOLAH_DEFAULT = {
@@ -261,7 +264,13 @@ function useBottomInset(active) {
    Rumus disamakan dengan halaman walikelas (dan leger):
    rata-rata sederhana dari Formatif, Sumatif, AHB, ASAS — per mapel.
    Kehadiran TIDAK ikut dihitung. */
-async function hitungNilaiAkhirSiswa(siswa, kelas, tanggalMax, tahunAjaranId) {
+async function hitungNilaiAkhirSiswa(
+  siswa,
+  kelas,
+  tanggalMax,
+  tahunAjaranId,
+  jenisRapor,
+) {
   // Batas tanggal rapor: hanya nilai yang dibuat sampai tanggal itu.
   const createdMax = tanggalMax
     ? `${String(tanggalMax).slice(0, 10)} 23:59:59.999Z`
@@ -447,17 +456,13 @@ async function hitungNilaiAkhirSiswa(siswa, kelas, tanggalMax, tahunAjaranId) {
   // ✅ Rata-rata sederhana, tanpa bobot, tanpa kehadiran
   const nilaiAkhir = {};
   mapelList.forEach((m) => {
-    const komponen = [
-      average(formatifValues[m.id] || []),
-      average(sumatifValues[m.id] || []),
-      avgUjian(utsIds, m.id),
-      avgUjian(uasIds, m.id),
-    ].filter((v) => v !== null && v !== undefined && !isNaN(v) && v !== -1);
-
-    nilaiAkhir[m.id] =
-      komponen.length === 0
-        ? null
-        : komponen.reduce((a, b) => a + b, 0) / komponen.length;
+    nilaiAkhir[m.id] = nilaiAkhirRapor({
+      jenisRapor,
+      formatif: average(formatifValues[m.id] || []),
+      sumatif: average(sumatifValues[m.id] || []),
+      ahb: avgUjian(utsIds, m.id),
+      asas: avgUjian(uasIds, m.id),
+    });
   });
 
   return { mapelList, nilaiAkhir };
@@ -476,6 +481,7 @@ async function buildRapor(siswa, ujian, pengaturanRapor = null) {
         kelas,
         pengaturanRapor?.tanggal_rapor,
         tahunAjaranIdDariUjian(ujian),
+        jenisRaporDariUjian(ujian),
       )
     : { mapelList: [], nilaiAkhir: {} };
 
@@ -493,8 +499,9 @@ async function buildRapor(siswa, ujian, pengaturanRapor = null) {
             requestKey: null,
           })
         : Promise.resolve([]),
-      db.getFullList("nilai_ekskul", {
-        filter: `siswa_id = "${sid}"`,
+      db.getFullList("ekskul_siswa", {
+        filter: `siswa_id = "${sid}"${ta?.id ? ` && tahun_ajaran_id = "${ta.id}"` : ""}`,
+        expand: "ekskul_id",
         requestKey: null,
       }),
       kelasId
@@ -641,6 +648,7 @@ async function buildRapor(siswa, ujian, pengaturanRapor = null) {
     semester: ta?.semester,
     tahun_ajaran: ta?.tahun || "-",
     kelas: kelas?.tingkat,
+    nama_kelas: kelas?.nama_kelas || "",
     fase: faseDari(kelas?.tingkat),
     wali_kelas: waliUser?.nama_lengkap || "-",
     wali_kelas_ttd: waliKelasTtd,
@@ -656,17 +664,10 @@ async function buildRapor(siswa, ujian, pengaturanRapor = null) {
     izin,
     alpa,
     nilai,
-    ekstrakurikuler: ekskulRes
-      .filter(
-        (e) =>
-          !pengaturanRapor?.tanggal_rapor ||
-          e.created <=
-            `${String(pengaturanRapor.tanggal_rapor).slice(0, 10)} 23:59:59.999Z`,
-      )
-      .map((e) => ({
-        nama: e.nama_ekskul,
-        keterangan: [e.predikat, e.catatan].filter(Boolean).join(" — ") || "-",
-      })),
+    ekstrakurikuler: ekskulRes.map((e) => ({
+      nama: e.expand?.ekskul_id?.nama || "-",
+      keterangan: (e.catatan_ujian || {})[ujian.id] || "-",
+    })),
   };
 }
 
@@ -762,12 +763,16 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
   const isAsas = String(jenisUjian || "").trim().toLowerCase() === "asas";
   const nilai = toArray(rapor.nilai);
   const ekskul = toArray(rapor.ekstrakurikuler);
-  const ekskulRows = ekskul.length
-    ? ekskul
-    : [
-        { nama: "-", keterangan: "-" },
-        { nama: "-", keterangan: "-" },
-      ];
+  // Tabel ekskul selalu 2 baris sesuai acuan cetak: siswa dengan 1 ekskul
+  // tetap memakai 2 baris, baris kedua diisi "-".
+  const ekskulRows = [...ekskul.slice(0, 2)];
+  while (ekskulRows.length < 2) ekskulRows.push({ nama: "-", keterangan: "-" });
+
+  const sheetFitRef = useRaporFit([nilai.length, ekskul.length, rapor.catatan]);
+  const pasangSheetRef = (el) => {
+    sheetFitRef.current = el;
+    if (typeof innerRef !== "undefined" && innerRef) innerRef.current = el;
+  };
 
   const nilaiHal1 = nilai.slice(0, MAX_MAPEL_HAL1);
   const nilaiHal2 = nilai.slice(MAX_MAPEL_HAL1);
@@ -780,7 +785,7 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
   const ttdKepsekSrc = ttdKepsekAsset?.src || null;
 
   return (
-    <div className="rapor-sheet">
+    <div className="rapor-sheet" ref={pasangSheetRef}>
       {/* ══════════════ HALAMAN 1 ══════════════ */}
       <div className="page page-1">
         <h1 className="rapor-title">
@@ -829,6 +834,11 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
         </table>
 
         <NilaiTable rows={nilaiHal1} startIndex={0} rowH={rowH1} />
+        <RaporFooter
+          kelas={rapor.kelas}
+          namaSiswa={siswa.nama_siswa}
+          halaman={1}
+        />
       </div>
 
       {/* ══════════════ HALAMAN 2 ══════════════ */}
@@ -844,7 +854,22 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
           </>
         )}
 
-        <table className="rapor-table ekskul-table">
+        {isAsas && (
+          <table className="rapor-table catatan-table">
+            <thead>
+              <tr>
+                <th>CATATAN KOKURIKULER</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="catatan">{rapor.kokurikuler || "-"}</td>
+              </tr>
+            </tbody>
+          </table>
+        )}
+
+        <table className={`rapor-table ekskul-table${isAsas ? " gap-top" : ""}`}>
           <thead>
             <tr>
               <th style={{ width: "6%" }}>No</th>
@@ -873,21 +898,6 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
             <tbody>
               <tr>
                 <td className="catatan">{rapor.catatan || "-"}</td>
-              </tr>
-            </tbody>
-          </table>
-        )}
-
-        {isAsas && (
-          <table className="rapor-table gap-top catatan-table">
-            <thead>
-              <tr>
-                <th>CATATAN KOKURIKULER</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="catatan">{rapor.kokurikuler || "-"}</td>
               </tr>
             </tbody>
           </table>
@@ -991,6 +1001,11 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
           </div>
         </div>
         )}
+        <RaporFooter
+          kelas={rapor.kelas}
+          namaSiswa={siswa.nama_siswa}
+          halaman={2}
+        />
       </div>
     </div>
   );
@@ -1439,6 +1454,7 @@ export default function RaporPage() {
           /* ignore */
         }
       }
+      fitSemuaHalaman(sheetRef.current);
       window.print();
     } catch (e) {
       console.error(e);
@@ -1734,6 +1750,25 @@ const CSS = `
     }
     .page + .page { margin-top: 0; }
 
+    /* ── Footer halaman (garis tipis + kelas / nomor halaman) ── */
+    .page-footer {
+      position: absolute;
+      left: 8mm;
+      right: 8mm;
+      bottom: 3mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 2px;
+      border-top: 0.4pt solid #000000;
+      font-size: 8pt;
+      line-height: 1.2;
+      color: #000000;
+      -webkit-text-fill-color: #000000;
+    }
+
+
     .rapor-title {
       text-align: center;
       font-size: var(--fs-header);
@@ -2019,8 +2054,9 @@ const CSS = `
 
       .page {
         width: 100%;
-        height: auto;
-        min-height: 0;
+        /* area cetak F4 (330mm) dikurangi margin @page 8mm atas+bawah */
+        height: 314mm;
+        min-height: 314mm;
         padding: 0;
         box-shadow: none !important;
         border-radius: 0;
@@ -2031,6 +2067,14 @@ const CSS = `
         margin-top: 0;
         break-before: page;
         page-break-before: always;
+      }
+      /* footer menempel di dasar kertas, di gutter margin @page */
+      .page-footer {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -6mm;
+        margin-top: 0;
       }
       .rapor-sheet,
       .rapor-sheet * {

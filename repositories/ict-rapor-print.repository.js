@@ -167,13 +167,17 @@ export async function findAbsensiBySiswaRange({ siswaId, mulai, akhir }) {
   });
 }
 
-export async function findNilaiEkskulBySiswa(siswaId, createdMax) {
+// Ploting ekskul siswa untuk satu semester. Catatannya per rapor, dipilih
+// pemanggil lewat `catatan_ujian[ujian.id]`.
+export async function findEkskulSiswa(siswaId, tahunAjaranId) {
   const pb = await getServerPb();
-  const rows = await pb.collection("nilai_ekskul").getFullList({
-    filter: `siswa_id = "${siswaId}"`,
+  return pb.collection("ekskul_siswa").getFullList({
+    filter:
+      `siswa_id = "${siswaId}"` +
+      (tahunAjaranId ? ` && tahun_ajaran_id = "${tahunAjaranId}"` : ""),
+    expand: "ekskul_id",
     requestKey: null,
   });
-  return sampaiTanggal(rows, createdMax);
 }
 
 export async function findCatatanBySiswaKelas({ siswaId, kelasId, ujianId }) {

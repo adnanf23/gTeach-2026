@@ -240,7 +240,11 @@ export async function getNilaiUjianSiswa({
       const sid = firstOf(n.siswa_id);
       if (!siswaSet.has(sid)) return;
       if (!nilaiUjian[uid]) nilaiUjian[uid] = {};
-      nilaiUjian[uid][sid] = { recordId: n.id, nilai: n.nilai };
+      nilaiUjian[uid][sid] = {
+        recordId: n.id,
+        nilai: n.nilai,
+        nilai_nyata: n.nilai_nyata,
+      };
     });
 
     return { nilaiUjian, error: null };
@@ -464,7 +468,11 @@ export async function getMateriNilaiKelasMapel({
       const sid = firstOf(n.siswa_id);
       if (!uid || !sid) return;
       if (!nuMap[uid]) nuMap[uid] = {};
-      nuMap[uid][sid] = { recordId: n.id, nilai: n.nilai };
+      nuMap[uid][sid] = {
+        recordId: n.id,
+        nilai: n.nilai,
+        nilai_nyata: n.nilai_nyata,
+      };
     });
 
     return {

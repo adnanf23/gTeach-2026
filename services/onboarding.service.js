@@ -326,7 +326,7 @@ const DATA_COLLECTIONS = [
   "nilai_sumatif",
   "nilai_ujian",
   "nilai_harian",
-  "nilai_ekskul",
+  "ekskul_siswa",
   "agenda_mengajar",
   "absensi",
 ];

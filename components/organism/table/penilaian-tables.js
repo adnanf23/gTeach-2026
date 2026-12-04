@@ -1,5 +1,7 @@
 "use client";
 
+import { Fragment } from "react";
+
 // ================================================================
 // TABEL PENILAIAN
 // Simpan di folder yang sama dengan page.jsx, lalu import:
@@ -122,23 +124,33 @@ export function NilaiInput({
           : "border-slate-200 bg-white hover:border-slate-300";
 
   return (
-    <input
-      type="number"
-      inputMode="decimal"
-      min={0}
-      data-col={col}
-      max={100}
-      step="0.1"
-      disabled={disabled}
-      defaultValue={empty ? "" : value}
-      placeholder="–"
-      onFocus={(e) => e.target.select()}
-      onBlur={(e) => onSave(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-      }}
-      className={`${width} h-8 rounded-md border px-1 text-center text-[13px] font-semibold tabular-nums ${tone} placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-slate-100 disabled:text-slate-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${state}`}
-    />
+    <div className="relative inline-block">
+      <input
+        type="number"
+        inputMode="decimal"
+        min={0}
+        data-col={col}
+        max={100}
+        step="0.1"
+        disabled={disabled}
+        defaultValue={empty ? "" : value}
+        placeholder="–"
+        onFocus={(e) => e.target.select()}
+        onBlur={(e) => onSave(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        className={`${width} h-8 rounded-md border px-1 text-center text-[13px] font-semibold tabular-nums ${tone} placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:bg-slate-100 disabled:text-slate-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${state}`}
+      />
+      {status === "saved" && (
+        <span
+          role="status"
+          className="pointer-events-none absolute -top-5 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+        >
+          Tersimpan
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -483,9 +495,12 @@ export function UjianTable({
   ujianList = [],
   nilai = {},
   cellStatus = {},
-  onSave, // (siswaId, ujianId, rawValue)
+  onSave, // (siswaId, ujianId, rawValue, field)
 }) {
   const multi = ujianList.length > 1;
+  // Ujian ASAS punya dua kolom: nilai nyata (angka asli, tidak di-up) dan
+  // nilai rapor (yang dipakai hitungan). Ujian lain tetap satu kolom.
+  const asas = ujianList.length === 1 && ujianList[0].jenis_ujian === "asas";
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
@@ -493,25 +508,42 @@ export function UjianTable({
         <table className="w-full border-separate border-spacing-0 text-sm">
           <thead>
             <tr>
-              <th className="sticky left-0 top-0 z-30 h-14 border-b border-r border-slate-100 bg-slate-50 px-6 text-left text-[11px] font-bold uppercase tracking-widest text-slate-400 shadow-[4px_0_6px_-4px_rgba(15,23,42,0.18)]">
+              <th
+                rowSpan={asas ? 2 : 1}
+                className="sticky left-0 top-0 z-30 h-14 border-b border-r border-slate-100 bg-slate-50 px-6 text-left text-[11px] font-bold uppercase tracking-widest text-slate-400 shadow-[4px_0_6px_-4px_rgba(15,23,42,0.18)]"
+              >
                 Nama Siswa
               </th>
-              {ujianList.map((u) => (
-                <th
-                  key={u.id}
-                  className="sticky top-0 z-20 h-14 w-[180px] border-b border-l border-slate-100 bg-blue-50/60 px-6 text-center text-[11px] font-bold uppercase tracking-widest text-blue-600"
-                >
-                  <div className="truncate" title={u.nama_ujian}>
-                    {multi ? u.nama_ujian : "Nilai Ujian"}
-                  </div>
-                </th>
-              ))}
+              {ujianList.map((u) => {
+                const isAsas = u.jenis_ujian === "asas";
+                return (
+                  <th
+                    key={u.id}
+                    colSpan={isAsas ? 2 : 1}
+                    className="sticky top-0 z-20 h-14 border-b border-l border-slate-100 bg-blue-50/60 px-6 text-center text-[11px] font-bold uppercase tracking-widest text-blue-600"
+                  >
+                    <div className="truncate" title={u.nama_ujian}>
+                      {multi ? u.nama_ujian : "Nilai Ujian"}
+                    </div>
+                  </th>
+                );
+              })}
               {ujianList.length === 0 && (
                 <th className="sticky top-0 z-20 h-14 w-[180px] border-b border-l border-slate-100 bg-blue-50/60 px-6 text-center text-[11px] font-bold uppercase tracking-widest text-blue-600">
                   Nilai Ujian
                 </th>
               )}
             </tr>
+            {asas && (
+              <tr>
+                <th className="sticky top-14 z-20 h-9 border-b border-l border-slate-100 bg-slate-50 px-3 text-center text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                  Nilai nyata
+                </th>
+                <th className="sticky top-14 z-20 h-9 border-b border-l border-slate-100 bg-amber-50 px-3 text-center text-[10px] font-bold uppercase tracking-widest text-amber-700">
+                  Nilai rapor
+                </th>
+              </tr>
+            )}
           </thead>
           <tbody>
             {siswaList.map((siswa) => (
@@ -520,23 +552,41 @@ export function UjianTable({
                   {siswa.nama_siswa}
                 </td>
                 {ujianList.map((u) => {
-                  const cellKey = `u-${u.id}-${siswa.id}`;
+                  const isAsas = u.jenis_ujian === "asas";
+                  const rec = nilai[u.id]?.[siswa.id];
                   return (
-                    <td
-                      key={u.id}
-                      className="border-b border-l border-slate-100 bg-white px-6 py-2 text-center transition-colors group-hover:bg-blue-50/30"
-                    >
-                      <div className="flex justify-center">
-                        <NilaiInput
-                          key={`${u.id}-${siswa.id}`}
-                          value={nilai[u.id]?.[siswa.id]?.nilai}
-                          status={cellStatus[cellKey]}
-                          onSave={(v) => onSave(siswa.id, u.id, v)}
-                          width="w-24"
-                          col={u.id}
-                        />
-                      </div>
-                    </td>
+                    <Fragment key={u.id}>
+                      {isAsas && (
+                        <td className="border-b border-l border-slate-100 bg-white px-3 py-2 text-center transition-colors">
+                          <div className="flex justify-center">
+                            <NilaiInput
+                              key={`${u.id}-${siswa.id}-nyata`}
+                              value={rec?.nilai_nyata}
+                              status={cellStatus[`u-${u.id}-${siswa.id}-nilai_nyata`]}
+                              onSave={(v) =>
+                                onSave(siswa.id, u.id, v, "nilai_nyata")
+                              }
+                              width="w-20"
+                              col={`${u.id}-nyata`}
+                            />
+                          </div>
+                        </td>
+                      )}
+                      <td
+                        className={`border-b border-l border-slate-100 px-3 py-2 text-center transition-colors ${isAsas ? "bg-amber-50/40 group-hover:bg-amber-50" : "bg-white group-hover:bg-blue-50/30"}`}
+                      >
+                        <div className="flex justify-center">
+                          <NilaiInput
+                            key={`${u.id}-${siswa.id}-nilai`}
+                            value={rec?.nilai}
+                            status={cellStatus[`u-${u.id}-${siswa.id}-nilai`]}
+                            onSave={(v) => onSave(siswa.id, u.id, v, "nilai")}
+                            width="w-20"
+                            col={`${u.id}-rapor`}
+                          />
+                        </div>
+                      </td>
+                    </Fragment>
                   );
                 })}
                 {ujianList.length === 0 && (

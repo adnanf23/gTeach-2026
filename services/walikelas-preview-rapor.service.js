@@ -1,3 +1,4 @@
+import { nilaiAkhirRapor } from "@/lib/nilai-akhir";
 import * as previewRaporRepository from "@/repositories/walikelas-preview-rapor.repository";
 import {
   jenisRaporDariUjian,
@@ -105,6 +106,7 @@ async function hitungNilaiAkhir(
   siswaData,
   tanggalMax,
   tahunAjaranId,
+  jenisRapor,
 ) {
   const tingkat = String(kelasData.tingkat);
   // Hanya nilai yang dibuat sampai tanggal rapor yang ikut dihitung.
@@ -236,17 +238,13 @@ async function hitungNilaiAkhir(
   mapelList.forEach((m) => {
     nilaiAkhir[m.id] = {};
     siswaData.forEach((s) => {
-      const komponen = [
-        average(formatifValues[m.id]?.[s.id] || []),
-        average(sumatifValues[m.id]?.[s.id] || []),
-        avgUjian(utsIds, m.id, s.id),
-        avgUjian(uasIds, m.id, s.id),
-      ].filter((v) => v !== null && v !== undefined && !isNaN(v) && v !== -1);
-
-      nilaiAkhir[m.id][s.id] =
-        komponen.length === 0
-          ? null
-          : komponen.reduce((a, b) => a + b, 0) / komponen.length;
+      nilaiAkhir[m.id][s.id] = nilaiAkhirRapor({
+        jenisRapor,
+        formatif: average(formatifValues[m.id]?.[s.id] || []),
+        sumatif: average(sumatifValues[m.id]?.[s.id] || []),
+        ahb: avgUjian(utsIds, m.id, s.id),
+        asas: avgUjian(uasIds, m.id, s.id),
+      });
     });
   });
 
@@ -270,7 +268,7 @@ async function buildRapor(
             akhir: ta.Akhir,
           })
         : Promise.resolve([]),
-      previewRaporRepository.findNilaiEkskulBySiswa(sid),
+      previewRaporRepository.findEkskulSiswa(sid, tahunAjaranIdDariUjian(ujian)),
       previewRaporRepository.findCatatanBySiswaKelas({
         siswaId: sid,
         kelasId: kelas.id,
@@ -356,6 +354,7 @@ async function buildRapor(
     semester: ta?.semester,
     tahun_ajaran: ta?.tahun || "-",
     kelas: kelas?.tingkat,
+    nama_kelas: kelas?.nama_kelas || "",
     fase: faseDari(kelas?.tingkat),
     wali_kelas: waliUser?.nama_lengkap || "-",
     wali_kelas_ttd: waliKelasTtd,
@@ -372,8 +371,8 @@ async function buildRapor(
     alpa,
     nilai,
     ekstrakurikuler: ekskulRes.map((e) => ({
-      nama: e.nama_ekskul,
-      keterangan: [e.predikat, e.catatan].filter(Boolean).join(" — ") || "-",
+      nama: e.expand?.ekskul_id?.nama || "-",
+      keterangan: (e.catatan_ujian || {})[ujian.id] || "-",
     })),
   };
 }
@@ -427,6 +426,7 @@ export async function getPreviewRaporBase({ userId, ujianId }) {
       siswaData,
       pengaturanRapor?.tanggal_rapor || null,
       tahunAjaranIdDariUjian(dipilih),
+      jenisRaporDariUjian(dipilih),
     );
 
     return {

@@ -1,5 +1,6 @@
 import { describeError } from "@/lib/app-error";
 import * as legerRepository from "@/repositories/walikelas-nilai-leger.repository";
+import { nilaiAkhirRapor } from "@/lib/nilai-akhir";
 import { jenisRaporDariUjian, tahunAjaranIdDariUjian } from "@/lib/raporJenis";
 
 // ================================================================
@@ -321,20 +322,14 @@ export async function getLegerData({ userId, ujianId }) {
     sortedMapel.forEach((m) => {
       nilaiAkhir[m.id] = {};
       siswaData.forEach((s) => {
-        const formatifAvg = average(formatifValues[m.id]?.[s.id] || []);
-        const sumatifAvg = average(sumatifValues[m.id]?.[s.id] || []);
-        // ✅ FIX: UTS/UAS dihitung per mapel
-        const utsVal = avgUjian(utsIds, m.id, s.id);
-        const uasVal = avgUjian(uasIds, m.id, s.id);
-
-        // Sama dengan tab "Nilai rapor": rata-rata komponen yang tersedia
-        const komponen = [formatifAvg, sumatifAvg, utsVal, uasVal].filter(
-          (v) => v !== null && v !== undefined && !isNaN(v) && v !== -1,
-        );
-        nilaiAkhir[m.id][s.id] =
-          komponen.length === 0
-            ? null
-            : komponen.reduce((a, b) => a + b, 0) / komponen.length;
+        // Sama dengan rapor: rapor AHB tidak menghitung nilai ASAS.
+        nilaiAkhir[m.id][s.id] = nilaiAkhirRapor({
+          jenisRapor: jenis,
+          formatif: average(formatifValues[m.id]?.[s.id] || []),
+          sumatif: average(sumatifValues[m.id]?.[s.id] || []),
+          ahb: avgUjian(utsIds, m.id, s.id),
+          asas: avgUjian(uasIds, m.id, s.id),
+        });
       });
     });
 

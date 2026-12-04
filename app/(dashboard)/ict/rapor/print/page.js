@@ -27,13 +27,15 @@ import {
   getRaporPrintSiswa,
 } from "@/actions/ict-rapor-print.action";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { fitSemuaHalaman, useRaporFit } from "@/lib/rapor-fit";
 import { createPortal, flushSync } from "react-dom";
 
 // ✅ TTD kepala sekolah dari folder assets (static import Next.js)
 import ttdKepsekAsset from "@/assets/TTD BUNDA AHDA_STAMPEL_BOLD.png";
 import RaporTahfizhSheet from "@/components/organism/tahfizh/RaporTahfizhSheet";
 import { namaFileRapor } from "@/lib/nama-file";
-import { tahunAjaranIdDariUjian } from "@/lib/raporJenis";
+import { jenisRaporDariUjian, tahunAjaranIdDariUjian } from "@/lib/raporJenis";
+import RaporFooter from "@/components/organism/rapor/RaporFooter";
 
 // Pilih lembar rapor sesuai template ujian (akademik / tahfiz / kombinasi).
 const RaporSheet = ({ siswa, rapor, ujian }) => {
@@ -286,12 +288,16 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
       .toLowerCase() === "asas";
   const nilai = toArray(rapor.nilai);
   const ekskul = toArray(rapor.ekstrakurikuler);
-  const ekskulRows = ekskul.length
-    ? ekskul
-    : [
-        { nama: "-", keterangan: "-" },
-        { nama: "-", keterangan: "-" },
-      ];
+  // Tabel ekskul selalu 2 baris sesuai acuan cetak: siswa dengan 1 ekskul
+  // tetap memakai 2 baris, baris kedua diisi "-".
+  const ekskulRows = [...ekskul.slice(0, 2)];
+  while (ekskulRows.length < 2) ekskulRows.push({ nama: "-", keterangan: "-" });
+
+  const sheetFitRef = useRaporFit([nilai.length, ekskul.length, rapor.catatan]);
+  const pasangSheetRef = (el) => {
+    sheetFitRef.current = el;
+    if (typeof innerRef !== "undefined" && innerRef) innerRef.current = el;
+  };
 
   const nilaiHal1 = nilai.slice(0, MAX_MAPEL_HAL1);
   const nilaiHal2 = nilai.slice(MAX_MAPEL_HAL1);
@@ -304,7 +310,7 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
   const ttdKepsekSrc = ttdKepsekAsset?.src || null;
 
   return (
-    <div className="rapor-sheet">
+    <div className="rapor-sheet" ref={pasangSheetRef}>
       {/* ══════════════ HALAMAN 1 ══════════════ */}
       <div className="page page-1">
         <h1 className="rapor-title">
@@ -353,6 +359,11 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
         </table>
 
         <NilaiTable rows={nilaiHal1} startIndex={0} rowH={rowH1} />
+        <RaporFooter
+          kelas={rapor.kelas}
+          namaSiswa={siswa.nama_siswa}
+          halaman={1}
+        />
       </div>
 
       {/* ══════════════ HALAMAN 2 ══════════════ */}
@@ -368,7 +379,22 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
           </>
         )}
 
-        <table className="rapor-table ekskul-table">
+        {isAsas && (
+          <table className="rapor-table catatan-table">
+            <thead>
+              <tr>
+                <th>CATATAN KOKURIKULER</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="catatan">{rapor.kokurikuler || "-"}</td>
+              </tr>
+            </tbody>
+          </table>
+        )}
+
+        <table className={`rapor-table ekskul-table${isAsas ? " gap-top" : ""}`}>
           <thead>
             <tr>
               <th style={{ width: "6%" }}>No</th>
@@ -397,21 +423,6 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
             <tbody>
               <tr>
                 <td className="catatan">{rapor.catatan || "-"}</td>
-              </tr>
-            </tbody>
-          </table>
-        )}
-
-        {isAsas && (
-          <table className="rapor-table gap-top catatan-table">
-            <thead>
-              <tr>
-                <th>CATATAN KOKURIKULER</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="catatan">{rapor.kokurikuler || "-"}</td>
               </tr>
             </tbody>
           </table>
@@ -513,6 +524,11 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
             <p>{rapor.kepala_sekolah || "-"}</p>
           </div>
         </div>
+        <RaporFooter
+          kelas={rapor.kelas}
+          namaSiswa={siswa.nama_siswa}
+          halaman={2}
+        />
       </div>
     </div>
   );
@@ -960,6 +976,7 @@ export default function AdminRaporPage() {
           tanggalMax: pengaturan.data?.tanggal_rapor || null,
           ujianId: ujian?.id || null,
           tahunAjaranId: tahunAjaranIdDariUjian(ujian),
+          jenisRapor: jenisRaporDariUjian(ujian),
         });
         if (cancelled) return;
         if (res.error) {
@@ -1148,6 +1165,9 @@ export default function AdminRaporPage() {
   // Nama file PDF mengikuti document.title saat dialog print dibuka.
   const pakaiJudulCetak = () => {
     document.title = namaFileRapor(kelas, new Date());
+    // Cadangan: fit dijalankan lagi tepat sebelum cetak karena .print-root
+    // baru berukuran setelah tampil.
+    fitSemuaHalaman(printRef.current);
   };
 
   /* ───── fit kertas ───── */
@@ -1806,6 +1826,25 @@ const CSS = `
     }
     .page + .page { margin-top: 0; }
 
+    /* ── Footer halaman (garis tipis + kelas / nomor halaman) ── */
+    .page-footer {
+      position: absolute;
+      left: 8mm;
+      right: 8mm;
+      bottom: 3mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 2px;
+      border-top: 0.4pt solid #000000;
+      font-size: 8pt;
+      line-height: 1.2;
+      color: #000000;
+      -webkit-text-fill-color: #000000;
+    }
+
+
     .rapor-title {
       text-align: center;
       font-size: var(--fs-header);
@@ -2066,8 +2105,9 @@ const CSS = `
 
       .print-root .page {
         width: 100%;
-        height: auto;
-        min-height: 0;
+        /* area cetak F4 (330mm) dikurangi margin @page 8mm atas+bawah */
+        height: 314mm;
+        min-height: 314mm;
         padding: 0;
         box-shadow: none !important;
         border-radius: 0;
@@ -2080,6 +2120,15 @@ const CSS = `
         margin-top: 0;
         break-before: page;
         page-break-before: always;
+      }
+      /* footer tetap di dasar area cetak, tidak ikut tinggi konten */
+      /* footer menempel di dasar kertas, di gutter margin @page */
+      .print-root .page-footer {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -6mm;
+        margin-top: 0;
       }
       /* tahfizh / kombinasi: tiap lembar mulai di kertas baru
          (tahfizh setelah tahfizh, tahfizh setelah akademik,

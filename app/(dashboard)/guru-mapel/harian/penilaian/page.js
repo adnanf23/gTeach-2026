@@ -27,6 +27,9 @@ import {
   RaporTable,
 } from "@/components/organism/table/penilaian-tables";
 import TahsinPanel from "@/components/organism/tahfizh/TahsinPanel";
+import ConfirmDuaLangkah from "@/components/organism/table/confirm-dua-langkah";
+import RiwayatNilaiPanel from "@/components/organism/table/RiwayatNilaiPanel";
+import { catatPerubahanNilai } from "@/actions/nilai-log.action";
 
 // ================================================================
 // KONFIGURASI
@@ -184,6 +187,16 @@ function normNis(v) {
   return String(v ?? "")
     .replace(/\D/g, "")
     .trim();
+}
+// Cari sheet berdasarkan kata kunci pada nama sheet (case-insensitive).
+function findSheet(workbook, keyword) {
+  return (
+    workbook.worksheets.find((ws) =>
+      String(ws.name || "")
+        .toLowerCase()
+        .includes(keyword),
+    ) || null
+  );
 }
 function normText(v) {
   return String(v ?? "")
@@ -490,6 +503,17 @@ export default function PenilaianGuruMapelPage() {
     toastTimerRef.current = setTimeout(() => setToast(null), 2500);
   }
 
+  // Aksi yang mengubah banyak nilai sekaligus tidak boleh jalan saat offline:
+  // separuh tersimpan lalu koneksi putus membuat data setengah jadi.
+  function pastikanOnline() {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      showToast("Koneksi internet terputus. Sambungkan dulu.", "error");
+      return false;
+    }
+    return true;
+  }
+
+
   // Step 1: pilih mapel
   const [plotingList, setPlotingList] = useState([]);
   const [loadingPloting, setLoadingPloting] = useState(true);
@@ -567,6 +591,34 @@ export default function PenilaianGuruMapelPage() {
   // STATUS CELL
   const [cellStatus, setCellStatus] = useState({});
 
+  // Peringatan jaringan: input per sel tersimpan otomatis, jadi guru harus
+  // tahu saat koneksi putus. Satu kali saat putus, satu kali saat pulih.
+  useEffect(() => {
+    function saatOffline() {
+      setToast({ message: "Koneksi terputus. Nilai tidak akan tersimpan.", type: "error" });
+    }
+    function saatOnline() {
+      setToast({ message: "Koneksi pulih. Muat ulang data bila ada nilai gagal.", type: "info" });
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = setTimeout(() => setToast(null), 4000);
+    }
+    window.addEventListener("offline", saatOffline);
+    window.addEventListener("online", saatOnline);
+    return () => {
+      window.removeEventListener("offline", saatOffline);
+      window.removeEventListener("online", saatOnline);
+    };
+  }, []);
+
+
+  // RIWAYAT PERUBAHAN NILAI
+  const [showRiwayat, setShowRiwayat] = useState(false);
+  const [riwayatVersion, setRiwayatVersion] = useState(0);
+
+  // KONFIRMASI 2 LANGKAH (aksi berisiko)
+  const [konfirmasiAksi, setKonfirmasiAksi] = useState(null);
+  const [sedangProsesAksi, setSedangProsesAksi] = useState(false);
+
   // KONFIRMASI HAPUS
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -586,12 +638,23 @@ export default function PenilaianGuruMapelPage() {
 
   // TEMPLATE & IMPORT (per kelas di step 3)
   const [showTemplateDialog, setShowTemplateDialog] = useState(false);
+  // Sheet template mengikuti tab yang dibuka; "semua" membuat 3 sheet sekaligus.
+  const [templateScope, setTemplateScope] = useState("semua");
   const [templateTpCount, setTemplateTpCount] = useState(1);
   const [templateKCount, setTemplateKCount] = useState(4);
   const [downloadingTemplate, setDownloadingTemplate] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
-  const importInputRef = useRef(null);
+  // Satu input file untuk impor general (formatif/sumatif/ujian sekaligus).
+  const importGuruRef = useRef(null);
+
+  // TEMPLATE & IMPORT SUMATIF / UJIAN
+  const [downloadingTemplateNilai, setDownloadingTemplateNilai] =
+    useState(false);
+  const [importingNilai, setImportingNilai] = useState(false);
+  const [importNilaiResult, setImportNilaiResult] = useState(null);
+  const [pendingImportNilai, setPendingImportNilai] = useState(null);
+  const importNilaiTipeRef = useRef("sumatif");
 
   // SCAN KERTAS
   const [scanOpen, setScanOpen] = useState(false);
@@ -1040,6 +1103,28 @@ export default function PenilaianGuruMapelPage() {
     return result;
   }, [formatifAvgMap, sumatifAvgMap, utsAvgMap, uasAvgMap, siswaList]);
 
+  // ================= RIWAYAT PERUBAHAN NILAI =================
+  // Hanya perubahan dan penghapusan yang dicatat. Nilai baru tidak perlu
+  // riwayat karena tidak ada yang hilang. Kegagalan mencatat tidak boleh
+  // menggagalkan penyimpanan nilai, jadi hasilnya diabaikan.
+  function catatRiwayat(entries) {
+    const list = (Array.isArray(entries) ? entries : [entries]).filter(
+      (e) => e && e.aksi,
+    );
+    if (list.length === 0) return;
+    catatPerubahanNilai(
+      list.map((e) => ({
+        ...e,
+        kelas_id: e.kelas_id || selectedKelas?.id || "",
+        mapel_id: e.mapel_id || selectedMapelId || "",
+        tahun_ajaran_id: e.tahun_ajaran_id || selectedSemesterId || "",
+        diubah_oleh: user?.id || "",
+      })),
+    )
+      .then(() => setRiwayatVersion((v) => v + 1))
+      .catch(() => {});
+  }
+
   // ================= TAMBAH TP =================
   async function handleAddTp() {
     if (!selectedNoTp || !selectedMapelId || !selectedKelas) return;
@@ -1087,6 +1172,26 @@ export default function PenilaianGuruMapelPage() {
       );
       await db.remove("tujuan_pembelajaran", tp.id, { requestKey: null });
 
+      // Catat nilai yang ikut terhapus supaya tetap bisa ditelusuri.
+      res.related.forEach((r) => {
+        SEMUA_KRITERIA.forEach((k) => {
+          const v = r[k];
+          if (typeof v === "number" && v !== -1 && !isNaN(v)) {
+            catatRiwayat({
+              tipe: "formatif",
+              aksi: "hapus",
+              siswa_id: firstOf(r.siswa_id),
+              kolom_id: tp.id,
+              kolom_nama: tp.no_tp || "",
+              field: k,
+              nilai_lama: v,
+              nilai_baru: null,
+              record_id: "",
+            });
+          }
+        });
+      });
+
       setTpList((prev) => prev.filter((t) => t.id !== tp.id));
       setNilaiFormatif((prev) => {
         const next = { ...prev };
@@ -1131,6 +1236,9 @@ export default function PenilaianGuruMapelPage() {
     setCellStatus((prev) => ({ ...prev, [cellKey]: "saving" }));
     try {
       let saved;
+      const nilaiLama = existing?.[kField];
+      const nilaiLamaAda =
+        typeof nilaiLama === "number" && nilaiLama !== -1 && !isNaN(nilaiLama);
       if (existing?.recordId) {
         const currentValues = {
           k1: existing.k1 ?? -1,
@@ -1175,6 +1283,19 @@ export default function PenilaianGuruMapelPage() {
         () => setCellStatus((prev) => ({ ...prev, [cellKey]: undefined })),
         1200,
       );
+      if (nilaiLamaAda && nilaiLama !== nilaiValue) {
+        catatRiwayat({
+          tipe: "formatif",
+          aksi: "ubah",
+          siswa_id: siswaId,
+          kolom_id: tpId,
+          kolom_nama: tpList.find((t) => t.id === tpId)?.no_tp || "",
+          field: kField,
+          nilai_lama: nilaiLama,
+          nilai_baru: nilaiValue,
+          record_id: saved.id,
+        });
+      }
     } catch (err) {
       if (!err?.isAbort) {
         console.error(
@@ -1233,6 +1354,23 @@ export default function PenilaianGuruMapelPage() {
       );
       await db.remove("lingkup_materi", lp.id, { requestKey: null });
 
+      res.related.forEach((r) => {
+        const v = r.nilai;
+        if (typeof v === "number" && v !== -1 && !isNaN(v)) {
+          catatRiwayat({
+            tipe: "sumatif",
+            aksi: "hapus",
+            siswa_id: firstOf(r.siswa_id),
+            kolom_id: lp.id,
+            kolom_nama: lp.nama || "",
+            field: "nilai",
+            nilai_lama: v,
+            nilai_baru: null,
+            record_id: "",
+          });
+        }
+      });
+
       setLpList((prev) => prev.filter((l) => l.id !== lp.id));
       setNilaiSumatif((prev) => {
         const next = { ...prev };
@@ -1277,6 +1415,9 @@ export default function PenilaianGuruMapelPage() {
     setCellStatus((prev) => ({ ...prev, [cellKey]: "saving" }));
     try {
       let saved;
+      const nilaiLama = existing?.nilai;
+      const nilaiLamaAda =
+        typeof nilaiLama === "number" && nilaiLama !== -1 && !isNaN(nilaiLama);
       if (existing?.recordId) {
         saved = await db.update(
           "nilai_sumatif",
@@ -1308,6 +1449,19 @@ export default function PenilaianGuruMapelPage() {
         () => setCellStatus((prev) => ({ ...prev, [cellKey]: undefined })),
         1200,
       );
+      if (nilaiLamaAda && nilaiLama !== nilaiValue) {
+        catatRiwayat({
+          tipe: "sumatif",
+          aksi: "ubah",
+          siswa_id: siswaId,
+          kolom_id: lpId,
+          kolom_nama: lpList.find((l) => l.id === lpId)?.nama || "",
+          field: "nilai",
+          nilai_lama: nilaiLama,
+          nilai_baru: nilaiValue,
+          record_id: saved.id,
+        });
+      }
     } catch (err) {
       if (!err?.isAbort) {
         console.error(
@@ -1320,7 +1474,10 @@ export default function PenilaianGuruMapelPage() {
   }
 
   // ================= SIMPAN NILAI UJIAN =================
-  async function handleSaveUjian(siswaId, ujianId, rawValue) {
+  // `field` membedakan dua kolom pada ujian ASAS:
+  // - "nilai_nyata": angka asli sebelum di-up (tidak dipakai hitungan rapor)
+  // - "nilai"      : nilai rapor, boleh lebih tinggi dari nilai nyata
+  async function handleSaveUjian(siswaId, ujianId, rawValue, field = "nilai") {
     if (!ujianId || !selectedPloting || !selectedMapelId) return;
 
     // Guard: pastikan ujian ini boleh untuk mapel yang sedang aktif
@@ -1330,7 +1487,7 @@ export default function PenilaianGuruMapelPage() {
       return;
     }
 
-    const cellKey = `u-${ujianId}-${siswaId}`;
+    const cellKey = `u-${ujianId}-${siswaId}-${field}`;
     const existing = nilaiUjian[ujianId]?.[siswaId];
     const nilaiValue = rawValue === "" ? null : Number(rawValue);
 
@@ -1342,18 +1499,35 @@ export default function PenilaianGuruMapelPage() {
       return;
     }
     if (nilaiValue === null) return;
-    if (existing?.nilai === nilaiValue) return;
+    if (existing?.[field] === nilaiValue) return;
+
+    // Nilai rapor ASAS yang baru diisi pertama kali otomatis menyalin angka
+    // nyata. Saat guru mengubah nilai nyata, nilai rapor ikut turun hanya
+    // kalau sebelumnya sama dengan nilai nyata lama — nilai yang sudah di-up
+    // sengaja tidak diturunkan diam-diam.
+    const payload = { [field]: nilaiValue };
+    const patch = { [field]: nilaiValue };
+    const nyataLama =
+      typeof existing?.nilai_nyata === "number" ? existing.nilai_nyata : null;
+    const raporLama = typeof existing?.nilai === "number" ? existing.nilai : null;
+
+    if (field === "nilai_nyata") {
+      if (raporLama === null || raporLama === -1 || raporLama === nyataLama) {
+        payload.nilai = nilaiValue;
+        patch.nilai = nilaiValue;
+      }
+    } else if (nyataLama === null || nyataLama === -1) {
+      payload.nilai_nyata = nilaiValue;
+      patch.nilai_nyata = nilaiValue;
+    }
 
     setCellStatus((prev) => ({ ...prev, [cellKey]: "saving" }));
     try {
       let saved;
       if (existing?.recordId) {
-        saved = await db.update(
-          "nilai_ujian",
-          existing.recordId,
-          { nilai: nilaiValue },
-          { requestKey: null },
-        );
+        saved = await db.update("nilai_ujian", existing.recordId, payload, {
+          requestKey: null,
+        });
       } else {
         saved = await db.create(
           "nilai_ujian",
@@ -1362,7 +1536,7 @@ export default function PenilaianGuruMapelPage() {
             ploting_guru_id: selectedPloting.id,
             pengaturan_ujian_id: ujianId,
             mapel_id: selectedMapelId,
-            nilai: nilaiValue,
+            ...payload,
           },
           { requestKey: null },
         );
@@ -1372,7 +1546,7 @@ export default function PenilaianGuruMapelPage() {
         ...prev,
         [ujianId]: {
           ...prev[ujianId],
-          [siswaId]: { recordId: saved.id, nilai: nilaiValue },
+          [siswaId]: { ...(prev[ujianId]?.[siswaId] || {}), ...patch, recordId: saved.id },
         },
       }));
       setCellStatus((prev) => ({ ...prev, [cellKey]: "saved" }));
@@ -1380,6 +1554,21 @@ export default function PenilaianGuruMapelPage() {
         () => setCellStatus((prev) => ({ ...prev, [cellKey]: undefined })),
         1200,
       );
+
+      const lamaField = existing?.[field];
+      if (typeof lamaField === "number" && lamaField !== -1 && lamaField !== nilaiValue) {
+        catatRiwayat({
+          tipe: "ujian",
+          aksi: "ubah",
+          siswa_id: siswaId,
+          kolom_id: ujianId,
+          kolom_nama: ujianObj?.nama_ujian || "",
+          field,
+          nilai_lama: lamaField,
+          nilai_baru: nilaiValue,
+          record_id: saved.id,
+        });
+      }
     } catch (err) {
       if (!err?.isAbort) {
         console.error(
@@ -1824,8 +2013,9 @@ export default function PenilaianGuruMapelPage() {
   }
 
   // ================= DOWNLOAD TEMPLATE =================
-  async function handleDownloadTemplate() {
-    if (!selectedKelas || !selectedMapelId) return;
+  // Sheet formatif saja. `workbookIn` dipakai saat digabung dengan sheet lain.
+  async function handleDownloadTemplate(workbookIn = null) {
+    if (!selectedKelas || !selectedMapelId) return null;
     try {
       setDownloadingTemplate(true);
 
@@ -1833,8 +2023,8 @@ export default function PenilaianGuruMapelPage() {
       const CYAN = "FFE0FFFF";
       const YELLOW = "FFFFFF00";
 
-    const ExcelJS = await loadExcelJS();
-      const workbook = new ExcelJS.Workbook();
+      const ExcelJS = workbookIn ? null : await loadExcelJS();
+      const workbook = workbookIn || new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian";
       workbook.created = new Date();
 
@@ -1970,6 +2160,8 @@ export default function PenilaianGuruMapelPage() {
 
       sheet.views = [{ state: "frozen", xSplit: 3, ySplit: 3 }];
 
+      if (workbookIn) return workbook;
+
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -1985,24 +2177,27 @@ export default function PenilaianGuruMapelPage() {
     } catch (err) {
       console.error("Gagal download template:", err);
       showToast("Gagal mengunduh template", "error");
+      return null;
     } finally {
       setDownloadingTemplate(false);
     }
   }
 
   // ================= IMPORT FORMATIF (step 3, per kelas) =================
-  async function handleImportFormatif(file) {
-    if (!file || !selectedKelas || !selectedMapelId) return;
+  async function handleImportFormatif(file, workbookIn = null) {
+    if ((!file && !workbookIn) || !selectedKelas || !selectedMapelId) return;
     try {
       setImporting(true);
       setImportResult(null);
 
-      const arrayBuffer = await file.arrayBuffer();
-    const ExcelJS = await loadExcelJS();
-      const workbook = new ExcelJS.Workbook();
-      await workbook.xlsx.load(arrayBuffer);
+      const ExcelJS = workbookIn ? null : await loadExcelJS();
+      const workbook = workbookIn || new ExcelJS.Workbook();
+      if (!workbookIn) {
+        const arrayBuffer = await file.arrayBuffer();
+        await workbook.xlsx.load(arrayBuffer);
+      }
 
-      const sheet = workbook.worksheets[0];
+      const sheet = findSheet(workbook, "formatif") || workbook.worksheets[0];
       if (!sheet) throw new Error("Sheet tidak ditemukan pada file.");
 
       let tpHeaderRow = -1;
@@ -2245,8 +2440,591 @@ export default function PenilaianGuruMapelPage() {
   }
 
   /* ==============================================================
-     EXPORT EXCEL — 1 SHEET PER KELAS (TP + SUMATIF + UJIAN)
+     TEMPLATE & IMPOR NILAI SUMATIF / UJIAN
+     Template berisi daftar siswa + kolom nilai yang sudah terisi, supaya
+     guru bisa melengkapi di Excel lalu mengimpornya kembali. Nilai yang sudah
+     ada tidak ditimpa saat impor; hanya kolom kosong yang diisi.
      ============================================================== */
+  const nilaiKonteks = (tipe = importNilaiTipeRef.current) => {
+    if (tipe === "ujian") {
+      const ujian = ujianAktif.find((u) => u.id === selectedUjianId);
+      if (!ujian) return null;
+      const asas = ujian.jenis_ujian === "asas";
+      const namaUjian = ujian.nama_ujian || "Ujian";
+      // ASAS punya dua kolom: nilai nyata (acuan, tidak dipakai hitungan) dan
+      // nilai rapor (yang dipakai rapor). Ujian lain cukup satu kolom.
+      return {
+        tipe: "ujian",
+        judul: "NILAI UJIAN",
+        labelKolom: asas ? "UJIAN (ASAS)" : "UJIAN",
+        kolom: asas
+          ? [
+              { id: ujian.id, nama: `${namaUjian} — NYATA`, field: "nilai_nyata" },
+              { id: ujian.id, nama: `${namaUjian} — RAPOR`, field: "nilai" },
+            ]
+          : [{ id: ujian.id, nama: namaUjian, field: "nilai" }],
+        ambil: (siswa) =>
+          asas
+            ? [
+                nilaiUjian[ujian.id]?.[siswa.id]?.nilai_nyata,
+                nilaiUjian[ujian.id]?.[siswa.id]?.nilai,
+              ]
+            : [nilaiUjian[ujian.id]?.[siswa.id]?.nilai],
+      };
+    }
+    if (lpList.length === 0) return null;
+    return {
+      tipe: "sumatif",
+      judul: "NILAI SUMATIF",
+      kolom: lpList.map((l) => ({ id: l.id, nama: l.nama || "LP", field: "nilai" })),
+      labelKolom: "SUMATIF",
+      ambil: (siswa) => lpList.map((l) => nilaiSumatif[siswa.id]?.[l.id]?.nilai),
+    };
+  };
+
+  async function handleDownloadTemplateNilai(tipe, workbookIn = null) {
+    importNilaiTipeRef.current = tipe;
+    if (!pastikanOnline()) return null;
+    const konteks = nilaiKonteks();
+    if (!konteks || !selectedKelas) {
+      showToast(
+        tipe === "ujian"
+          ? "Pilih ujian dulu sebelum mengunduh template"
+          : "Tambahkan LP dulu sebelum mengunduh template",
+        "error",
+      );
+      return;
+    }
+
+    try {
+      setDownloadingTemplateNilai(true);
+      const ExcelJS = workbookIn ? null : await loadExcelJS();
+      const workbook = workbookIn || new ExcelJS.Workbook();
+      workbook.creator = "Sistem Penilaian";
+      workbook.created = new Date();
+
+      const GREEN = "FFD9EAD3";
+      const ORANGE = "FFFCE5CD";
+      const CYAN = "FFE0FFFF";
+      const YELLOW = "FFFFFF00";
+
+      const border = (cell) => {
+        cell.border = {
+          top: { style: "thin", color: { argb: "FF000000" } },
+          left: { style: "thin", color: { argb: "FF000000" } },
+          bottom: { style: "thin", color: { argb: "FF000000" } },
+          right: { style: "thin", color: { argb: "FF000000" } },
+        };
+      };
+      const styleHead = (cell, argb, horizontal = "center") => {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb } };
+        cell.font = { bold: true, color: { argb: "FF000000" }, size: 11 };
+        cell.alignment = { horizontal, vertical: "middle", wrapText: true };
+        border(cell);
+      };
+      const styleBody = (cell, horizontal = "center") => {
+        cell.alignment = { horizontal, vertical: "middle" };
+        border(cell);
+      };
+      const styleInput = (cell) => {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: CYAN } };
+        cell.alignment = { horizontal: "center", vertical: "middle" };
+        border(cell);
+      };
+      const styleFilled = (cell) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: YELLOW },
+        };
+        cell.alignment = { horizontal: "center", vertical: "middle" };
+        cell.font = { bold: true };
+        border(cell);
+      };
+
+      const kolomHeader = konteks.labelKolom;
+      const totalCols = 3 + konteks.kolom.length;
+      const sheet = workbook.addWorksheet(
+        `TEMPLATE ${tipe === "ujian" ? "UJIAN" : "SUMATIF"}`,
+      );
+
+      sheet.mergeCells(1, 1, 1, totalCols);
+      const titleCell = sheet.getCell(1, 1);
+      titleCell.value = `TEMPLATE ${konteks.judul} - ${mapel?.nama_mapel || ""} - ${selectedKelas.nama_kelas || ""}`;
+      titleCell.font = { bold: true, size: 14 };
+      titleCell.alignment = { horizontal: "center", vertical: "middle" };
+      sheet.getRow(1).height = 26;
+
+      const head1 = sheet.getRow(2);
+      const head2 = sheet.getRow(3);
+      head1.getCell(1).value = "NO";
+      head1.getCell(2).value = "NAMA SISWA";
+      head1.getCell(3).value = "NIS";
+      sheet.mergeCells(2, 1, 3, 1);
+      sheet.mergeCells(2, 2, 3, 2);
+      sheet.mergeCells(2, 3, 3, 3);
+
+      if (konteks.kolom.length > 1) {
+        sheet.mergeCells(2, 4, 2, 3 + konteks.kolom.length);
+      }
+      head1.getCell(4).value = kolomHeader;
+      konteks.kolom.forEach((k, i) => {
+        const col = 4 + i;
+        styleHead(head1.getCell(col), ORANGE);
+        head2.getCell(col).value = konteks.kolom.length > 1 ? k.nama : "NILAI";
+        styleHead(head2.getCell(col), ORANGE);
+        sheet.getColumn(col).width = 16;
+      });
+      [1, 2, 3].forEach((c) => {
+        styleHead(head1.getCell(c), GREEN, c === 2 ? "left" : "center");
+        styleHead(head2.getCell(c), GREEN, c === 2 ? "left" : "center");
+      });
+      sheet.getRow(2).height = 26;
+      sheet.getRow(3).height = 20;
+
+      siswaList.forEach((siswa, idx) => {
+        const row = sheet.getRow(4 + idx);
+        row.getCell(1).value = idx + 1;
+        row.getCell(2).value = siswa.nama_siswa;
+        row.getCell(3).value = siswa.nis || "";
+        styleBody(row.getCell(1));
+        styleBody(row.getCell(2), "left");
+        styleBody(row.getCell(3));
+
+        const nilaiPerKolom = konteks.ambil(siswa) || [];
+        konteks.kolom.forEach((_, i) => {
+          const cell = row.getCell(4 + i);
+          const v = nilaiPerKolom[i];
+          if (typeof v === "number" && !isNaN(v) && v !== -1) {
+            cell.value = v;
+            styleFilled(cell);
+          } else {
+            cell.value = null;
+            styleInput(cell);
+          }
+        });
+      });
+
+      sheet.getColumn(1).width = 6;
+      sheet.getColumn(2).width = 28;
+      sheet.getColumn(3).width = 14;
+      sheet.views = [{ state: "frozen", xSplit: 3, ySplit: 3 }];
+
+      if (workbookIn) return workbook;
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      saveAs(
+        blob,
+        `Template_${tipe === "ujian" ? "Ujian" : "Sumatif"}_${mapel?.nama_mapel || "Mapel"}_${selectedKelas.nama_kelas || "Kelas"}.xlsx`.replace(
+          /\s+/g,
+          "_",
+        ),
+      );
+      showToast("Template diunduh", "success");
+    } catch (err) {
+      console.error("Gagal unduh template:", err);
+      showToast("Gagal mengunduh template", "error");
+      return null;
+    } finally {
+      setDownloadingTemplateNilai(false);
+    }
+  }
+
+  // Satu pintu unduh template: sheet mengikuti `scope` (tab aktif) atau
+  // "semua" untuk ketiga sheet dalam satu file.
+  async function handleUnduhTemplateScope(scope) {
+    setTemplateScope(scope);
+    if (!selectedKelas || !selectedMapelId) return;
+    if (!pastikanOnline()) return;
+
+    const adaFormatif = siswaList.length > 0;
+    const adaSumatif = lpList.length > 0;
+    const adaUjian = Boolean(
+      ujianAktif.find((u) => u.id === selectedUjianId),
+    );
+
+    const mauFormatif = (scope === "semua" || scope === "formatif") && adaFormatif;
+    const mauSumatif = (scope === "semua" || scope === "sumatif") && adaSumatif;
+    const mauUjian = (scope === "semua" || scope === "ujian") && adaUjian;
+
+    if (!mauFormatif && !mauSumatif && !mauUjian) {
+      showToast(
+        scope === "ujian"
+          ? "Pilih ujian dulu sebelum mengunduh template"
+          : scope === "sumatif"
+            ? "Tambahkan LM dulu sebelum mengunduh template"
+            : "Belum ada data untuk membuat template",
+        "error",
+      );
+      return;
+    }
+
+    try {
+      setDownloadingTemplate(true);
+      const ExcelJS = await loadExcelJS();
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = "Sistem Penilaian";
+      workbook.created = new Date();
+
+      if (mauFormatif) {
+        const wb = await handleDownloadTemplate(workbook);
+        if (!wb) return;
+      }
+      if (mauSumatif) {
+        const wb = await handleDownloadTemplateNilai("sumatif", workbook);
+        if (!wb) return;
+      }
+      if (mauUjian) {
+        const wb = await handleDownloadTemplateNilai("ujian", workbook);
+        if (!wb) return;
+      }
+
+      if (workbook.worksheets.length === 0) {
+        throw new Error("Belum ada data untuk membuat template.");
+      }
+
+      const label =
+        scope === "formatif"
+          ? "Formatif"
+          : scope === "sumatif"
+            ? "Sumatif"
+            : scope === "ujian"
+              ? "Ujian"
+              : "Semua";
+      const buffer = await workbook.xlsx.writeBuffer();
+      saveAs(
+        new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }),
+        `Template_${label}_${mapel?.nama_mapel || "Mapel"}_${selectedKelas?.nama_kelas || "Kelas"}.xlsx`.replace(
+          /\s+/g,
+          "_",
+        ),
+      );
+      setShowTemplateDialog(false);
+      showToast("Template diunduh", "success");
+    } catch (err) {
+      console.error("Gagal unduh template:", err);
+      showToast(err?.message || "Gagal mengunduh template", "error");
+    } finally {
+      setDownloadingTemplate(false);
+    }
+  }
+
+  // Impor general: file boleh berisi sheet FORMATIF, SUMATIF, dan/atau UJIAN.
+  // Sheet mana pun yang ada diproses, jadi template scoped maupun gabungan
+  // sama-sama valid. Formatif langsung disimpan (hanya mengisi sel kosong),
+  // sumatif/ujian lewat konfirmasi yang sama seperti sebelumnya.
+  async function handleImporGeneral(file) {
+    if (!file || !selectedKelas) return;
+    if (!pastikanOnline()) return;
+
+    try {
+      setImporting(true);
+      setImportResult(null);
+      setImportNilaiResult(null);
+
+      const arrayBuffer = await file.arrayBuffer();
+      const ExcelJS = await loadExcelJS();
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(arrayBuffer);
+
+      let shFormatif = findSheet(workbook, "formatif");
+      const shSumatif = findSheet(workbook, "sumatif");
+      const shUjian = findSheet(workbook, "ujian");
+
+      // Template lama: satu sheet tanpa penanda nama.
+      if (!shFormatif && !shSumatif && !shUjian) {
+        const first = workbook.worksheets[0];
+        if (!first) throw new Error("Sheet tidak ditemukan pada file.");
+        if (hasTpHeader(first)) shFormatif = first;
+      }
+
+      if (!shFormatif && !shSumatif && !shUjian) {
+        throw new Error(
+          "Sheet FORMATIF, SUMATIF, atau UJIAN tidak ditemukan pada file.",
+        );
+      }
+
+      if (shFormatif) {
+        await handleImportFormatif(null, workbook);
+      }
+
+      const baris = [];
+      let kosong = 0;
+      let duplikat = 0;
+      for (const [tipe, sheet] of [
+        ["sumatif", shSumatif],
+        ["ujian", shUjian],
+      ]) {
+        if (!sheet) continue;
+        const ringkas = bacaSheetNilai(sheet, tipe);
+        if (!ringkas) continue;
+        baris.push(...ringkas.baris.map((b) => ({ ...b, tipe })));
+        kosong += ringkas.kosong;
+        duplikat += ringkas.duplikat;
+      }
+
+      if (baris.length > 0) {
+        setPendingImportNilai({
+          baris,
+          kosong,
+          duplikat,
+          fileName: file.name,
+        });
+      } else if (!shFormatif) {
+        showToast("Tidak ada nilai baru yang bisa diimpor", "error");
+      }
+    } catch (err) {
+      console.error("Gagal membaca file impor:", err);
+      showToast("Gagal membaca file: " + (err?.message || "tidak valid"), "error");
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  function hasTpHeader(sheet) {
+    for (let r = 1; r <= 5; r++) {
+      let found = false;
+      sheet.getRow(r).eachCell({ includeEmpty: false }, (cell) => {
+        if (/^TP\s*\d+$/i.test(String(cell.value || "").trim())) found = true;
+      });
+      if (found) return true;
+    }
+    return false;
+  }
+
+  // Resolusi kolom dari nama header di file, bukan dari tab yang terbuka.
+  // Jadi template apa pun (formatif/sumatif/ujian, scoped atau gabungan)
+  // bisa diimpor lewat satu tombol.
+  function namaKolomKeTarget(nama, tipe) {
+    const bersih = String(nama || "").trim();
+    if (!bersih) return null;
+
+    if (tipe === "sumatif") {
+      const lm = lpList.find((l) => normText(l.nama) === normText(bersih));
+      return lm
+        ? { id: lm.id, nama: lm.nama || "LP", field: "nilai" }
+        : null;
+    }
+
+    let field = "nilai";
+    let inti = bersih;
+    if (/\(nyata\)$/i.test(inti)) {
+      inti = inti.replace(/\(nyata\)$/i, "").trim();
+      field = "nilai_nyata";
+    } else if (/\(rapor\)$/i.test(inti)) {
+      inti = inti.replace(/\(rapor\)$/i, "").trim();
+      field = "nilai";
+    } else if (/—\s*NYATA$/i.test(inti)) {
+      inti = inti.replace(/—\s*NYATA$/i, "").trim();
+      field = "nilai_nyata";
+    } else if (/—\s*RAPOR$/i.test(inti)) {
+      inti = inti.replace(/—\s*RAPOR$/i, "").trim();
+      field = "nilai";
+    }
+
+    const ujian = ujianAktif.find(
+      (u) => normText(u.nama_ujian) === normText(inti),
+    );
+    if (!ujian) return null;
+    return { id: ujian.id, nama: bersih, field };
+  }
+
+  // Baca sheet SUMATIF/UJIAN jadi daftar baris siap simpan.
+  function bacaSheetNilai(sheet, tipe) {
+    const headerRow = sheet.getRow(3);
+    const kolomExcel = [];
+    headerRow.eachCell({ includeEmpty: false }, (cell, col) => {
+      if (col < 4) return;
+      const target = namaKolomKeTarget(readCellString(cell), tipe);
+      if (target) kolomExcel.push({ col, target });
+    });
+    if (kolomExcel.length === 0) return null;
+
+    const baris = [];
+    let kosong = 0;
+    let duplikat = 0;
+    for (let r = 4; r <= sheet.rowCount; r++) {
+      const row = sheet.getRow(r);
+      const namaSiswa = readCellString(row.getCell(2));
+      const nis = readCellString(row.getCell(3));
+      if (!namaSiswa && !nis) continue;
+
+      const siswa = siswaList.find(
+        (s) =>
+          (nis && normNis(s.nis) === normNis(nis)) ||
+          (namaSiswa && normText(s.nama_siswa) === normText(namaSiswa)),
+      );
+      if (!siswa) continue;
+
+      kolomExcel.forEach(({ col, target }) => {
+        const nilai = readCellNumber(row.getCell(col));
+        if (nilai === null) {
+          kosong++;
+          return;
+        }
+        if (nilai < 0 || nilai > 100) return;
+
+        const field = target.field || "nilai";
+        const sekarang =
+          tipe === "ujian"
+            ? nilaiUjian[target.id]?.[siswa.id]?.[field]
+            : nilaiSumatif[siswa.id]?.[target.id]?.nilai;
+        const sudahAda =
+          typeof sekarang === "number" && sekarang !== -1 && !isNaN(sekarang);
+        if (sudahAda) {
+          duplikat++;
+          return;
+        }
+        baris.push({
+          siswaId: siswa.id,
+          siswaNama: siswa.nama_siswa,
+          kolomId: target.id,
+          kolomNama: target.nama,
+          field,
+          nilai,
+        });
+      });
+    }
+
+    return { baris, kosong, duplikat };
+  }
+
+  async function jalankanImportNilai() {
+    const pending = pendingImportNilai;
+    if (!pending || pending.baris.length === 0) return;
+    if (!pastikanOnline()) return;
+
+    setImportingNilai(true);
+    try {
+      let tersimpan = 0;
+      const errors = [];
+
+      // UJIAN: ASAS punya dua kolom untuk satu record yang sama, jadi
+      // gabungkan per siswa supaya tidak membuat record dobel.
+      const barisUjian = pending.baris.filter((b) => b.tipe === "ujian");
+      const perSiswaUjian = new Map();
+      for (const b of barisUjian) {
+        const key = `${b.kolomId}|${b.siswaId}`;
+        if (!perSiswaUjian.has(key)) {
+          perSiswaUjian.set(key, {
+            nama: b.siswaNama,
+            ujianId: b.kolomId,
+            siswaId: b.siswaId,
+            fields: {},
+          });
+        }
+        perSiswaUjian.get(key).fields[b.field] = b.nilai;
+      }
+
+      for (const data of perSiswaUjian.values()) {
+        try {
+          const existing = nilaiUjian[data.ujianId]?.[data.siswaId];
+          const payload = { ...data.fields };
+          if (payload.nilai === undefined) {
+            const adaRapor =
+              typeof existing?.nilai === "number" &&
+              existing.nilai !== -1 &&
+              !isNaN(existing.nilai);
+            if (!adaRapor && typeof payload.nilai_nyata === "number") {
+              payload.nilai = payload.nilai_nyata;
+            }
+          }
+          if (existing?.recordId) {
+            await db.update("nilai_ujian", existing.recordId, payload, {
+              requestKey: null,
+            });
+          } else {
+            const saved = await db.create(
+              "nilai_ujian",
+              {
+                siswa_id: data.siswaId,
+                ploting_guru_id: selectedPloting?.id,
+                pengaturan_ujian_id: data.ujianId,
+                mapel_id: selectedMapelId,
+                ...payload,
+              },
+              { requestKey: null },
+            );
+            if (!nilaiUjian[data.ujianId]) nilaiUjian[data.ujianId] = {};
+            nilaiUjian[data.ujianId][data.siswaId] = { recordId: saved.id };
+          }
+          setNilaiUjian((prev) => ({
+            ...prev,
+            [data.ujianId]: {
+              ...prev[data.ujianId],
+              [data.siswaId]: {
+                ...(prev[data.ujianId]?.[data.siswaId] || {}),
+                ...payload,
+              },
+            },
+          }));
+          tersimpan += Object.keys(payload).length;
+        } catch (err) {
+          errors.push(`${data.nama}: ${err?.message || "gagal"}`);
+        }
+      }
+
+      // SUMATIF: satu baris = satu nilai per LM.
+      for (const b of pending.baris) {
+        if (b.tipe !== "sumatif") continue;
+        try {
+          const existing = nilaiSumatif[b.siswaId]?.[b.kolomId];
+          let recordId = existing?.recordId;
+          if (recordId) {
+            await db.update(
+              "nilai_sumatif",
+              recordId,
+              { nilai: b.nilai },
+              { requestKey: null },
+            );
+          } else {
+            const saved = await db.create(
+              "nilai_sumatif",
+              {
+                lm_id: b.kolomId,
+                siswa_id: b.siswaId,
+                kelas_id: selectedKelas.id,
+                nilai: b.nilai,
+              },
+              { requestKey: null },
+            );
+            recordId = saved.id;
+          }
+          setNilaiSumatif((prev) => ({
+            ...prev,
+            [b.siswaId]: {
+              ...prev[b.siswaId],
+              [b.kolomId]: { recordId, nilai: b.nilai },
+            },
+          }));
+          tersimpan++;
+        } catch (err) {
+          errors.push(
+            `${b.siswaNama} ${b.kolomNama}: ${err?.message || "gagal"}`,
+          );
+        }
+      }
+
+      setImportNilaiResult({
+        tipe: "campuran",
+        tersimpan,
+        dilewati: pending.duplikat,
+        kosong: pending.kosong,
+        errors,
+      });
+      setPendingImportNilai(null);
+      showToast(`${tersimpan} nilai diimpor`, "success");
+    } finally {
+      setImportingNilai(false);
+    }
+  }
+
+
   async function handleExportPerKelas() {
     if (!user?.id) return;
     try {
@@ -2443,12 +3221,16 @@ export default function PenilaianGuruMapelPage() {
           const mapelId = firstOf(n.mapel_id);
           if (!mapelIds.has(mapelId)) return;
           const nilai = numOrNull(n.nilai);
-          if (nilai === null) return;
+          const nyata = numOrNull(n.nilai_nyata);
+          if (nilai === null && nyata === null) return;
           const sid = firstOf(n.siswa_id);
           const perSiswa = uData.get(mapelId);
           if (!perSiswa) return;
           if (!perSiswa.has(sid)) perSiswa.set(sid, {});
-          perSiswa.get(sid)[ujianId] = nilai;
+          if (nilai !== null) perSiswa.get(sid)[`${ujianId}|nilai`] = nilai;
+          if (nyata !== null) {
+            perSiswa.get(sid)[`${ujianId}|nilai_nyata`] = nyata;
+          }
         });
 
         const maxTpGlobal = Math.max(0, ...maxTpByMapel.values());
@@ -2456,6 +3238,18 @@ export default function PenilaianGuruMapelPage() {
           0,
           ...Array.from(lmNamesByMapel.values()).map((arr) => arr.length),
         );
+
+        // Ujian ASAS menyumbang dua kolom: nilai nyata (acuan, tidak dipakai
+        // hitungan rapor) dan nilai rapor (yang dipakai rapor).
+        const ujianKolomList = [];
+        ujianKelas.forEach((u) => {
+          if (u.jenis_ujian === "asas") {
+            ujianKolomList.push({ ujian: u, field: "nilai_nyata" });
+            ujianKolomList.push({ ujian: u, field: "nilai" });
+          } else {
+            ujianKolomList.push({ ujian: u, field: "nilai" });
+          }
+        });
 
         const sheet = workbook.addWorksheet(
           safeSheetName(kelasItem.nama_kelas, usedNames),
@@ -2466,7 +3260,7 @@ export default function PenilaianGuruMapelPage() {
         const sumatifStart = tpEnd + 1;
         const sumatifEnd = tpEnd + maxLmGlobal;
         const ujianStart = sumatifEnd + 1;
-        const ujianEnd = sumatifEnd + ujianKelas.length;
+        const ujianEnd = sumatifEnd + ujianKolomList.length;
         const lastCol = ujianEnd;
 
         const h1 = sheet.getRow(1);
@@ -2501,14 +3295,18 @@ export default function PenilaianGuruMapelPage() {
           }
         }
 
-        if (ujianKelas.length > 0) {
-          if (ujianKelas.length > 1)
+        if (ujianKolomList.length > 0) {
+          if (ujianKolomList.length > 1)
             sheet.mergeCells(1, ujianStart, 1, ujianEnd);
           h1.getCell(ujianStart).value = "UJIAN";
-          ujianKelas.forEach((u, idx) => {
+          ujianKolomList.forEach((k, idx) => {
             styleHead(h1.getCell(ujianStart + idx), BLUE);
             h2.getCell(ujianStart + idx).value =
-              u.nama_ujian || `Ujian ${idx + 1}`;
+              k.field === "nilai_nyata"
+                ? `${k.ujian.nama_ujian || `Ujian ${idx + 1}`} (NYATA)`
+                : k.field === "nilai" && k.ujian.jenis_ujian === "asas"
+                  ? `${k.ujian.nama_ujian || `Ujian ${idx + 1}`} (RAPOR)`
+                  : k.ujian.nama_ujian || `Ujian ${idx + 1}`;
             styleHead(h2.getCell(ujianStart + idx), BLUE);
           });
         }
@@ -2580,11 +3378,11 @@ export default function PenilaianGuruMapelPage() {
               lmNames.forEach((nm, l) => {
                 row.getCell(sumatifStart + l).value = perLm[nm] ?? null;
               });
-              ujianKelas.forEach((u, n) => {
+              ujianKolomList.forEach((k, n) => {
                 // Isi hanya jika ujian ini berlaku untuk mapel ini
-                const boleh = ujianBolehUntukMapel(u, m);
+                const boleh = ujianBolehUntukMapel(k.ujian, m);
                 row.getCell(ujianStart + n).value = boleh
-                  ? (perUjian[u.id] ?? null)
+                  ? (perUjian[`${k.ujian.id}|${k.field}`] ?? null)
                   : null;
               });
               for (let c = 1; c <= lastCol; c++) {
@@ -2854,7 +3652,19 @@ export default function PenilaianGuruMapelPage() {
         const nm = ci.title || ci.sub;
         if (nm) sumatifCols.push({ col: ci.col, lmName: nm });
       } else if (g.toUpperCase() === "UJIAN") {
-        if (ci.sub) ujianCols.push({ col: ci.col, ujianKey: normKey(ci.sub) });
+        if (ci.sub) {
+          // Ujian ASAS dipecah dua kolom: "<nama> (NYATA)" dan "<nama> (RAPOR)".
+          let sub = String(ci.sub).trim();
+          let field = "nilai";
+          if (/\(nyata\)$/i.test(sub)) {
+            sub = sub.replace(/\(nyata\)$/i, "").trim();
+            field = "nilai_nyata";
+          } else if (/\(rapor\)$/i.test(sub)) {
+            sub = sub.replace(/\(rapor\)$/i, "").trim();
+            field = "nilai";
+          }
+          ujianCols.push({ col: ci.col, ujianKey: normKey(sub), field });
+        }
       }
     }
 
@@ -2912,6 +3722,7 @@ export default function PenilaianGuruMapelPage() {
     }
 
     const ujianColsResolved = [];
+    const seenUjianKol = new Set();
     for (const uc of ujianCols) {
       const u = ujianByKey.get(uc.ujianKey);
       if (!u) {
@@ -2920,7 +3731,11 @@ export default function PenilaianGuruMapelPage() {
         );
         continue;
       }
-      ujianColsResolved.push({ col: uc.col, ujian: u });
+      const field = uc.field === "nilai_nyata" ? "nilai_nyata" : "nilai";
+      const key = `${u.id}|${field}`;
+      if (seenUjianKol.has(key)) continue;
+      seenUjianKol.add(key);
+      ujianColsResolved.push({ col: uc.col, ujian: u, field });
     }
 
     const colByTpK = new Map();
@@ -2931,6 +3746,7 @@ export default function PenilaianGuruMapelPage() {
 
     const lastRow = sheet.rowCount;
     const tasks = [];
+    const cleared = [];
 
     for (let r = dataStartRow; r <= lastRow; r++) {
       const row = sheet.getRow(r);
@@ -2984,6 +3800,19 @@ export default function PenilaianGuruMapelPage() {
               payload[kField] = -1;
               hasChange = true;
               result.formatif.cleared++;
+              cleared.push({
+                tipe: "formatif",
+                aksi: "ubah",
+                siswa_id: siswa.id,
+                kelas_id: targetKelas.id,
+                mapel_id: targetMapel.id,
+                kolom_id: tp.id,
+                kolom_nama: tpNo,
+                field: kField,
+                nilai_lama: curVal,
+                nilai_baru: -1,
+                record_id: existing?.recordId || "",
+              });
             }
           }
         }
@@ -3072,6 +3901,19 @@ export default function PenilaianGuruMapelPage() {
           });
         } else {
           if (curFilled && existing?.recordId) {
+            cleared.push({
+              tipe: "sumatif",
+              aksi: "ubah",
+              siswa_id: siswa.id,
+              kelas_id: targetKelas.id,
+              mapel_id: targetMapel.id,
+              kolom_id: lm.id,
+              kolom_nama: lm.nama || "",
+              field: "nilai",
+              nilai_lama: curVal,
+              nilai_baru: -1,
+              record_id: existing.recordId,
+            });
             tasks.push(async () => {
               try {
                 await db.update(
@@ -3097,10 +3939,11 @@ export default function PenilaianGuruMapelPage() {
 
       // UJIAN
       for (const uc of ujianColsResolved) {
+        const field = uc.field === "nilai_nyata" ? "nilai_nyata" : "nilai";
         const raw = readCellNumber(row.getCell(uc.col));
         const excelFilled = raw !== null && raw >= 0 && raw <= 100;
         const existing = nuMap[uc.ujian.id]?.[siswa.id];
-        const curVal = existing?.nilai;
+        const curVal = existing?.[field];
         const curFilled = typeof curVal === "number" && curVal !== -1;
         const ujian = uc.ujian;
 
@@ -3111,12 +3954,20 @@ export default function PenilaianGuruMapelPage() {
           }
           tasks.push(async () => {
             try {
+              // Derive nilai rapor saat mengisi nilai nyata dan rapor belum ada.
+              const patch = { [field]: raw };
+              if (
+                field === "nilai_nyata" &&
+                !(typeof existing?.nilai === "number" && existing.nilai !== -1)
+              ) {
+                patch.nilai = raw;
+              }
               let saved;
               if (existing?.recordId) {
                 saved = await db.update(
                   "nilai_ujian",
                   existing.recordId,
-                  { nilai: raw },
+                  patch,
                   { requestKey: null },
                 );
               } else {
@@ -3126,13 +3977,19 @@ export default function PenilaianGuruMapelPage() {
                     siswa_id: siswa.id,
                     pengaturan_ujian_id: ujian.id,
                     mapel_id: targetMapel.id,
-                    nilai: raw,
+                    nilai: patch.nilai ?? -1,
+                    nilai_nyata: patch.nilai_nyata ?? -1,
                   },
                   { requestKey: null },
                 );
               }
               if (!nuMap[ujian.id]) nuMap[ujian.id] = {};
-              nuMap[ujian.id][siswa.id] = { recordId: saved.id, nilai: raw };
+              const prev = nuMap[ujian.id][siswa.id] || { recordId: saved.id };
+              nuMap[ujian.id][siswa.id] = {
+                ...prev,
+                recordId: saved.id,
+                ...patch,
+              };
               result.ujian.saved++;
             } catch (err) {
               result.ujian.errors.push(
@@ -3147,12 +4004,12 @@ export default function PenilaianGuruMapelPage() {
                 await db.update(
                   "nilai_ujian",
                   existing.recordId,
-                  { nilai: -1 },
+                  { [field]: -1 },
                   { requestKey: null },
                 );
                 nuMap[ujian.id][siswa.id] = {
-                  recordId: existing.recordId,
-                  nilai: -1,
+                  ...existing,
+                  [field]: -1,
                 };
                 result.ujian.cleared++;
               } catch (err) {
@@ -3167,6 +4024,7 @@ export default function PenilaianGuruMapelPage() {
     }
 
     await runPool(tasks, 6);
+    if (cleared.length > 0) catatRiwayat(cleared);
     return result;
   }
 
@@ -3765,7 +4623,22 @@ export default function PenilaianGuruMapelPage() {
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     e.target.value = "";
-                    if (file) handleImportAllKelas(file);
+                    if (file) {
+                      if (!pastikanOnline()) return;
+                      setKonfirmasiAksi({
+                        jenis: "importKelas",
+                        file,
+                        judul: "Import nilai per kelas?",
+                        pesan:
+                          "File akan dibaca dan nilai pada setiap sheet dimasukkan ke kelas yang cocok. Nilai kosong di Excel bisa mengosongkan nilai yang sudah ada.",
+                        tombolLabel: "Lanjut import",
+                        ringkasan: [
+                          `File: ${file.name}`,
+                          `Mapel: ${mapel?.nama_mapel || "-"}`,
+                          `${kelasOptions.length} kelas pada mapel ini`,
+                        ],
+                      });
+                    }
                   }}
                 />
 
@@ -3786,7 +4659,21 @@ export default function PenilaianGuruMapelPage() {
 
                 <button
                   type="button"
-                  onClick={handleExportPerKelas}
+                  onClick={() => {
+                    if (!pastikanOnline()) return;
+                    setKonfirmasiAksi({
+                      jenis: "exportKelas",
+                      judul: "Export nilai mentah?",
+                      pesan:
+                        "Seluruh nilai mentah mapel ini untuk semua kelas yang Anda ajar akan disusun menjadi satu file Excel.",
+                      tombolLabel: "Lanjut export",
+                      ringkasan: [
+                        `Mapel: ${mapel?.nama_mapel || "-"}`,
+                        `${kelasOptions.length} kelas`,
+                        "File berisi formatif, sumatif, dan ujian",
+                      ],
+                    });
+                  }}
                   disabled={
                     exporting ||
                     loadingKelasOptions ||
@@ -4177,6 +5064,17 @@ export default function PenilaianGuruMapelPage() {
                 </option>
               ))}
             </select>
+
+            {!isTahsin && (
+              <button
+                type="button"
+                onClick={() => setShowRiwayat(true)}
+                className={`${BTN_OUTLINE} ml-auto`}
+              >
+                <Icon name="swap" />
+                Riwayat perubahan
+              </button>
+            )}
           </div>
 
           {isTahsin ? (
@@ -4200,7 +5098,10 @@ export default function PenilaianGuruMapelPage() {
                     >
                       <button
                         type="button"
-                        onClick={() => setShowTemplateDialog(true)}
+                        onClick={() => {
+                          setTemplateScope("formatif");
+                          setShowTemplateDialog(true);
+                        }}
                         className={BTN_OUTLINE}
                       >
                         <Icon name="download" />
@@ -4208,22 +5109,22 @@ export default function PenilaianGuruMapelPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => importInputRef.current?.click()}
-                        disabled={importing}
+                        onClick={() => importGuruRef.current?.click()}
+                        disabled={importing || importingNilai}
                         className={BTN_OUTLINE}
                       >
                         <Icon name="upload" />
-                        {importing ? "Mengimpor..." : "Impor"}
+                        {importing || importingNilai ? "Mengimpor..." : "Impor"}
                       </button>
                       <input
-                        ref={importInputRef}
+                        ref={importGuruRef}
                         type="file"
                         accept=".xlsx,.xls"
                         className="hidden"
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           e.target.value = "";
-                          if (file) handleImportFormatif(file);
+                          if (file) handleImporGeneral(file);
                         }}
                       />
 
@@ -4321,6 +5222,24 @@ export default function PenilaianGuruMapelPage() {
                       title="Lingkup materi (LP)"
                       description="Nilai sumatif dihitung dari rata-rata nilai LP yang terisi."
                     >
+                      <button
+                        type="button"
+                        onClick={() => handleUnduhTemplateScope("sumatif")}
+                        disabled={downloadingTemplate || lpList.length === 0}
+                        className={BTN_OUTLINE}
+                      >
+                        <Icon name="download" />
+                        {downloadingTemplate ? "Mengunduh..." : "Template"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => importGuruRef.current?.click()}
+                        disabled={importing || importingNilai || lpList.length === 0}
+                        className={BTN_OUTLINE}
+                      >
+                        <Icon name="upload" />
+                        {importing || importingNilai ? "Memproses..." : "Impor"}
+                      </button>
                       <button
                         type="button"
                         onClick={() => setShowAddLp((v) => !v)}
@@ -4489,6 +5408,30 @@ export default function PenilaianGuruMapelPage() {
                           </div>
 
                           <div className={`${CARD} overflow-hidden`}>
+                            <div className="flex flex-wrap items-center justify-end gap-2 border-b border-slate-100 px-4 py-3">
+                              <button
+                                type="button"
+                                onClick={() => handleUnduhTemplateScope("ujian")}
+                                disabled={downloadingTemplate || !ujianTerpilih}
+                                className={BTN_OUTLINE}
+                              >
+                                <Icon name="download" />
+                                {downloadingTemplate
+                                  ? "Mengunduh..."
+                                  : "Template"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => importGuruRef.current?.click()}
+                                disabled={importing || importingNilai}
+                                className={BTN_OUTLINE}
+                              >
+                                <Icon name="upload" />
+                                {importing || importingNilai
+                                  ? "Memproses..."
+                                  : "Impor"}
+                              </button>
+                            </div>
                             <UjianTable
                               siswaList={siswaList}
                               ujianList={ujianTerpilih ? [ujianTerpilih] : []}
@@ -4519,7 +5462,21 @@ export default function PenilaianGuruMapelPage() {
                     >
                       <button
                         type="button"
-                        onClick={handleExportRapor}
+                        onClick={() => {
+                          if (!pastikanOnline()) return;
+                          setKonfirmasiAksi({
+                            jenis: "exportRapor",
+                            judul: "Export rekap nilai rapor?",
+                            pesan:
+                              "Rekap nilai formatif, sumatif, UTS, dan UAS kelas ini akan diunduh sebagai file Excel.",
+                            tombolLabel: "Lanjut export",
+                            ringkasan: [
+                              `Kelas: ${selectedKelas?.nama_kelas || "-"}`,
+                              `Mapel: ${mapel?.nama_mapel || "-"}`,
+                              `${siswaList.length} siswa`,
+                            ],
+                          });
+                        }}
                         disabled={
                           exportingRapor ||
                           loadingDetail ||
@@ -4606,6 +5563,154 @@ export default function PenilaianGuruMapelPage() {
         </Modal>
       )}
 
+      {/* KONFIRMASI 2 LANGKAH: IMPOR NILAI */}
+      <ConfirmDuaLangkah
+        open={Boolean(pendingImportNilai)}
+        judul="Impor nilai dari file?"
+        pesan="Nilai pada file akan disimpan ke kelas ini. Nilai yang sudah terisi tidak ditimpa."
+        tone="red"
+        tombolLabel="Lanjut impor"
+        sedangProses={importingNilai}
+        ringkasan={
+          pendingImportNilai
+            ? [
+                `File: ${pendingImportNilai.fileName}`,
+                `${pendingImportNilai.baris.length} nilai akan diisi`,
+                `${pendingImportNilai.duplikat} dilewati (sudah ada nilai)`,
+                `${pendingImportNilai.kosong} sel kosong diabaikan`,
+                `Kelas: ${selectedKelas?.nama_kelas || "-"}`,
+                `Mapel: ${mapel?.nama_mapel || "-"}`,
+              ]
+            : []
+        }
+        onBatal={() => setPendingImportNilai(null)}
+        onKonfirmasi={jalankanImportNilai}
+      />
+
+      {/* HASIL IMPOR NILAI */}
+      {importNilaiResult && (
+        <Modal size="max-w-md" onClose={() => setImportNilaiResult(null)}>
+          <ModalHeader
+            title="Hasil impor nilai"
+            subtitle="Nilai yang sudah terisi tidak ditimpa."
+            onClose={() => setImportNilaiResult(null)}
+          />
+          <div className="space-y-4 overflow-y-auto p-5">
+            <div className="grid grid-cols-3 gap-2">
+              <StatBox
+                tone="emerald"
+                value={importNilaiResult.tersimpan}
+                label="Nilai disimpan"
+              />
+              <StatBox
+                tone="amber"
+                value={importNilaiResult.dilewati}
+                label="Dilewati"
+              />
+              <StatBox
+                tone="slate"
+                value={importNilaiResult.kosong}
+                label="Sel kosong"
+              />
+            </div>
+            <ErrorList title="Peringatan" items={importNilaiResult.errors} />
+          </div>
+          <ModalFooter>
+            <button
+              type="button"
+              onClick={() => setImportNilaiResult(null)}
+              className={BTN_PRIMARY}
+            >
+              Tutup
+            </button>
+          </ModalFooter>
+        </Modal>
+      )}
+
+      {/* KONFIRMASI 2 LANGKAH: EXPORT / IMPORT PER KELAS */}
+      <ConfirmDuaLangkah
+        open={Boolean(konfirmasiAksi)}
+        judul={konfirmasiAksi?.judul || ""}
+        pesan={konfirmasiAksi?.pesan || ""}
+        ringkasan={konfirmasiAksi?.ringkasan || []}
+        tombolLabel={konfirmasiAksi?.tombolLabel || "Lanjut"}
+        tone="blue"
+        sedangProses={sedangProsesAksi}
+        onBatal={() => setKonfirmasiAksi(null)}
+        onKonfirmasi={async () => {
+          const aksi = konfirmasiAksi;
+          if (!aksi) return;
+          setSedangProsesAksi(true);
+          try {
+            setKonfirmasiAksi(null);
+            if (aksi.jenis === "importKelas") await handleImportAllKelas(aksi.file);
+            else if (aksi.jenis === "exportKelas") await handleExportPerKelas();
+            else if (aksi.jenis === "exportRapor") await handleExportRapor();
+          } finally {
+            setSedangProsesAksi(false);
+          }
+        }}
+      />
+
+      {/* MODAL RIWAYAT PERUBAHAN NILAI */}
+      {showRiwayat && (
+        <Modal size="max-w-4xl" onClose={() => setShowRiwayat(false)}>
+          <ModalHeader
+            title="Riwayat perubahan nilai"
+            subtitle="Hanya nilai yang diubah atau terhapus yang tercatat. Nilai baru tidak perlu riwayat."
+            onClose={() => setShowRiwayat(false)}
+          />
+          <div className="flex-1 overflow-y-auto p-5">
+            <RiwayatNilaiPanel
+              kelasId={selectedKelas?.id}
+              mapelId={selectedMapelId}
+              tahunAjaranId={selectedSemesterId}
+              mapelNama={mapel?.nama_mapel}
+              kelasNama={selectedKelas?.nama_kelas}
+              refreshKey={riwayatVersion}
+              onDipulihkan={(record, log) => {
+                if (!record) return;
+                if (record.tipe === "formatif") {
+                  setNilaiFormatif((prev) => ({
+                    ...prev,
+                    [log.siswa_id]: {
+                      ...prev[log.siswa_id],
+                      [log.kolom_id]: {
+                        ...(prev[log.siswa_id]?.[log.kolom_id] || {}),
+                        [record.field]: record.nilai,
+                      },
+                    },
+                  }));
+                } else if (record.tipe === "ujian") {
+                  setNilaiUjian((prev) => ({
+                    ...prev,
+                    [log.kolom_id]: {
+                      ...prev[log.kolom_id],
+                      [log.siswa_id]: {
+                        ...(prev[log.kolom_id]?.[log.siswa_id] || {}),
+                        [record.field]: record.nilai,
+                      },
+                    },
+                  }));
+                } else {
+                  setNilaiSumatif((prev) => ({
+                    ...prev,
+                    [log.siswa_id]: {
+                      ...prev[log.siswa_id],
+                      [log.kolom_id]: {
+                        ...(prev[log.siswa_id]?.[log.kolom_id] || {}),
+                        nilai: record.nilai,
+                      },
+                    },
+                  }));
+                }
+                showToast("Nilai dipulihkan", "success");
+              }}
+            />
+          </div>
+        </Modal>
+      )}
+
       {/* MODAL DOWNLOAD TEMPLATE */}
       {showTemplateDialog && (
         <Modal
@@ -4613,12 +5718,43 @@ export default function PenilaianGuruMapelPage() {
           onClose={() => !downloadingTemplate && setShowTemplateDialog(false)}
         >
           <ModalHeader
-            title="Unduh template formatif"
-            subtitle="Pilih jumlah TP dan jumlah kriteria (K) per TP."
+            title="Unduh template nilai"
+            subtitle="Pilih sheet yang mau diunduh. File yang sama bisa diimpor lewat tombol Impor."
             onClose={() => setShowTemplateDialog(false)}
             disabled={downloadingTemplate}
           />
           <div className="space-y-4 overflow-y-auto p-5">
+            <div>
+              <span className="mb-1.5 block text-xs font-semibold text-slate-600">
+                Sheet yang diunduh
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  ["formatif", "Formatif"],
+                  ["sumatif", "Sumatif"],
+                  ["ujian", "Ujian"],
+                  ["semua", "Semua"],
+                ].map(([nilai, label]) => (
+                  <button
+                    key={nilai}
+                    type="button"
+                    onClick={() => setTemplateScope(nilai)}
+                    className={`h-9 rounded-lg border text-sm font-semibold transition-colors ${
+                      templateScope === nilai
+                        ? "border-blue-600 bg-blue-600 text-white"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {templateScope === "ujian" && !ujianTerpilih && (
+                <p className="mt-2 text-xs text-amber-600">
+                  Pilih ujian dulu di tab Ujian sebelum mengunduh template ujian.
+                </p>
+              )}
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold text-slate-600">
@@ -4681,7 +5817,7 @@ export default function PenilaianGuruMapelPage() {
             </button>
             <button
               type="button"
-              onClick={handleDownloadTemplate}
+              onClick={() => handleUnduhTemplateScope(templateScope)}
               disabled={downloadingTemplate}
               className={BTN_PRIMARY}
             >

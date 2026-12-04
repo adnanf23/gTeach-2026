@@ -168,12 +168,15 @@ export async function findAbsensiBySiswaRange({ siswaId, mulai, akhir }) {
   });
 }
 
-// Catatan: koleksi nilai_ekskul tidak punya field `created`, jadi tidak bisa
-// dibatasi tanggal rapor di server (filter `created` akan ditolak 400).
-export async function findNilaiEkskulBySiswa(siswaId) {
+// Ploting ekskul siswa untuk satu semester. Catatannya per rapor, dipilih
+// pemanggil lewat `catatan_ujian[ujian.id]`.
+export async function findEkskulSiswa(siswaId, tahunAjaranId) {
   const pb = await getServerPb();
-  return pb.collection("nilai_ekskul").getFullList({
-    filter: `siswa_id = "${siswaId}"`,
+  return pb.collection("ekskul_siswa").getFullList({
+    filter:
+      `siswa_id = "${siswaId}"` +
+      (tahunAjaranId ? ` && tahun_ajaran_id = "${tahunAjaranId}"` : ""),
+    expand: "ekskul_id",
     requestKey: null,
   });
 }

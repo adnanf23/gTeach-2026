@@ -3,6 +3,8 @@
 // Lembar rapor akademik (2 halaman). Dipisah dari halaman preview supaya bisa
 // dipakai ulang, termasuk saat membuat PDF massal (backup nilai).
 import ttdKepsekAsset from "@/assets/TTD BUNDA AHDA_STAMPEL_BOLD.png";
+import { useRaporFit } from "@/lib/rapor-fit";
+import RaporFooter from "@/components/organism/rapor/RaporFooter";
 
 const MAX_MAPEL_HAL1 = 8;
 const toArray = (v) => (Array.isArray(v) ? v : v ? [v] : []);
@@ -83,12 +85,15 @@ export default function RaporPreview({ siswa, rapor, innerRef, jenisUjian }) {
   const isAsas = String(jenisUjian || "").trim().toLowerCase() === "asas";
   const nilai = toArray(rapor.nilai);
   const ekskul = toArray(rapor.ekstrakurikuler);
-  const ekskulRows = ekskul.length
-    ? ekskul
-    : [
-        { nama: "-", keterangan: "-" },
-        { nama: "-", keterangan: "-" },
-      ];
+  const sheetRef = useRaporFit([nilai.length, ekskul.length, rapor.catatan]);
+  const pasangRef = (el) => {
+    sheetRef.current = el;
+    if (innerRef) innerRef.current = el;
+  };
+  // Tabel ekskul selalu 2 baris sesuai acuan cetak: siswa dengan 1 ekskul
+  // tetap memakai 2 baris, baris kedua diisi "-".
+  const ekskulRows = [...ekskul.slice(0, 2)];
+  while (ekskulRows.length < 2) ekskulRows.push({ nama: "-", keterangan: "-" });
 
   const nilaiHal1 = nilai.slice(0, MAX_MAPEL_HAL1);
   const nilaiHal2 = nilai.slice(MAX_MAPEL_HAL1);
@@ -113,7 +118,7 @@ export default function RaporPreview({ siswa, rapor, innerRef, jenisUjian }) {
   const ttdKepsekSrc = ttdKepsekAsset?.src || null;
 
   return (
-    <div className="rapor-sheet" ref={innerRef}>
+    <div className="rapor-sheet" ref={pasangRef}>
       {/* ══════════════ HALAMAN 1 ══════════════ */}
       <div className="page page-1">
         <h1 className="rapor-title">
@@ -162,6 +167,11 @@ export default function RaporPreview({ siswa, rapor, innerRef, jenisUjian }) {
         </table>
 
         <NilaiTable rows={nilaiHal1} startIndex={0} rowH={rowH1} capFs={capFs} />
+        <RaporFooter
+          kelas={rapor.kelas}
+          namaSiswa={siswa.nama_siswa}
+          halaman={1}
+        />
       </div>
 
       {/* ══════════════ HALAMAN 2 ══════════════ */}
@@ -177,7 +187,22 @@ export default function RaporPreview({ siswa, rapor, innerRef, jenisUjian }) {
           </>
         )}
 
-        <table className="rapor-table ekskul-table">
+        {isAsas && (
+          <table className="rapor-table catatan-table">
+            <thead>
+              <tr>
+                <th>CATATAN KOKURIKULER</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="catatan">{rapor.kokurikuler || "-"}</td>
+              </tr>
+            </tbody>
+          </table>
+        )}
+
+        <table className={`rapor-table ekskul-table${isAsas ? " gap-top" : ""}`}>
           <thead>
             <tr>
               <th style={{ width: "6%" }}>No</th>
@@ -206,21 +231,6 @@ export default function RaporPreview({ siswa, rapor, innerRef, jenisUjian }) {
             <tbody>
               <tr>
                 <td className="catatan">{rapor.catatan || "-"}</td>
-              </tr>
-            </tbody>
-          </table>
-        )}
-
-        {isAsas && (
-          <table className="rapor-table gap-top catatan-table">
-            <thead>
-              <tr>
-                <th>CATATAN KOKURIKULER</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="catatan">{rapor.kokurikuler || "-"}</td>
               </tr>
             </tbody>
           </table>
@@ -322,6 +332,11 @@ export default function RaporPreview({ siswa, rapor, innerRef, jenisUjian }) {
             <p>{rapor.kepala_sekolah || "-"}</p>
           </div>
         </div>
+        <RaporFooter
+          kelas={rapor.kelas}
+          namaSiswa={siswa.nama_siswa}
+          halaman={2}
+        />
       </div>
     </div>
   );
@@ -415,6 +430,25 @@ export const RAPOR_CSS = `
       border-radius: 2px;
     }
     .page + .page { margin-top: 0; }
+
+    /* ── Footer halaman (garis tipis + kelas / nomor halaman) ── */
+    .page-footer {
+      position: absolute;
+      left: 8mm;
+      right: 8mm;
+      bottom: 3mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 2px;
+      border-top: 0.4pt solid #000000;
+      font-size: 8pt;
+      line-height: 1.2;
+      color: #000000;
+      -webkit-text-fill-color: #000000;
+    }
+
 
     .rapor-title {
       text-align: center;
@@ -708,8 +742,9 @@ export const RAPOR_CSS = `
 
       .page {
         width: 100%;
-        height: auto;
-        min-height: 0;
+        /* area cetak F4 (330mm) dikurangi margin @page 8mm atas+bawah */
+        height: 314mm;
+        min-height: 314mm;
         padding: 0;
         box-shadow: none !important;
         border-radius: 0;
@@ -720,6 +755,14 @@ export const RAPOR_CSS = `
         margin-top: 0;
         break-before: page;
         page-break-before: always;
+      }
+      /* footer menempel di dasar kertas, di gutter margin @page */
+      .page-footer {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -6mm;
+        margin-top: 0;
       }
       /* rapor tahfizh (template kombinasi) mulai di kertas baru */
       .rapor-sheet + .rt-root {

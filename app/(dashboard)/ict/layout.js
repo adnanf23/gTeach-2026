@@ -241,6 +241,35 @@ const NAV_SECTIONS = [
         ],
       },
       {
+        type: "group",
+        key: "ekskul",
+        label: "Ekstrakurikuler",
+        icon: "kasus",
+        children: [
+          {
+            type: "item",
+            key: "ploting_ekskul",
+            label: "Ploting Ekskul",
+            href: "/ict/akademik/ekskul/ploting-ekskul",
+            icon: "nilai",
+          },
+          {
+            type: "item",
+            key: "catatan_ekskul",
+            label: "Catatan Ekskul",
+            href: "/ict/akademik/ekskul/catatan-ekskul",
+            icon: "catatan",
+          },
+          {
+            type: "item",
+            key: "master_ekskul",
+            label: "Master Ekskul",
+            href: "/ict/akademik/ekskul/master-ekskul",
+            icon: "mapel",
+          },
+        ],
+      },
+      {
         type: "item",
         key: "catatan-kasus",
         label: "Catatan Kasus",

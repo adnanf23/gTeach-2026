@@ -162,6 +162,7 @@ export async function getPenilaianDetail({ userId, mapelId, tahunAjaranId }) {
         nilaiUjian[n.pengaturan_ujian_id][n.siswa_id] = {
           recordId: n.id,
           nilai: n.nilai,
+          nilai_nyata: n.nilai_nyata,
         };
       });
     }
