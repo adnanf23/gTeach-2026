@@ -174,7 +174,9 @@
       "Shell(npx eslint app/(dashboard)/ict/ujian/manajemen-ujian/page.js app/(dashboard)/ict/rapor/pengaturan/page.js app/(dashboard)/admin/ujian/manajemen-ujian/page.js app/(dashboard)/admin/rapor/pengaturan/page.js 2 >& 1)",
       "Shell(cd \"/home/kingx23/Documents/SD gGans/website administrasi kelas/gTeach Web App/gteach\" && git stash list | head -2; mkdir -p /tmp/orig-check && git show HEAD:\"app/(dashboard)/admin/rapor/pengaturan/page.js\" > /tmp/orig-check/orig-admin-rapor.js && git show HEAD:\"app/(dashboard)/ict/rapor/pengaturan/page.js\" > /tmp/orig-check/orig-ict-rapor.js && npx eslint --no-ignore /tmp/orig-check/*.js 2>&1 | tail -8)",
       "Shell(cmd:*)",
-      "Shell(python3 -c  import json d=json.load(open('pb_data/pb_schema.json')) print(len(d),'collections') print(', '.join(c['name'] for c in d)) )"
+      "Shell(python3 -c  import json d=json.load(open('pb_data/pb_schema.json')) print(len(d),'collections') print(', '.join(c['name'] for c in d)) )",
+      "Shell(curl -s -m 3 http://127.0.0.1:8090/api/health)",
+      "Shell(python3 -c  import json d=json.load(open('pb_data/pb_schema.json')) for c in d: n=c.get('name') if n in ('nilai_formatif','nilai_sumatif','nilai_ujian','nilai_ahb_snapshot','lingkup_materi','tujuan_pembelajaran'): print('===',n) for f in c.get('fields') or []: print(' ',f.get('name'),'|',f.get('type'),'|',(f.get('maxSelect') if f.get('type')=='relation' else '')) )"
     ],
     "deny": [],
     "defaultMode": "default"

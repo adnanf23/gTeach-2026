@@ -79,6 +79,13 @@ const NAV_GROUPS = [
     icon: "kelas",
     standalone: true,
   },
+  {
+    key: "capaian_kompetensi",
+    label: "Capaian Kompetensi",
+    href: "/guru-mapel/rapor/capaian-kompetensi",
+    icon: "nilai",
+    standalone: true,
+  },
 ];
 
 const PROFILE_NAV = [
@@ -100,15 +107,15 @@ const shortenName = (full) => {
 const navClass = (isActive) =>
   `w-full flex cursor-pointer items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-[13px] transition-all ${
     isActive
-      ? "bg-[#3b6ef5] text-white font-medium shadow-[0_8px_18px_rgba(59,110,245,0.35)]"
-      : "text-gray-600 hover:bg-gray-100 hover:text-gray-900 active:bg-gray-200"
+      ? "bg-indigo-600 text-white font-medium shadow-[0_8px_18px_rgba(79,70,229,0.35)]"
+      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200"
   }`;
 
 const navIconClass = (isActive) =>
-  `flex-shrink-0 ${isActive ? "text-white" : "text-gray-400"}`;
+  `flex-shrink-0 ${isActive ? "text-white" : "text-slate-400"}`;
 
 const SectionLabel = ({ children }) => (
-  <p className="px-3.5 pt-4 pb-2 text-[10px] font-medium text-gray-400 uppercase tracking-wider">
+  <p className="px-3.5 pt-4 pb-2 text-[10px] font-medium text-slate-400 uppercase tracking-wider">
     {children}
   </p>
 );
@@ -142,10 +149,10 @@ const SidebarContent = ({
       {/* Logo */}
       <div className="flex items-center gap-2.5 px-5 pt-5 pb-2">
         <div className="min-w-0">
-          <h1 className="text-[16px] font-bold text-gray-800 leading-tight truncate">
+          <h1 className="text-[16px] font-bold text-slate-800 leading-tight truncate">
             gTech Academic
           </h1>
-          <p className="text-[10.5px] text-gray-400 capitalize">
+          <p className="text-[10.5px] text-slate-400 capitalize">
             {user?.role ?? ""}
           </p>
         </div>
@@ -185,13 +192,13 @@ const SidebarContent = ({
                   onClick={() => toggleGroup(group.key)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-[13px] transition-all ${
                     hasActiveChild
-                      ? "text-[#3b6ef5] font-semibold"
-                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-800"
+                      ? "text-indigo-600 font-semibold"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-800"
                   }`}
                 >
                   <span
                     className={`flex-shrink-0 ${
-                      hasActiveChild ? "text-[#3b6ef5]" : "text-gray-400"
+                      hasActiveChild ? "text-indigo-600" : "text-slate-400"
                     }`}
                   >
                     <Icon d={icons[group.icon]} size={16} />
@@ -200,7 +207,7 @@ const SidebarContent = ({
                   <span
                     className={`flex-shrink-0 transition-transform duration-200 ${
                       isOpen ? "rotate-90" : ""
-                    } ${hasActiveChild ? "text-[#3b6ef5]" : "text-gray-400"}`}
+                    } ${hasActiveChild ? "text-indigo-600" : "text-slate-400"}`}
                   >
                     <Icon d={icons.chevron} size={12} strokeWidth={1.8} />
                   </span>
@@ -211,7 +218,7 @@ const SidebarContent = ({
                     isOpen ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
                   }`}
                 >
-                  <div className="flex flex-col gap-0.5 mt-0.5 ml-3 pl-3 border-l border-gray-100">
+                  <div className="flex flex-col gap-0.5 mt-0.5 ml-3 pl-3 border-l border-slate-100">
                     {group.children.map(({ key, label, icon, href }) => {
                       const isActive = activeKey === key && !isProfileActive;
                       return (
@@ -220,13 +227,13 @@ const SidebarContent = ({
                           onClick={() => onNavigate(href)}
                           className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-[12.5px] transition-all ${
                             isActive
-                              ? "bg-[#eef3ff] text-[#3b6ef5] font-medium"
-                              : "text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+                              ? "bg-indigo-50 text-indigo-600 font-medium"
+                              : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"
                           }`}
                         >
                           <span
                             className={`flex-shrink-0 ${
-                              isActive ? "text-[#3b6ef5]" : "text-gray-400"
+                              isActive ? "text-indigo-600" : "text-slate-400"
                             }`}
                           >
                             <Icon d={icons[icon]} size={14} />
@@ -264,7 +271,7 @@ const SidebarContent = ({
 
       {/* Kartu bawah */}
       <div className="p-3">
-        <div className="rounded-2xl bg-[#1c2033] text-white p-4">
+        <div className="rounded-2xl bg-slate-900 text-white p-4">
           <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
             <Icon d={icons.shield} size={16} strokeWidth={1.5} />
           </div>
@@ -274,7 +281,7 @@ const SidebarContent = ({
           </p>
           <button
             onClick={onLogout}
-            className="mt-3 w-full flex items-center justify-center gap-2 rounded-lg bg-[#4d8bff] hover:bg-[#3b6ef5] py-2 text-[12px] font-medium transition-colors"
+            className="mt-3 w-full flex items-center justify-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 py-2 text-[12px] font-medium transition-colors"
           >
             <Icon d={icons.logout} size={13} strokeWidth={1.6} />
             Keluar
@@ -443,9 +450,9 @@ export default function GuruMapelLayout({ children }) {
 
   if (!checked) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gray-50 text-gray-400 text-[13px]">
+      <div className="flex h-screen items-center justify-center bg-slate-50 text-slate-400 text-[13px]">
         <div className="flex items-center gap-2">
-          <div className="w-4 h-4 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+          <div className="w-4 h-4 border-2 border-slate-300 border-t-transparent rounded-full animate-spin" />
           <span>Memuat…</span>
         </div>
       </div>
@@ -454,13 +461,13 @@ export default function GuruMapelLayout({ children }) {
 
   return (
     <div
-      className="flex h-screen min-h-[600px] bg-gray-50 text-[13px] font-sans overflow-hidden text-black"
+      className="flex h-screen min-h-[600px] bg-slate-50 text-[13px] font-sans overflow-hidden text-black"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       translate="no"
     >
       {/* ── SIDEBAR DESKTOP ── */}
-      <aside className="hidden lg:flex relative flex-col w-[240px] min-w-[240px] bg-white overflow-y-auto no-scrollbar my-4 ml-4 rounded-3xl shadow-[0_8px_30px_rgba(99,120,200,0.10)]">
+      <aside className="hidden lg:flex relative flex-col w-[240px] min-w-[240px] bg-white overflow-y-auto no-scrollbar my-4 ml-4 rounded-3xl shadow-[0_8px_30px_rgba(79,70,229,0.10)]">
         <SidebarContent
           user={user}
           navGroups={navGroups}
@@ -488,7 +495,7 @@ export default function GuruMapelLayout({ children }) {
         />
 
         <aside
-          className={`absolute left-0 top-0 h-full w-[260px] max-w-[82vw] bg-white rounded-r-3xl flex flex-col overflow-y-auto no-scrollbar shadow-[0_10px_40px_rgba(99,120,200,0.25)] transition-transform duration-300 ease-out ${
+          className={`absolute left-0 top-0 h-full w-[260px] max-w-[82vw] bg-white rounded-r-3xl flex flex-col overflow-y-auto no-scrollbar shadow-[0_10px_40px_rgba(79,70,229,0.25)] transition-transform duration-300 ease-out ${
             navOpen ? "translate-x-0" : "-translate-x-full"
           }`}
           style={{ paddingTop: "env(safe-area-inset-top)" }}
@@ -511,16 +518,16 @@ export default function GuruMapelLayout({ children }) {
         {/* Topbar DESKTOP */}
         <header className="no-print hidden lg:flex items-center gap-4 px-6 pt-5 pb-3 flex-shrink-0">
           <div className="min-w-0">
-            <h2 className="text-[22px] font-bold text-gray-900 leading-tight truncate">
+            <h2 className="text-[22px] font-bold text-slate-900 leading-tight truncate">
               {pageTitle}
             </h2>
-            <p className="text-[12px] text-gray-400 mt-0.5">{today}</p>
+            <p className="text-[12px] text-slate-400 mt-0.5">{today}</p>
           </div>
 
           <div className="ml-auto flex items-center gap-3">
             <button
               aria-label="Notifikasi"
-              className="relative w-10 h-10 rounded-full bg-white text-gray-500 hover:text-gray-700 flex items-center justify-center shadow-[0_4px_14px_rgba(99,120,200,0.12)] transition-colors"
+              className="relative w-10 h-10 rounded-full bg-white text-slate-500 hover:text-slate-700 flex items-center justify-center shadow-[0_4px_14px_rgba(79,70,229,0.12)] transition-colors"
             >
               <Icon d={icons.bell} size={16} strokeWidth={1.5} />
               <span className="absolute top-2.5 right-3 w-2 h-2 rounded-full bg-red-400 ring-2 ring-white" />
@@ -528,16 +535,16 @@ export default function GuruMapelLayout({ children }) {
 
             <button
               onClick={() => router.push("/guru-mapel/profile")}
-              className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full bg-white shadow-[0_4px_14px_rgba(99,120,200,0.12)] hover:shadow-[0_6px_18px_rgba(99,120,200,0.2)] transition-shadow text-left"
+              className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full bg-white shadow-[0_4px_14px_rgba(79,70,229,0.12)] hover:shadow-[0_6px_18px_rgba(79,70,229,0.2)] transition-shadow text-left"
             >
-              <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[#7aa5ff] to-[#3b6ef5] text-white flex items-center justify-center text-[12px] font-bold flex-shrink-0">
+              <span className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-600 text-white flex items-center justify-center text-[12px] font-bold flex-shrink-0">
                 {avatarLetter}
               </span>
               <span className="min-w-0 max-w-[140px]">
-                <span className="block text-[12px] font-semibold text-gray-800 truncate leading-tight">
+                <span className="block text-[12px] font-semibold text-slate-800 truncate leading-tight">
                   {shortName}
                 </span>
-                <span className="block text-[10.5px] text-gray-400 capitalize leading-tight">
+                <span className="block text-[10.5px] text-slate-400 capitalize leading-tight">
                   {roleLabel}
                 </span>
               </span>
@@ -546,12 +553,12 @@ export default function GuruMapelLayout({ children }) {
         </header>
 
         {/* Topbar MOBILE */}
-        <header className="no-print lg:hidden sticky top-0 z-30 bg-[#eef1fc] flex-shrink-0 pt-[env(safe-area-inset-top)]">
+        <header className="no-print lg:hidden sticky top-0 z-30 bg-slate-50 flex-shrink-0 pt-[env(safe-area-inset-top)]">
           <div className="flex items-center gap-3 px-4 pt-3 pb-3">
             <button
               onClick={() => setNavOpen(true)}
               aria-label="Buka menu"
-              className="w-10 h-10 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-[0_4px_14px_rgba(99,120,200,0.12)] active:scale-95 transition-transform flex-shrink-0"
+              className="w-10 h-10 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-[0_4px_14px_rgba(79,70,229,0.12)] active:scale-95 transition-transform flex-shrink-0"
             >
               <Icon d={icons.menu} size={18} strokeWidth={1.8} />
             </button>
@@ -568,7 +575,7 @@ export default function GuruMapelLayout({ children }) {
             <button
               aria-label="Profil saya"
               onClick={() => router.push("/guru-mapel/profile")}
-              className="w-10 h-10 rounded-full bg-gradient-to-br from-[#7aa5ff] to-[#4d8bff] text-white flex items-center justify-center text-[13px] font-bold ring-2 ring-white shadow-[0_4px_14px_rgba(77,139,255,0.3)] active:scale-95 transition-transform flex-shrink-0"
+              className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-600 text-white flex items-center justify-center text-[13px] font-bold ring-2 ring-white shadow-[0_4px_14px_rgba(79,70,229,0.3)] active:scale-95 transition-transform flex-shrink-0"
             >
               {avatarLetter}
             </button>

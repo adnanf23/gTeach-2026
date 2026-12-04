@@ -80,7 +80,7 @@ function TenagaCard({ label, person }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700">
+        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700">
           {getInitials(person.nama_lengkap)}
         </div>
         <div>
@@ -222,7 +222,7 @@ export default function DetailKelasPage() {
           <p className="font-medium text-slate-700">Kelas tidak ditemukan.</p>
           <button
             onClick={() => router.push("/data-kelas")}
-            className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            className="mt-3 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
           >
             Kembali ke Data Kelas
           </button>
@@ -254,12 +254,12 @@ export default function DetailKelasPage() {
         >
           <button
             onClick={() => router.push("/guru-mapel/daftar-kelas")}
-            className="text-slate-400 transition hover:text-blue-700"
+            className="text-slate-400 transition hover:text-indigo-700"
           >
             Data Kelas
           </button>
           <span className="text-slate-300">/</span>
-          <span className="font-semibold text-blue-700">
+          <span className="font-semibold text-indigo-700">
             {kelas?.nama_kelas}
           </span>
         </nav>
@@ -271,7 +271,7 @@ export default function DetailKelasPage() {
         )}
 
         {/* ============ HERO CARD ============ */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700 p-6 text-white shadow-lg md:p-8">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 p-6 text-white shadow-lg md:p-8">
           {/* dekorasi */}
           <div className="pointer-events-none absolute -right-10 -bottom-20 h-80 w-80 rounded-full bg-white/5" />
 
@@ -283,26 +283,26 @@ export default function DetailKelasPage() {
                   {badgeLabel || "-"}
                 </div>
                 <div className="min-w-0">
-                  <span className="block text-[11px] font-semibold uppercase tracking-widest text-blue-200">
+                  <span className="block text-[11px] font-semibold uppercase tracking-widest text-indigo-200">
                     Tingkat {kelas?.tingkat ?? "-"}
                   </span>
                   <h1 className="truncate text-2xl font-extrabold uppercase tracking-wide md:text-3xl">
                     {kelas?.nama_kelas}
                   </h1>
-                  <p className="mt-1 text-xs text-blue-100">
+                  <p className="mt-1 text-xs text-indigo-100">
                     {tahunAjaranLabel(tahunAjaran)}
                   </p>
                 </div>
               </div>
 
               <div className="flex-shrink-0 rounded-2xl bg-white/10 px-5 py-3 text-right backdrop-blur-sm ring-1 ring-white/15">
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-blue-100">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-indigo-100">
                   Jumlah Siswa
                 </p>
                 <p className="text-3xl font-bold leading-tight tabular-nums">
                   {siswaList.length}
                 </p>
-                <p className="text-[11px] text-blue-200">siswa terdaftar</p>
+                <p className="text-[11px] text-indigo-200">siswa terdaftar</p>
               </div>
             </div>
 
@@ -313,7 +313,7 @@ export default function DetailKelasPage() {
                   {getInitials(walikelas?.nama_lengkap)}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-blue-200">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-indigo-200">
                     Wali Kelas
                   </p>
                   <p className="truncate text-sm font-semibold">
@@ -327,7 +327,7 @@ export default function DetailKelasPage() {
                   {getInitials(pendamping?.nama_lengkap)}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-blue-200">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-indigo-200">
                     Guru Pendamping
                   </p>
                   <p className="truncate text-sm font-semibold">
@@ -407,7 +407,7 @@ export default function DetailKelasPage() {
               value={searchSiswa}
               onChange={(e) => setSearchSiswa(e.target.value)}
               placeholder="Cari nama, NIS, atau NISN..."
-              className="mb-4 w-full max-w-xs rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="mb-4 w-full max-w-xs rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
             />
 
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">

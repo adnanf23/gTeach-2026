@@ -15,7 +15,7 @@ import { db } from "@/lib/db";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getCurrentUser } from "@/lib/pocketbase";
 
-const CARD = "rounded-2xl bg-white shadow-[0_2px_14px_rgba(59,110,245,0.07)]";
+const CARD = "rounded-2xl bg-white shadow-[0_2px_14px_rgba(79,70,229,0.07)]";
 
 const FIELDS = [
   { key: "sakit", label: "Sakit", dot: "bg-sky-400" },
@@ -53,20 +53,20 @@ function Icon({ name, className = "h-4 w-4" }) {
 function Spinner({ className = "h-4 w-4" }) {
   return (
     <span
-      className={`inline-block animate-spin rounded-full border-2 border-gray-300 border-t-transparent ${className}`}
+      className={`inline-block animate-spin rounded-full border-2 border-slate-300 border-t-transparent ${className}`}
     />
   );
 }
 
 function CenterCard({ tone = "white", title, children }) {
   const tones = {
-    white: "bg-white shadow-[0_2px_14px_rgba(59,110,245,0.07)]",
+    white: "bg-white shadow-[0_2px_14px_rgba(79,70,229,0.07)]",
     amber: "bg-amber-50 ring-1 ring-amber-200",
   };
-  const titleTone = tone === "amber" ? "text-amber-900" : "text-gray-900";
-  const bodyTone = tone === "amber" ? "text-amber-800" : "text-gray-500";
+  const titleTone = tone === "amber" ? "text-amber-900" : "text-slate-900";
+  const bodyTone = tone === "amber" ? "text-amber-800" : "text-slate-500";
   return (
-    <div className="min-h-screen bg-[#f5f6fb]">
+    <div className="min-h-screen bg-[#f8fafc]">
       <div className="mx-auto max-w-xl px-4 py-16">
         <div className={`rounded-2xl p-6 text-center ${tones[tone]}`}>
           <h1 className={`text-base font-semibold ${titleTone}`}>{title}</h1>
@@ -81,11 +81,11 @@ function CenterCard({ tone = "white", title, children }) {
 
 function StatChip({ label, value, dot }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-white px-3.5 py-3 shadow-[0_2px_10px_rgba(59,110,245,0.06)]">
+    <div className="flex items-center gap-3 rounded-xl bg-white px-3.5 py-3 shadow-[0_2px_10px_rgba(79,70,229,0.06)]">
       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
       <div className="min-w-0">
-        <div className="truncate text-[11px] text-gray-500">{label}</div>
-        <div className="text-lg font-semibold leading-tight tabular-nums text-gray-900">
+        <div className="truncate text-[11px] text-slate-500">{label}</div>
+        <div className="text-lg font-semibold leading-tight tabular-nums text-slate-900">
           {value}
         </div>
       </div>
@@ -96,7 +96,7 @@ function StatChip({ label, value, dot }) {
 function Avatar({ name }) {
   const initial = (name || "?").trim().charAt(0).toUpperCase();
   return (
-    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#eef3ff] text-lg font-bold text-[#3b6ef5] sm:h-14 sm:w-14 sm:text-xl">
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#eef2ff] text-lg font-bold text-[#4f46e5] sm:h-14 sm:w-14 sm:text-xl">
       {initial}
     </div>
   );
@@ -105,7 +105,7 @@ function Avatar({ name }) {
 function NumberField({ label, dot, value, onChange, ariaLabel }) {
   return (
     <label className="flex flex-col items-center gap-1">
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-gray-500">
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
         <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
         {label}
       </span>
@@ -117,7 +117,7 @@ function NumberField({ label, dot, value, onChange, ariaLabel }) {
         onChange={(e) => onChange(e.target.value)}
         onFocus={(e) => e.target.select()}
         aria-label={ariaLabel}
-        className="h-10 w-full rounded-xl border-0 bg-[#f6f8ff] text-center text-[15px] font-semibold tabular-nums text-gray-900 ring-1 ring-[#e4e6f2] transition focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b6ef5] sm:w-16 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="h-10 w-full rounded-xl border-0 bg-[#eef2ff] text-center text-[15px] font-semibold tabular-nums text-slate-900 ring-1 ring-[#e2e8f0] transition focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4f46e5] sm:w-16 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
     </label>
   );
@@ -139,8 +139,8 @@ function StatusBadge({ dirty }) {
 
 function Tag({ tone = "gray", children }) {
   const tones = {
-    violet: "bg-[#eef3ff] text-[#3b6ef5]",
-    gray: "bg-gray-100 text-gray-600",
+    violet: "bg-[#eef2ff] text-[#4f46e5]",
+    gray: "bg-slate-100 text-slate-600",
   };
   return (
     <span
@@ -153,12 +153,12 @@ function Tag({ tone = "gray", children }) {
 
 function FilterChip({ label, onRemove }) {
   return (
-    <span className="inline-flex max-w-[260px] items-center gap-2 rounded-full bg-white py-1.5 pl-3 pr-3.5 text-[12.5px] text-gray-700 shadow-[0_2px_10px_rgba(59,110,245,0.08)]">
+    <span className="inline-flex max-w-[260px] items-center gap-2 rounded-full bg-white py-1.5 pl-3 pr-3.5 text-[12.5px] text-slate-700 shadow-[0_2px_10px_rgba(79,70,229,0.08)]">
       <button
         type="button"
         onClick={onRemove}
         aria-label={`Hapus filter ${label}`}
-        className="text-[#3b6ef5] transition hover:text-[#1d47b8]"
+        className="text-[#4f46e5] transition hover:text-[#3730a3]"
       >
         <Icon name="close" className="h-3 w-3" />
       </button>
@@ -388,10 +388,10 @@ export default function KehadiranManualPage() {
   /* ───── render: state awal ───── */
   if (loadingBase) {
     return (
-      <div className="min-h-screen bg-[#f5f6fb]">
+      <div className="min-h-screen bg-[#f8fafc]">
         <div className="mx-auto max-w-4xl px-4 py-10">
           <div
-            className={`flex items-center justify-center gap-2 py-12 text-[13px] text-gray-400 ${CARD}`}
+            className={`flex items-center justify-center gap-2 py-12 text-[13px] text-slate-400 ${CARD}`}
           >
             <Spinner />
             Memuat periode rapor…
@@ -429,11 +429,11 @@ export default function KehadiranManualPage() {
       >
         {/* Header */}
         <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
             Ketidakhadiran Manual
           </h1>
-          <p className="mt-1 text-[13px] leading-relaxed text-gray-500">
-            <span className="font-medium text-gray-700">
+          <p className="mt-1 text-[13px] leading-relaxed text-slate-500">
+            <span className="font-medium text-slate-700">
               {kelas.nama_kelas}
             </span>{" "}
             dengan {siswaList.length} siswa. Isi jumlah hari tiap jenis
@@ -446,21 +446,21 @@ export default function KehadiranManualPage() {
           <div className={`relative ${CARD}`}>
             <Icon
               name="search"
-              className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#3b6ef5]"
+              className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#4f46e5]"
             />
             <input
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Cari nama, NIS, atau NISN"
-              className="h-12 w-full rounded-2xl border-0 bg-transparent pl-11 pr-3 text-[14px] text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#3b6ef5]"
+              className="h-12 w-full rounded-2xl border-0 bg-transparent pl-11 pr-3 text-[14px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4f46e5]"
             />
           </div>
 
           <div className={`relative ${CARD}`}>
             <Icon
               name="calendar"
-              className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#3b6ef5]"
+              className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#4f46e5]"
             />
             <select
               id="periode-kehadiran"
@@ -468,7 +468,7 @@ export default function KehadiranManualPage() {
               value={ujianId}
               onChange={(e) => setUjianId(e.target.value)}
               disabled={loading || saving}
-              className="h-12 w-full appearance-none rounded-2xl border-0 bg-transparent pl-11 pr-9 text-[13.5px] text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#3b6ef5] disabled:opacity-50"
+              className="h-12 w-full appearance-none rounded-2xl border-0 bg-transparent pl-11 pr-9 text-[13.5px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#4f46e5] disabled:opacity-50"
             >
               {ujianList.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -478,7 +478,7 @@ export default function KehadiranManualPage() {
             </select>
             <Icon
               name="chevron"
-              className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400"
+              className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
             />
           </div>
         </div>
@@ -496,11 +496,11 @@ export default function KehadiranManualPage() {
         </div>
 
         {/* Catatan mapping */}
-        <details className="group rounded-xl bg-[#eef3ff]/70 px-4 py-2.5 text-[12.5px] text-[#1d47b8]">
+        <details className="group rounded-xl bg-[#eef2ff]/70 px-4 py-2.5 text-[12.5px] text-[#3730a3]">
           <summary className="cursor-pointer list-none font-medium marker:hidden">
             Alpha disimpan ke field{" "}
             <code className="rounded bg-white px-1">hadir</code>
-            <span className="ml-1 text-[#3b6ef5] group-open:hidden">
+            <span className="ml-1 text-[#4f46e5] group-open:hidden">
               (lihat detail)
             </span>
           </summary>
@@ -541,7 +541,7 @@ export default function KehadiranManualPage() {
             <button
               type="button"
               onClick={resetFilter}
-              className="px-2 text-[12.5px] font-medium text-gray-500 hover:text-[#3b6ef5]"
+              className="px-2 text-[12.5px] font-medium text-slate-500 hover:text-[#4f46e5]"
             >
               Hapus semua
             </button>
@@ -549,19 +549,19 @@ export default function KehadiranManualPage() {
         )}
 
         {/* Jumlah + filter cepat + urutkan */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[12.5px] text-gray-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[12.5px] text-slate-500">
           <span>
             {loading ? (
               "Memuat…"
             ) : (
               <>
                 Ditemukan{" "}
-                <b className="font-semibold text-[#3b6ef5]">
+                <b className="font-semibold text-[#4f46e5]">
                   {filteredSiswa.length}
                 </b>{" "}
                 siswa
                 {filteredSiswa.length !== siswaList.length && (
-                  <span className="text-gray-400">
+                  <span className="text-slate-400">
                     {" "}
                     dari {siswaList.length}
                   </span>
@@ -575,7 +575,7 @@ export default function KehadiranManualPage() {
                 type="checkbox"
                 checked={onlyDirty}
                 onChange={(e) => setOnlyDirty(e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-gray-300 text-[#3b6ef5] focus:ring-[#3b6ef5]"
+                className="h-3.5 w-3.5 rounded border-slate-300 text-[#4f46e5] focus:ring-[#4f46e5]"
               />
               Belum disimpan
             </label>
@@ -584,7 +584,7 @@ export default function KehadiranManualPage() {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="cursor-pointer rounded-md border-0 bg-transparent py-0.5 pr-1 text-[12.5px] font-semibold text-[#3b6ef5] focus:outline-none"
+                className="cursor-pointer rounded-md border-0 bg-transparent py-0.5 pr-1 text-[12.5px] font-semibold text-[#4f46e5] focus:outline-none"
               >
                 <option value="urut">No. urut</option>
                 <option value="absen">Paling banyak absen</option>
@@ -601,12 +601,12 @@ export default function KehadiranManualPage() {
                 key={i}
                 className={`flex animate-pulse items-center gap-4 p-5 ${CARD}`}
               >
-                <div className="h-14 w-14 rounded-xl bg-gray-100" />
+                <div className="h-14 w-14 rounded-xl bg-slate-100" />
                 <div className="flex-1 space-y-2.5">
-                  <div className="h-3.5 w-1/3 rounded bg-gray-100" />
-                  <div className="h-3 w-1/4 rounded bg-gray-100" />
+                  <div className="h-3.5 w-1/3 rounded bg-slate-100" />
+                  <div className="h-3 w-1/4 rounded bg-slate-100" />
                 </div>
-                <div className="hidden h-10 w-56 rounded-xl bg-gray-100 sm:block" />
+                <div className="hidden h-10 w-56 rounded-xl bg-slate-100 sm:block" />
               </div>
             ))}
           </div>
@@ -614,10 +614,10 @@ export default function KehadiranManualPage() {
           <div
             className={`flex flex-col items-center px-6 py-14 text-center ${CARD}`}
           >
-            <p className="text-[14px] font-semibold text-gray-800">
+            <p className="text-[14px] font-semibold text-slate-800">
               {hasFilter ? "Tidak ada hasil" : "Belum ada siswa"}
             </p>
-            <p className="mt-1 max-w-sm text-[13px] text-gray-500">
+            <p className="mt-1 max-w-sm text-[13px] text-slate-500">
               {hasFilter
                 ? "Tidak ada siswa yang cocok dengan filter."
                 : "Belum ada siswa di kelas ini."}
@@ -644,14 +644,14 @@ export default function KehadiranManualPage() {
                       <Avatar name={s.nama_siswa} />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="truncate text-[15px] font-semibold text-gray-900">
+                          <h3 className="truncate text-[15px] font-semibold text-slate-900">
                             {s.nama_siswa}
                           </h3>
                           <Tag tone="violet">No. {idx + 1}</Tag>
                         </div>
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                           {(s.nis || s.nisn) && (
-                            <span className="truncate text-[12.5px] text-gray-400">
+                            <span className="truncate text-[12.5px] text-slate-400">
                               {s.nis ? `NIS ${s.nis}` : ""}
                               {s.nis && s.nisn ? "  ·  " : ""}
                               {s.nisn ? `NISN ${s.nisn}` : ""}
@@ -675,10 +675,10 @@ export default function KehadiranManualPage() {
                         />
                       ))}
                       <div className="flex flex-col items-center gap-1 sm:w-12">
-                        <span className="text-[11px] font-medium text-gray-500">
+                        <span className="text-[11px] font-medium text-slate-500">
                           Total
                         </span>
-                        <span className="flex h-10 items-center justify-center text-[16px] font-bold tabular-nums text-[#3b6ef5]">
+                        <span className="flex h-10 items-center justify-center text-[16px] font-bold tabular-nums text-[#4f46e5]">
                           {total}
                         </span>
                       </div>
@@ -693,17 +693,17 @@ export default function KehadiranManualPage() {
         {/* Bar simpan (muncul saat ada perubahan) */}
         {anyDirty && (
           <div className="fixed inset-x-0 bottom-0 z-30 px-3 pb-3 sm:pb-5">
-            <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 rounded-2xl bg-gray-900 px-4 py-3 text-white shadow-[0_12px_32px_rgba(15,23,42,0.28)]">
+            <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 rounded-2xl bg-slate-900 px-4 py-3 text-white shadow-[0_12px_32px_rgba(15,23,42,0.28)]">
               <div className="min-w-0 text-[13px]">
                 <span className="font-semibold">{dirtyCount} siswa</span>
-                <span className="text-gray-300"> belum disimpan</span>
+                <span className="text-slate-300"> belum disimpan</span>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
                   onClick={resetAll}
                   disabled={saving}
-                  className="h-9 rounded-xl px-3 text-[13px] font-medium text-gray-200 transition hover:bg-white/10 disabled:opacity-50"
+                  className="h-9 rounded-xl px-3 text-[13px] font-medium text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
                 >
                   Batalkan
                 </button>
@@ -711,7 +711,7 @@ export default function KehadiranManualPage() {
                   type="button"
                   onClick={saveAll}
                   disabled={saving}
-                  className="inline-flex h-9 items-center gap-2 rounded-xl bg-[#3b6ef5] px-4 text-[13px] font-semibold text-white transition hover:bg-[#2f5ee0] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-9 items-center gap-2 rounded-xl bg-[#4f46e5] px-4 text-[13px] font-semibold text-white transition hover:bg-[#4338ca] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving && (
                     <Spinner className="h-3.5 w-3.5 border-white/60 border-t-transparent" />

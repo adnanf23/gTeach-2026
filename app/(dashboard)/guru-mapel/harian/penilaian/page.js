@@ -262,8 +262,8 @@ async function runPool(tasks, limit = 6) {
 const CARD = "rounded-2xl border border-slate-200 bg-white shadow-sm";
 
 const BTN =
-  "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 disabled:cursor-not-allowed disabled:opacity-50";
-const BTN_PRIMARY = `${BTN} bg-blue-600 text-white hover:bg-blue-700`;
+  "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50";
+const BTN_PRIMARY = `${BTN} bg-indigo-600 text-white hover:bg-indigo-700`;
 const BTN_OUTLINE = `${BTN} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`;
 const BTN_GHOST = `${BTN} text-slate-600 hover:bg-slate-100`;
 const BTN_DANGER = `${BTN} bg-red-600 text-white hover:bg-red-700`;
@@ -385,7 +385,7 @@ function StatBox({ value, label, tone = "slate" }) {
   const tones = {
     emerald: "border-emerald-100 bg-emerald-50 text-emerald-700",
     amber: "border-amber-100 bg-amber-50 text-amber-700",
-    blue: "border-blue-100 bg-blue-50 text-blue-700",
+    blue: "border-indigo-100 bg-indigo-50 text-indigo-700",
     slate: "border-slate-100 bg-slate-50 text-slate-700",
   };
   return (
@@ -4482,8 +4482,8 @@ export default function PenilaianGuruMapelPage() {
           onClick={backToMapel}
           className={
             selectedPloting
-              ? "text-slate-400 transition hover:text-blue-700"
-              : "font-semibold text-blue-700"
+              ? "text-slate-400 transition hover:text-indigo-700"
+              : "font-semibold text-indigo-700"
           }
         >
           Penilaian
@@ -4496,8 +4496,8 @@ export default function PenilaianGuruMapelPage() {
               onClick={backToKelas}
               className={
                 selectedKelas
-                  ? "text-slate-400 transition hover:text-blue-700"
-                  : "font-semibold text-blue-700"
+                  ? "text-slate-400 transition hover:text-indigo-700"
+                  : "font-semibold text-indigo-700"
               }
             >
               {mapel?.nama_mapel || "Mata Pelajaran"}
@@ -4507,7 +4507,7 @@ export default function PenilaianGuruMapelPage() {
         {selectedKelas && (
           <>
             <span className="text-slate-300">/</span>
-            <span className="font-semibold text-blue-700">
+            <span className="font-semibold text-indigo-700">
               {selectedKelas.nama_kelas}
             </span>
           </>
@@ -4523,17 +4523,17 @@ export default function PenilaianGuruMapelPage() {
       {/* ============ STEP 1: PILIH MAPEL ============ */}
       {!selectedPloting && (
         <>
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700 p-6 text-white shadow-lg md:p-8">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 p-6 text-white shadow-lg md:p-8">
             <div className="pointer-events-none absolute -right-10 -bottom-20 h-80 w-80 rounded-full bg-white/5" />
             <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div className="space-y-1">
-                <span className="block text-xs font-semibold uppercase tracking-widest text-blue-200">
+                <span className="block text-xs font-semibold uppercase tracking-widest text-indigo-200">
                   Penilaian
                 </span>
                 <h1 className="text-2xl font-extrabold uppercase tracking-wide md:text-3xl">
                   Pilih Mata Pelajaran
                 </h1>
-                <p className="text-sm text-blue-100">
+                <p className="text-sm text-indigo-100">
                   Pilih mata pelajaran untuk mengelola nilai kelas yang Anda
                   ampu.
                 </p>
@@ -4561,7 +4561,7 @@ export default function PenilaianGuruMapelPage() {
                     key={p.id}
                     type="button"
                     onClick={() => setSelectedPlotingId(p.id)}
-                    className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-all duration-300 hover:border-blue-600 hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-200 active:scale-[0.98]"
+                    className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-all duration-300 hover:border-indigo-600 hover:bg-indigo-600 hover:shadow-lg hover:shadow-indigo-200 active:scale-[0.98]"
                   >
                     <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-slate-600 transition-colors duration-300 group-hover:bg-white/20 group-hover:text-white">
                       {m?.kode_mapel || "MPL"}
@@ -4569,7 +4569,7 @@ export default function PenilaianGuruMapelPage() {
                     <h3 className="mt-2 text-sm font-bold text-slate-800 transition-colors duration-300 group-hover:text-white">
                       {m?.nama_mapel || "—"}
                     </h3>
-                    <p className="mt-1 text-[11px] text-slate-400 transition-colors duration-300 group-hover:text-blue-100">
+                    <p className="mt-1 text-[11px] text-slate-400 transition-colors duration-300 group-hover:text-indigo-100">
                       Diampu di {kelasArr.length} kelas
                     </p>
                     <div className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300 transition-all duration-300 group-hover:translate-x-1.5 group-hover:text-white">
@@ -4599,17 +4599,17 @@ export default function PenilaianGuruMapelPage() {
       {/* ============ STEP 2: PILIH KELAS ============ */}
       {selectedPloting && !selectedKelas && (
         <>
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700 p-6 text-white shadow-lg md:p-8">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 p-6 text-white shadow-lg md:p-8">
             <div className="pointer-events-none absolute -right-10 -bottom-20 h-80 w-80 rounded-full bg-white/5" />
             <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div className="space-y-1">
-                <span className="block text-xs font-semibold uppercase tracking-widest text-blue-200">
+                <span className="block text-xs font-semibold uppercase tracking-widest text-indigo-200">
                   {mapel?.kode_mapel || "Mata Pelajaran"}
                 </span>
                 <h1 className="text-2xl font-extrabold uppercase tracking-wide md:text-3xl">
                   {mapel?.nama_mapel || "Pilih Kelas"}
                 </h1>
-                <p className="text-sm text-blue-100">
+                <p className="text-sm text-indigo-100">
                   Pilih kelas untuk mengelola penilaian mata pelajaran ini.
                 </p>
               </div>
@@ -4702,17 +4702,17 @@ export default function PenilaianGuruMapelPage() {
                   key={k.id}
                   type="button"
                   onClick={() => setSelectedKelasId(k.id)}
-                  className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-blue-600 hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-200 active:scale-[0.98]"
+                  className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-indigo-600 hover:bg-indigo-600 hover:shadow-lg hover:shadow-indigo-200 active:scale-[0.98]"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="truncate text-base font-semibold text-slate-900 transition-colors duration-300 group-hover:text-white">
                         {k.nama_kelas}
                       </h3>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 transition-colors duration-300 group-hover:text-blue-100">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 transition-colors duration-300 group-hover:text-indigo-100">
                         <span className="flex items-center gap-1">
                           <svg
-                            className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-blue-200"
+                            className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-indigo-200"
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"
@@ -4729,7 +4729,7 @@ export default function PenilaianGuruMapelPage() {
                         </span>
                         <span className="flex items-center gap-1">
                           <svg
-                            className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-blue-200"
+                            className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-indigo-200"
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"
@@ -4781,16 +4781,16 @@ export default function PenilaianGuruMapelPage() {
             <button
               type="button"
               onClick={backToKelas}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-blue-600"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-indigo-600"
             >
               <Icon name="back" />
               Kembali
             </button>
             {!isTahsin && (
-              <div className="relative z-40 rounded-2xl bg-blue-600 p-3 text-white shadow-sm min-[360px]:p-4 sm:px-7 sm:py-6">
+              <div className="relative z-40 rounded-2xl bg-indigo-600 p-3 text-white shadow-sm min-[360px]:p-4 sm:px-7 sm:py-6">
                 <div className="flex flex-col gap-3 min-[360px]:gap-4 lg:flex-row lg:items-end lg:justify-between">
                   <div className="min-w-0">
-                    <p className="text-[13px] text-blue-100 min-[360px]:text-sm">
+                    <p className="text-[13px] text-indigo-100 min-[360px]:text-sm">
                       {selectedKelas.nama_kelas}, tingkat{" "}
                       {selectedKelas.tingkat}
                     </p>
@@ -4813,7 +4813,7 @@ export default function PenilaianGuruMapelPage() {
                           <span className="text-base font-bold tabular-nums">
                             {n}
                           </span>
-                          <span className="text-xs text-blue-100">{label}</span>
+                          <span className="text-xs text-indigo-100">{label}</span>
                         </div>
                       ))}
                     </div>
@@ -4928,7 +4928,7 @@ export default function PenilaianGuruMapelPage() {
                                 value={quickSearch}
                                 onChange={(e) => setQuickSearch(e.target.value)}
                                 placeholder="Cari kelas..."
-                                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                               />
                             </div>
 
@@ -4954,15 +4954,15 @@ export default function PenilaianGuruMapelPage() {
                                       onClick={() => pindahKeKelas(opt)}
                                       className={`flex w-full items-center gap-2.5 px-2.5 py-2 text-left transition-colors min-[360px]:gap-3 min-[360px]:px-3 ${
                                         isCurrent
-                                          ? "cursor-default bg-blue-600 text-white"
-                                          : "hover:bg-blue-50 focus:bg-blue-50 focus:outline-none"
+                                          ? "cursor-default bg-indigo-600 text-white"
+                                          : "hover:bg-indigo-50 focus:bg-indigo-50 focus:outline-none"
                                       }`}
                                     >
                                       <span
                                         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold tabular-nums min-[360px]:h-8 min-[360px]:w-8 ${
                                           isCurrent
                                             ? "bg-white/20 text-white"
-                                            : "bg-blue-100 text-blue-700"
+                                            : "bg-indigo-100 text-indigo-700"
                                         }`}
                                       >
                                         {idx + 1}
@@ -4980,7 +4980,7 @@ export default function PenilaianGuruMapelPage() {
                                         <span
                                           className={`block truncate text-[11px] ${
                                             isCurrent
-                                              ? "text-blue-100"
+                                              ? "text-indigo-100"
                                               : "text-slate-500"
                                           }`}
                                         >
@@ -5028,9 +5028,9 @@ export default function PenilaianGuruMapelPage() {
                   role="tab"
                   aria-selected={activeTab === tab.key}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+                  className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                     activeTab === tab.key
-                      ? "bg-white text-blue-700 shadow-sm"
+                      ? "bg-white text-indigo-700 shadow-sm"
                       : "text-slate-500 hover:text-slate-700"
                   }`}
                 >
@@ -5053,7 +5053,7 @@ export default function PenilaianGuruMapelPage() {
               value={selectedSemesterId}
               onChange={(e) => setSelectedSemesterId(e.target.value)}
               disabled={semesterList.length === 0}
-              className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+              className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
             >
               {semesterList.length === 0 && (
                 <option value="">Belum ada data semester</option>
@@ -5153,11 +5153,11 @@ export default function PenilaianGuruMapelPage() {
                     </SectionHeader>
 
                     {addingTp && (
-                      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/60 p-3">
+                      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
                         <select
                           value={selectedNoTp}
                           onChange={(e) => setSelectedNoTp(e.target.value)}
-                          className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                          className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
                         >
                           <option value="">Pilih TP</option>
                           {DAFTAR_NO_TP.filter(
@@ -5253,7 +5253,7 @@ export default function PenilaianGuruMapelPage() {
                     {showAddLp && (
                       <form
                         onSubmit={handleAddLp}
-                        className="flex flex-col items-stretch gap-2 rounded-xl border border-blue-100 bg-blue-50/60 p-3 sm:flex-row sm:items-center"
+                        className="flex flex-col items-stretch gap-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 sm:flex-row sm:items-center"
                       >
                         <input
                           type="text"
@@ -5261,7 +5261,7 @@ export default function PenilaianGuruMapelPage() {
                           onChange={(e) => setNamaLp(e.target.value)}
                           placeholder="Nama lingkup materi, contoh: Bilangan bulat"
                           aria-label="Nama lingkup materi"
-                          className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                          className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
                           required
                         />
                         <button
@@ -5331,7 +5331,7 @@ export default function PenilaianGuruMapelPage() {
                               onClick={() => setSelectedUjianId(u.id)}
                               className={`${BTN} border ${
                                 selectedUjianId === u.id
-                                  ? "border-blue-600 bg-blue-600 text-white"
+                                  ? "border-indigo-600 bg-indigo-600 text-white"
                                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                               }`}
                             >
@@ -5370,7 +5370,7 @@ export default function PenilaianGuruMapelPage() {
                               </p>
                               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
                                 <div
-                                  className="h-full rounded-full bg-blue-600 transition-all"
+                                  className="h-full rounded-full bg-indigo-600 transition-all"
                                   style={{
                                     width: `${
                                       ujianStat.total
@@ -5741,7 +5741,7 @@ export default function PenilaianGuruMapelPage() {
                     onClick={() => setTemplateScope(nilai)}
                     className={`h-9 rounded-lg border text-sm font-semibold transition-colors ${
                       templateScope === nilai
-                        ? "border-blue-600 bg-blue-600 text-white"
+                        ? "border-indigo-600 bg-indigo-600 text-white"
                         : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                     }`}
                   >
@@ -5763,7 +5763,7 @@ export default function PenilaianGuruMapelPage() {
                 <select
                   value={templateTpCount}
                   onChange={(e) => setTemplateTpCount(Number(e.target.value))}
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
                 >
                   {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                     <option key={n} value={n}>
@@ -5779,7 +5779,7 @@ export default function PenilaianGuruMapelPage() {
                 <select
                   value={templateKCount}
                   onChange={(e) => setTemplateKCount(Number(e.target.value))}
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
                 >
                   {[1, 2, 3, 4].map((n) => (
                     <option key={n} value={n}>
@@ -5935,7 +5935,7 @@ export default function PenilaianGuruMapelPage() {
                       <p className="truncate text-sm font-bold text-slate-800">
                         {s.kelasName || s.sheetName}
                         {s.mapelName && (
-                          <span className="ml-1.5 rounded-full bg-blue-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-blue-700">
+                          <span className="ml-1.5 rounded-full bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-indigo-700">
                             {s.mapelName}
                           </span>
                         )}
@@ -5952,7 +5952,7 @@ export default function PenilaianGuruMapelPage() {
                         <span className="rounded-md bg-orange-100 px-1.5 py-0.5 font-bold text-orange-700">
                           S: {s.sumatif?.saved || 0}
                         </span>
-                        <span className="rounded-md bg-blue-100 px-1.5 py-0.5 font-bold text-blue-700">
+                        <span className="rounded-md bg-indigo-100 px-1.5 py-0.5 font-bold text-indigo-700">
                           U: {s.ujian?.saved || 0}
                         </span>
                         {(s.formatif?.cleared ||
@@ -6038,7 +6038,7 @@ export default function PenilaianGuruMapelPage() {
               <button
                 type="button"
                 onClick={() => setImportKelasResult(null)}
-                className="inline-flex h-9 items-center justify-center rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-indigo-700"
               >
                 Tutup
               </button>
@@ -6063,9 +6063,9 @@ export default function PenilaianGuruMapelPage() {
                 <span
                   className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
                     i < scanStepIdx
-                      ? "bg-blue-600 text-white"
+                      ? "bg-indigo-600 text-white"
                       : i === scanStepIdx
-                        ? "bg-blue-600 text-white ring-4 ring-blue-100"
+                        ? "bg-indigo-600 text-white ring-4 ring-indigo-100"
                         : "bg-slate-100 text-slate-400"
                   }`}
                 >
@@ -6097,7 +6097,7 @@ export default function PenilaianGuruMapelPage() {
                 <button
                   type="button"
                   onClick={() => scanInputRef.current?.click()}
-                  className="flex w-full flex-col items-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 py-12 text-center transition-colors hover:border-blue-300 hover:bg-blue-50/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                  className="flex w-full flex-col items-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 py-12 text-center transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                 >
                   <Icon name="camera" className="h-10 w-10 text-slate-400" />
                   <span className="mt-3 text-sm font-semibold text-slate-700">
@@ -6152,7 +6152,7 @@ export default function PenilaianGuruMapelPage() {
                 <div className="mx-auto max-w-md">
                   <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full bg-blue-600 transition-all duration-200"
+                      className="h-full rounded-full bg-indigo-600 transition-all duration-200"
                       style={{ width: `${scanProgress}%` }}
                     />
                   </div>
@@ -6171,7 +6171,7 @@ export default function PenilaianGuruMapelPage() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-md bg-blue-100 px-2 py-1 font-bold text-blue-700">
+                    <span className="rounded-md bg-indigo-100 px-2 py-1 font-bold text-indigo-700">
                       {scanDetectedTp}
                     </span>
                     <span className="rounded-md bg-slate-100 px-2 py-1 text-slate-600">
@@ -6256,7 +6256,7 @@ export default function PenilaianGuruMapelPage() {
                                 ? "bg-amber-50"
                                 : row.matchedBy === "nis"
                                   ? "bg-emerald-50/50"
-                                  : "bg-blue-50/50"
+                                  : "bg-indigo-50/50"
                             }
                           >
                             <td className={`${tdBase} px-2 py-1.5 text-center`}>
@@ -6269,7 +6269,7 @@ export default function PenilaianGuruMapelPage() {
                                     include: e.target.checked,
                                   })
                                 }
-                                className="h-4 w-4 accent-blue-600"
+                                className="h-4 w-4 accent-indigo-600"
                               />
                             </td>
                             <td className={`${tdBase} px-2 py-1.5`}>
@@ -6284,7 +6284,7 @@ export default function PenilaianGuruMapelPage() {
                                     matchedBy: "manual",
                                   });
                                 }}
-                                className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400"
                               >
                                 <option value="">Pilih siswa</option>
                                 {siswaList.map((s) => (
@@ -6325,7 +6325,7 @@ export default function PenilaianGuruMapelPage() {
                                         e.target.value,
                                       )
                                     }
-                                    className="h-8 w-14 rounded-md border border-slate-200 bg-white px-1 text-center text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                    className="h-8 w-14 rounded-md border border-slate-200 bg-white px-1 text-center text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                   />
                                 </td>
                               ),
@@ -6357,7 +6357,7 @@ export default function PenilaianGuruMapelPage() {
                     Cocok via NIS
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-blue-300" />
+                    <span className="h-2.5 w-2.5 rounded-sm bg-indigo-300" />
                     Cocok manual
                   </span>
                   <span className="inline-flex items-center gap-1.5">

@@ -191,7 +191,7 @@ export default function RaporPreview({ siswa, rapor, innerRef, jenisUjian }) {
           <table className="rapor-table catatan-table">
             <thead>
               <tr>
-                <th>CATATAN KOKURIKULER</th>
+                <th>Kokurikuler</th>
               </tr>
             </thead>
             <tbody>
@@ -221,67 +221,63 @@ export default function RaporPreview({ siswa, rapor, innerRef, jenisUjian }) {
           </tbody>
         </table>
 
-        {!isAsas && (
-          <table className="rapor-table gap-top catatan-table">
+        <table className="rapor-table gap-top catatan-table">
+          <thead>
+            <tr>
+              <th>CATATAN</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="catatan">{rapor.catatan || "-"}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <table className="rapor-table gap-top absen">
+          <colgroup>
+            <col style={{ width: "60%" }} />
+            <col style={{ width: "15%" }} />
+            <col style={{ width: "25%" }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th colSpan={3}>Ketidakhadiran</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="row-absen">
+              <td className="absen-label">Sakit</td>
+              <td className="absen-angka">{rapor.sakit ?? 0}</td>
+              <td className="absen-satuan">hari</td>
+            </tr>
+            <tr className="row-absen">
+              <td className="absen-label">Izin</td>
+              <td className="absen-angka">{rapor.izin ?? 0}</td>
+              <td className="absen-satuan">hari</td>
+            </tr>
+            <tr className="row-absen">
+              <td className="absen-label">Tanpa Keterangan</td>
+              <td className="absen-angka">{rapor.alpa ?? 0}</td>
+              <td className="absen-satuan">hari</td>
+            </tr>
+          </tbody>
+        </table>
+
+        {isAsas && (
+          <table className="rapor-table gap-top catatan-table tanggapan-table">
             <thead>
               <tr>
-                <th>CATATAN</th>
+                <th>Tanggapan Orang Tua/Wali Murid</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td className="catatan">{rapor.catatan || "-"}</td>
+                <td className="catatan">&nbsp;</td>
               </tr>
             </tbody>
           </table>
         )}
-
-        <div className={isAsas ? "absen-catatan-row" : ""}>
-          <table className="rapor-table gap-top absen">
-            <colgroup>
-              <col style={{ width: "60%" }} />
-              <col style={{ width: "15%" }} />
-              <col style={{ width: "25%" }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th colSpan={3}>Ketidakhadiran</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="row-absen">
-                <td className="absen-label">Sakit</td>
-                <td className="absen-angka">{rapor.sakit ?? 0}</td>
-                <td className="absen-satuan">hari</td>
-              </tr>
-              <tr className="row-absen">
-                <td className="absen-label">Izin</td>
-                <td className="absen-angka">{rapor.izin ?? 0}</td>
-                <td className="absen-satuan">hari</td>
-              </tr>
-              <tr className="row-absen">
-                <td className="absen-label">Tanpa Keterangan</td>
-                <td className="absen-angka">{rapor.alpa ?? 0}</td>
-                <td className="absen-satuan">hari</td>
-              </tr>
-            </tbody>
-          </table>
-
-          {isAsas && (
-            <table className="rapor-table gap-top catatan-table">
-              <thead>
-                <tr>
-                  <th>CATATAN</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td className="catatan">{rapor.catatan || "-"}</td>
-                </tr>
-              </tbody>
-            </table>
-          )}
-        </div>
 
         <div className="ttd">
           <div className="ttd-row">
@@ -616,16 +612,11 @@ export const RAPOR_CSS = `
     }
 
     /* ── Tanda tangan ── */
-    /* ✅ Ketidakhadiran berdampingan dengan Catatan (rapor ASAS) */
-    .absen-catatan-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0 16px;
-      align-items: stretch;
-    }
-    .absen-catatan-row > .absen,
-    .absen-catatan-row > .catatan-table {
-      height: 100%;
+    /* ✅ Tanggapan orang tua: tinggi isi dibatasi 2 baris */
+    .rapor-table.tanggapan-table .catatan {
+      padding: 4px 10px;
+      min-height: 0;
+      height: 9mm;
     }
     .ttd {
       margin-top: 24px;
@@ -742,27 +733,32 @@ export const RAPOR_CSS = `
 
       .page {
         width: 100%;
-        /* area cetak F4 (330mm) dikurangi margin @page 8mm atas+bawah */
-        height: 314mm;
-        min-height: 314mm;
-        padding: 0;
+        /* area cetak F4 = 330mm - margin @page 16mm = 314mm.
+           Sisakan 2mm supaya pembulatan tidak memicu halaman kosong. */
+        height: 312mm;
+        min-height: 0;
+        /* ruang untuk footer di dasar halaman */
+        padding: 0 0 7mm;
         box-shadow: none !important;
         border-radius: 0;
         background: transparent;
-        overflow: visible;
+        overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
       }
-      .page + .page {
+      .page + .page,
+      .rapor-sheet + .rapor-sheet .page-1 {
         margin-top: 0;
         break-before: page;
         page-break-before: always;
       }
-      /* footer menempel di dasar kertas, di gutter margin @page */
+      /* footer DI DALAM kotak halaman, menempel di dasar */
       .page-footer {
         position: absolute;
         left: 0;
         right: 0;
-        bottom: -6mm;
-        margin-top: 0;
+        bottom: 0;
+        margin: 0;
       }
       /* rapor tahfizh (template kombinasi) mulai di kertas baru */
       .rapor-sheet + .rt-root {

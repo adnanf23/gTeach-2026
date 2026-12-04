@@ -17,7 +17,7 @@ import {
 /* Konfigurasi                                                         */
 /* ------------------------------------------------------------------ */
 
-const CARD = "rounded-2xl bg-white shadow-[0_2px_14px_rgba(59,110,245,0.07)]";
+const CARD = "rounded-2xl bg-white shadow-[0_2px_14px_rgba(79,70,229,0.07)]";
 
 const TONE = {
   ok: {
@@ -27,9 +27,9 @@ const TONE = {
     label: "Lengkap",
   },
   partial: {
-    bar: "bg-[#3b6ef5]",
-    dot: "bg-[#3b6ef5]",
-    pill: "bg-[#eef3ff] text-[#2f5ee0] ring-[#3b6ef5]/20",
+    bar: "bg-[#4f46e5]",
+    dot: "bg-[#4f46e5]",
+    pill: "bg-[#eef2ff] text-[#4338ca] ring-[#4f46e5]/20",
     label: "Belum lengkap",
   },
   empty: {
@@ -141,7 +141,7 @@ const IconClose = ({ className = "h-4 w-4" }) => (
 
 const STROKE = {
   ok: "stroke-emerald-500",
-  partial: "stroke-[#3b6ef5]",
+  partial: "stroke-[#4f46e5]",
   empty: "stroke-rose-500",
   na: "stroke-slate-300",
   almost: "stroke-amber-500",
@@ -149,7 +149,7 @@ const STROKE = {
 
 const SOFT = {
   ok: "bg-emerald-50 text-emerald-600",
-  partial: "bg-[#eef3ff] text-[#3b6ef5]",
+  partial: "bg-[#eef2ff] text-[#4f46e5]",
   empty: "bg-rose-50 text-rose-600",
   na: "bg-slate-100 text-slate-400",
   almost: "bg-amber-50 text-amber-600",
@@ -197,7 +197,7 @@ function Avatar({ name, large }) {
   const initial = (name || "?").trim().charAt(0).toUpperCase();
   return (
     <div
-      className={`flex shrink-0 items-center justify-center rounded-xl bg-[#eef3ff] font-bold text-[#3b6ef5] ${
+      className={`flex shrink-0 items-center justify-center rounded-xl bg-[#eef2ff] font-bold text-[#4f46e5] ${
         large
           ? "h-14 w-14 text-xl"
           : "h-12 w-12 text-lg sm:h-14 sm:w-14 sm:text-xl"
@@ -210,8 +210,8 @@ function Avatar({ name, large }) {
 
 function Tag({ tone = "gray", children }) {
   const tones = {
-    violet: "bg-[#eef3ff] text-[#3b6ef5]",
-    gray: "bg-gray-100 text-gray-600",
+    violet: "bg-[#eef2ff] text-[#4f46e5]",
+    gray: "bg-slate-100 text-slate-600",
     rose: "bg-rose-50 text-rose-600",
   };
   return (
@@ -256,16 +256,16 @@ function Ring({ percent, state, size = 104, stroke = 10, children }) {
 
 function Segmented({ value, onChange, options }) {
   return (
-    <div className="inline-flex rounded-xl bg-white p-1 shadow-[0_2px_10px_rgba(59,110,245,0.08)]">
+    <div className="inline-flex rounded-xl bg-white p-1 shadow-[0_2px_10px_rgba(79,70,229,0.08)]">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
-          className={`rounded-lg px-3.5 py-2 text-[13px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3b6ef5] ${
+          className={`rounded-lg px-3.5 py-2 text-[13px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4f46e5] ${
             value === o.value
-              ? "bg-[#3b6ef5] text-white shadow-[0_6px_14px_rgba(59,110,245,0.28)]"
+              ? "bg-[#4f46e5] text-white shadow-[0_6px_14px_rgba(79,70,229,0.28)]"
               : "text-slate-500 hover:text-slate-800"
           }`}
         >
@@ -287,7 +287,7 @@ function Modal({ children, onClose, label }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div
-        className="absolute inset-0 bg-gray-900/40 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]"
         onClick={onClose}
       />
       <div
@@ -300,7 +300,7 @@ function Modal({ children, onClose, label }) {
           type="button"
           onClick={onClose}
           aria-label="Tutup"
-          className="absolute right-4 top-4 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+          className="absolute right-4 top-4 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
         >
           <IconClose />
         </button>
@@ -388,7 +388,7 @@ function Select({
         aria-expanded={open}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKeyDown}
-        className="flex h-11 w-full items-center justify-between gap-3 rounded-xl bg-white px-3.5 text-left text-[13.5px] shadow-[0_2px_10px_rgba(59,110,245,0.08)] ring-1 ring-[#e4e6f2] transition hover:ring-[#cddcfd] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3b6ef5] disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+        className="flex h-11 w-full items-center justify-between gap-3 rounded-xl bg-white px-3.5 text-left text-[13.5px] shadow-[0_2px_10px_rgba(79,70,229,0.08)] ring-1 ring-[#e2e8f0] transition hover:ring-[#c7d2fe] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4f46e5] disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
       >
         <span
           className={`truncate ${selected ? "text-slate-900" : "text-slate-400"}`}
@@ -405,7 +405,7 @@ function Select({
       {open && (
         <ul
           role="listbox"
-          className="absolute left-0 z-30 mt-2 max-h-72 w-full overflow-auto rounded-xl bg-white p-1 shadow-[0_12px_32px_rgba(15,23,42,0.14)] ring-1 ring-gray-100 sm:min-w-[15rem]"
+          className="absolute left-0 z-30 mt-2 max-h-72 w-full overflow-auto rounded-xl bg-white p-1 shadow-[0_12px_32px_rgba(15,23,42,0.14)] ring-1 ring-slate-100 sm:min-w-[15rem]"
         >
           {options.map((o, i) => (
             <li
@@ -418,10 +418,10 @@ function Select({
               onMouseEnter={() => setActive(i)}
               onClick={() => pick(o)}
               className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm ${
-                active === i ? "bg-[#f5f8ff]" : ""
+                active === i ? "bg-[#eef2ff]" : ""
               } ${
                 o.value === value
-                  ? "font-medium text-[#3b6ef5]"
+                  ? "font-medium text-[#4f46e5]"
                   : "text-slate-700"
               }`}
             >
@@ -491,13 +491,13 @@ function ListCard({
     <Wrapper
       {...(onClick ? { type: "button", onClick } : {})}
       className={`group flex w-full items-center gap-4 p-4 text-left transition sm:gap-5 sm:p-5 ${CARD} ring-1 ring-transparent ${
-        onClick ? "hover:ring-[#cddcfd]" : ""
+        onClick ? "hover:ring-[#c7d2fe]" : ""
       }`}
     >
       <Avatar name={name} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="truncate text-[15px] font-semibold text-gray-900">
+          <h3 className="truncate text-[15px] font-semibold text-slate-900">
             {title}
           </h3>
           {tags}
@@ -505,7 +505,7 @@ function ListCard({
         {subtitle && (
           <p
             className={`mt-1.5 line-clamp-1 text-[12.5px] ${
-              subtitleTone || "text-gray-500"
+              subtitleTone || "text-slate-500"
             }`}
           >
             {subtitle}
@@ -518,7 +518,7 @@ function ListCard({
         </div>
       )}
       {onClick && (
-        <IconChevronRight className="h-4 w-4 shrink-0 text-gray-300 transition group-hover:text-[#3b6ef5]" />
+        <IconChevronRight className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:text-[#4f46e5]" />
       )}
     </Wrapper>
   );
@@ -527,15 +527,15 @@ function ListCard({
 function MissingChips({ items, title }) {
   if (!items.length) return null;
   return (
-    <div className="border-t border-gray-100 pt-4">
-      <p className="text-[12.5px] font-semibold text-gray-700">
+    <div className="border-t border-slate-100 pt-4">
+      <p className="text-[12.5px] font-semibold text-slate-700">
         {title} ({items.length})
       </p>
       <ul className="mt-3 flex flex-wrap gap-2">
         {items.map((m) => (
           <li
             key={m.id}
-            className="rounded-lg bg-[#f5f8ff] px-2.5 py-1.5 text-xs text-slate-700"
+            className="rounded-lg bg-[#eef2ff] px-2.5 py-1.5 text-xs text-slate-700"
           >
             {m.nama}
             {m.detail && <span className="text-slate-400"> {m.detail}</span>}
@@ -562,7 +562,7 @@ function KomponenRow({ r }) {
         right={
           <>
             <Pill state={r.state} />
-            <span className="text-[12px] tabular-nums text-gray-400">
+            <span className="text-[12px] tabular-nums text-slate-400">
               {percent}%
             </span>
           </>
@@ -575,7 +575,7 @@ function KomponenRow({ r }) {
             <div className="flex items-start gap-4 pr-8">
               <Avatar name={r.komponen} large />
               <div className="min-w-0">
-                <h3 className="text-lg font-semibold leading-snug text-gray-900">
+                <h3 className="text-lg font-semibold leading-snug text-slate-900">
                   {r.komponen}
                 </h3>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -598,15 +598,15 @@ function MapelRow({ r, ujianId }) {
 
   const guruTone = r.noPlot
     ? r.isFallback
-      ? "text-[#3b6ef5]"
+      ? "text-[#4f46e5]"
       : "text-rose-600"
     : "text-slate-500";
 
   const mini = (label, done, expected, blocked) => (
-    <span className="inline-flex items-center gap-1.5 text-[12.5px] text-gray-600">
+    <span className="inline-flex items-center gap-1.5 text-[12.5px] text-slate-600">
       <Dot state={blocked ? "na" : stateOf(done, expected)} />
       {label}{" "}
-      <span className="tabular-nums text-gray-400">
+      <span className="tabular-nums text-slate-400">
         {blocked ? "-" : `${pct(done, expected)}%`}
       </span>
     </span>
@@ -640,7 +640,7 @@ function MapelRow({ r, ujianId }) {
               {mini("S", r.sDone, r.sExpected, r.noLm)}
               {mini("U", r.uDone, r.uExpected, !r.uApplies)}
             </div>
-            <span className="text-[12px] text-gray-400">
+            <span className="text-[12px] text-slate-400">
               {r.missing.length > 0
                 ? `${r.missing.length} siswa perlu dilengkapi`
                 : "Semua siswa lengkap"}
@@ -655,7 +655,7 @@ function MapelRow({ r, ujianId }) {
             <div className="flex items-start gap-4 pr-8">
               <Avatar name={r.mapel} large />
               <div className="min-w-0">
-                <h3 className="text-lg font-semibold leading-snug text-gray-900">
+                <h3 className="text-lg font-semibold leading-snug text-slate-900">
                   {r.mapel}
                 </h3>
                 <p className={`mt-1 text-[12.5px] ${guruTone}`}>
@@ -670,7 +670,7 @@ function MapelRow({ r, ujianId }) {
               </div>
             </div>
 
-            <div className="grid gap-4 rounded-xl bg-[#f5f8ff] p-4 sm:grid-cols-3">
+            <div className="grid gap-4 rounded-xl bg-[#eef2ff] p-4 sm:grid-cols-3">
               <Stat
                 label="Formatif"
                 done={r.fDone}
@@ -720,7 +720,7 @@ function CapaianCard({ i }) {
       }
       subtitleTone={i.tinggi && i.rendah ? "text-emerald-600" : "text-rose-600"}
       right={
-        <div className="flex items-center gap-3 text-[12.5px] text-gray-600">
+        <div className="flex items-center gap-3 text-[12.5px] text-slate-600">
           <span className="inline-flex items-center gap-1.5">
             <Dot state={i.tinggi ? "ok" : "empty"} />
             Tinggi
@@ -905,7 +905,7 @@ function Skeleton() {
 function Notice({ children, tone = "default" }) {
   const tones = {
     default: "text-slate-500",
-    warn: "text-[#1d47b8]",
+    warn: "text-[#3730a3]",
   };
   return (
     <div className={`p-6 text-center text-sm sm:p-10 ${CARD} ${tones[tone]}`}>
@@ -1185,12 +1185,12 @@ export default function StatusKelengkapanRaporPage() {
     if (!tahun) {
       return (
         <Notice tone="warn">
-          <p className="font-medium text-[#1d47b8]">
+          <p className="font-medium text-[#3730a3]">
             Belum ada tahun ajaran aktif.
           </p>
           <p className="mt-1">
             Minta admin/ICT menandai salah satu tahun ajaran dengan{" "}
-            <code className="rounded bg-[#eef3ff] px-1">is_aktif = true</code>.
+            <code className="rounded bg-[#eef2ff] px-1">is_aktif = true</code>.
           </p>
         </Notice>
       );
@@ -1208,7 +1208,7 @@ export default function StatusKelengkapanRaporPage() {
       <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <header className="flex flex-col gap-4">
           <div className="min-w-0">
-            <h1 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
               Kelengkapan rapor{kelas ? ` ${kelas.nama_kelas}` : ""}
             </h1>
             {kelas && (
@@ -1278,7 +1278,7 @@ export default function StatusKelengkapanRaporPage() {
                   disabled={initLoading || refreshing}
                   aria-label="Muat ulang data"
                   title="Muat ulang"
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-slate-600 shadow-[0_2px_10px_rgba(59,110,245,0.08)] ring-1 ring-[#e4e6f2] transition hover:text-[#3b6ef5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3b6ef5] disabled:opacity-50"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-slate-600 shadow-[0_2px_10px_rgba(79,70,229,0.08)] ring-1 ring-[#e2e8f0] transition hover:text-[#4f46e5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4f46e5] disabled:opacity-50"
                 >
                   <IconRefresh
                     className={`h-4 w-4 ${initLoading || refreshing ? "animate-spin" : ""}`}
@@ -1366,10 +1366,10 @@ export default function StatusKelengkapanRaporPage() {
                     type="button"
                     onClick={() => setTab(s.key)}
                     aria-pressed={active}
-                    className={`p-4 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3b6ef5] ${CARD} ring-1 ${
+                    className={`p-4 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4f46e5] ${CARD} ring-1 ${
                       active
-                        ? "ring-2 ring-[#3b6ef5]"
-                        : "ring-transparent hover:ring-[#cddcfd]"
+                        ? "ring-2 ring-[#4f46e5]"
+                        : "ring-transparent hover:ring-[#c7d2fe]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">

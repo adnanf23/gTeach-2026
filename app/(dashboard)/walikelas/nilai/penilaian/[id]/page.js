@@ -189,14 +189,24 @@ const IMPORT_SECTIONS = [
 // ================================================================
 // STYLE BERSAMA
 // ================================================================
-const CARD = "rounded-2xl border border-slate-200 bg-white shadow-sm";
+const CARD =
+  "rounded-3xl bg-white shadow-[0_4px_24px_rgba(79,70,229,0.06)] ring-1 ring-slate-100";
 
 const BTN =
-  "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 disabled:cursor-not-allowed disabled:opacity-50";
-const BTN_PRIMARY = `${BTN} bg-blue-600 text-white hover:bg-blue-700`;
-const BTN_OUTLINE = `${BTN} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`;
-const BTN_GHOST = `${BTN} text-slate-600 hover:bg-slate-100`;
-const BTN_DANGER = `${BTN} bg-red-600 text-white hover:bg-red-700`;
+  "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50";
+const BTN_PRIMARY = `${BTN} bg-indigo-600 text-white shadow-md shadow-indigo-200 hover:bg-indigo-700`;
+const BTN_OUTLINE = `${BTN} bg-slate-50 text-slate-700 ring-1 ring-slate-200 hover:bg-white hover:text-indigo-600`;
+const BTN_GHOST = `${BTN} text-slate-500 hover:bg-slate-100`;
+const BTN_DANGER = `${BTN} bg-red-600 text-white shadow-md shadow-red-200 hover:bg-red-700`;
+
+// Group button: beberapa tombol menyatu dalam satu kapsul
+const GROUP =
+  "inline-flex items-center divide-x divide-slate-200 overflow-hidden rounded-xl bg-slate-50 ring-1 ring-slate-200";
+const GBTN =
+  "inline-flex h-9 items-center gap-1.5 px-3.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-white hover:text-indigo-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50";
+
+const INPUT =
+  "h-9 rounded-xl bg-white px-3 text-sm text-slate-700 ring-1 ring-slate-200 transition focus:outline-none focus:ring-2 focus:ring-indigo-400";
 
 const SCAN_STEPS = [
   { key: "pick", label: "Pilih foto" },
@@ -247,6 +257,35 @@ const ICONS = {
   ],
   swap: ["m21 16-4 4-4-4", "M17 20V4", "m3 8 4-4 4 4", "M7 4v16"],
   chevron: ["m6 9 6 6 6-6"],
+  users: [
+    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+    "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
+    "M22 21v-2a4 4 0 0 0-3-3.87",
+    "M16 3.13a4 4 0 0 1 0 7.75",
+  ],
+  list: [
+    "M8 6h13",
+    "M8 12h13",
+    "M8 18h13",
+    "M3 6h.01",
+    "M3 12h.01",
+    "M3 18h.01",
+  ],
+  layers: [
+    "m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z",
+    "m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65",
+    "m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65",
+  ],
+  clipboard: [
+    "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
+    "M8 2h8a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z",
+    "m9 14 2 2 4-4",
+  ],
+  history: [
+    "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
+    "M3 3v5h5",
+    "M12 7v5l4 2",
+  ],
 };
 
 function Icon({ name, className = "h-4 w-4" }) {
@@ -268,6 +307,57 @@ function Icon({ name, className = "h-4 w-4" }) {
   );
 }
 
+function Pill({ tone = "green", children }) {
+  const tones = {
+    green: "bg-emerald-100 text-emerald-600",
+    red: "bg-red-100 text-red-500",
+    blue: "bg-indigo-100 text-indigo-600",
+    white: "bg-white/20 text-white",
+  };
+  return (
+    <span
+      className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${tones[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function StatCard({ icon, label, value, badge, featured = false }) {
+  return (
+    <div
+      className={`rounded-3xl p-4 sm:p-5 ${
+        featured
+          ? "bg-gradient-to-br from-indigo-600 to-indigo-500 text-white shadow-lg shadow-indigo-200"
+          : "bg-white text-slate-800 shadow-[0_4px_24px_rgba(79,70,229,0.06)] ring-1 ring-slate-100"
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <span
+          className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+            featured
+              ? "bg-white text-indigo-600"
+              : "bg-slate-100 text-slate-500"
+          }`}
+        >
+          <Icon name={icon} className="h-5 w-5" />
+        </span>
+        {badge && <Pill tone={featured ? "white" : "green"}>{badge}</Pill>}
+      </div>
+      <p
+        className={`mt-4 text-xs font-medium ${
+          featured ? "text-indigo-100" : "text-slate-500"
+        }`}
+      >
+        {label}
+      </p>
+      <p className="mt-0.5 text-2xl font-bold tabular-nums sm:text-3xl">
+        {value}
+      </p>
+    </div>
+  );
+}
+
 function Modal({ onClose, size = "max-w-md", children }) {
   return (
     <div
@@ -277,7 +367,7 @@ function Modal({ onClose, size = "max-w-md", children }) {
       <div
         role="dialog"
         aria-modal="true"
-        className={`flex max-h-[92vh] w-full ${size} flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl`}
+        className={`flex max-h-[92vh] w-full ${size} flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl`}
         onClick={(e) => e.stopPropagation()}
       >
         {children}
@@ -301,7 +391,7 @@ function ModalHeader({ title, subtitle, onClose, disabled }) {
           onClick={onClose}
           disabled={disabled}
           aria-label="Tutup"
-          className="-mr-1 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
+          className="-mr-1 rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
         >
           <Icon name="x" />
         </button>
@@ -312,7 +402,7 @@ function ModalHeader({ title, subtitle, onClose, disabled }) {
 
 function ModalFooter({ left, children }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-5 py-3">
+    <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-white px-5 py-3">
       <div className="min-w-0 text-xs text-slate-500">{left}</div>
       <div className="flex shrink-0 gap-2">{children}</div>
     </div>
@@ -321,15 +411,15 @@ function ModalFooter({ left, children }) {
 
 function StatBox({ value, label, tone = "slate" }) {
   const tones = {
-    emerald: "border-emerald-100 bg-emerald-50 text-emerald-700",
-    amber: "border-amber-100 bg-amber-50 text-amber-700",
-    blue: "border-blue-100 bg-blue-50 text-blue-700",
-    slate: "border-slate-100 bg-slate-50 text-slate-700",
+    emerald: "bg-emerald-50 text-emerald-700",
+    amber: "bg-amber-50 text-amber-700",
+    blue: "bg-indigo-50 text-indigo-700",
+    slate: "bg-slate-50 text-slate-700",
   };
   return (
-    <div className={`rounded-xl border px-3 py-3 text-center ${tones[tone]}`}>
+    <div className={`rounded-2xl px-3 py-3 text-center ${tones[tone]}`}>
       <div className="text-xl font-bold tabular-nums">{value}</div>
-      <div className="mt-0.5 text-[11px] font-medium leading-tight">
+      <div className="mt-0.5 text-[11px] font-medium leading-tight opacity-80">
         {label}
       </div>
     </div>
@@ -339,7 +429,7 @@ function StatBox({ value, label, tone = "slate" }) {
 function ErrorList({ title, items }) {
   if (!items?.length) return null;
   return (
-    <div className="max-h-40 overflow-y-auto rounded-xl border border-red-100 bg-red-50 p-3 text-left">
+    <div className="max-h-40 overflow-y-auto rounded-2xl bg-red-50 p-3 text-left ring-1 ring-red-100">
       <div className="mb-1 text-xs font-bold text-red-700">
         {title} ({items.length})
       </div>
@@ -731,12 +821,15 @@ export default function PenilaianMapelPage() {
     if (!selectedNoTp || !kelas) return;
     try {
       setSavingTp(true);
-      const created = await db.create("tujuan_pembelajaran", {
+      const created = await db.create(
+        "tujuan_pembelajaran",
+        {
           no_tp: selectedNoTp,
           mapel_id: mapelId,
           kelas_id: kelas.id,
         },
-        { requestKey: null },);
+        { requestKey: null },
+      );
       setTpList((prev) =>
         [...prev, created].sort((a, b) => tpNumber(a) - tpNumber(b)),
       );
@@ -844,7 +937,12 @@ export default function PenilaianMapelPage() {
           k4: existing.k4 ?? -1,
         };
         currentValues[kField] = nilaiValue;
-        saved = await db.update("nilai_formatif", existing.recordId, currentValues, { requestKey: null });
+        saved = await db.update(
+          "nilai_formatif",
+          existing.recordId,
+          currentValues,
+          { requestKey: null },
+        );
       } else {
         const data = {
           tp_id: tpId,
@@ -883,7 +981,8 @@ export default function PenilaianMapelPage() {
           aksi: "ubah",
           siswa_id: siswaId,
           kolom_id: tpId,
-          kolom_nama: `TP ${tpNumber(tpList.find((t) => t.id === tpId)) || ""}`.trim(),
+          kolom_nama:
+            `TP ${tpNumber(tpList.find((t) => t.id === tpId)) || ""}`.trim(),
           field: kField,
           nilai_lama: lama,
           nilai_baru: nilaiValue,
@@ -907,13 +1006,16 @@ export default function PenilaianMapelPage() {
     if (!namaLp.trim() || !kelas) return;
     try {
       setSavingLp(true);
-      const created = await db.create("lingkup_materi", {
+      const created = await db.create(
+        "lingkup_materi",
+        {
           nama: namaLp.trim(),
           mapel_id: mapelId,
           kelas_id: kelas.id,
           guru_id: user?.id,
         },
-        { requestKey: null },);
+        { requestKey: null },
+      );
       setLpList((prev) => [...prev, created]);
       setNamaLp("");
       setShowAddLp(false);
@@ -991,17 +1093,23 @@ export default function PenilaianMapelPage() {
     try {
       let saved;
       if (existing?.recordId) {
-        saved = await db.update("nilai_sumatif", existing.recordId,
-            { nilai: nilaiValue },
-            { requestKey: null },);
+        saved = await db.update(
+          "nilai_sumatif",
+          existing.recordId,
+          { nilai: nilaiValue },
+          { requestKey: null },
+        );
       } else {
-        saved = await db.create("nilai_sumatif", {
+        saved = await db.create(
+          "nilai_sumatif",
+          {
             lm_id: lpId,
             siswa_id: siswaId,
             kelas_id: kelas.id,
             nilai: nilaiValue,
           },
-          { requestKey: null },);
+          { requestKey: null },
+        );
       }
       setNilaiSumatif((prev) => ({
         ...prev,
@@ -1087,13 +1195,16 @@ export default function PenilaianMapelPage() {
           requestKey: null,
         });
       } else {
-        saved = await db.create("nilai_ujian", {
+        saved = await db.create(
+          "nilai_ujian",
+          {
             siswa_id: siswaId,
             pengaturan_ujian_id: selectedUjianId,
             mapel_id: mapelId,
             ...payload,
           },
-          { requestKey: null },);
+          { requestKey: null },
+        );
       }
       setNilaiUjian((prev) => ({
         ...prev,
@@ -1448,12 +1559,15 @@ export default function PenilaianMapelPage() {
       let tp = tpList.find((t) => t.no_tp === scanDetectedTp);
       if (!tp) {
         try {
-          tp = await db.create("tujuan_pembelajaran", {
+          tp = await db.create(
+            "tujuan_pembelajaran",
+            {
               no_tp: scanDetectedTp,
               mapel_id: mapelId,
               kelas_id: kelas.id,
             },
-            { requestKey: null },);
+            { requestKey: null },
+          );
           setTpList((prev) =>
             [...prev, tp].sort((a, b) => tpNumber(a) - tpNumber(b)),
           );
@@ -1507,7 +1621,12 @@ export default function PenilaianMapelPage() {
               k4: existingRec.k4 ?? -1,
             };
             for (const [kf, v] of Object.entries(toSave)) payload[kf] = v;
-            const saved = await db.update("nilai_formatif", existingRec.recordId, payload, { requestKey: null });
+            const saved = await db.update(
+              "nilai_formatif",
+              existingRec.recordId,
+              payload,
+              { requestKey: null },
+            );
             existingRec = { recordId: saved.id, ...payload };
             nilaiMap[siswaId][tpId] = existingRec;
           } else {
@@ -1521,7 +1640,9 @@ export default function PenilaianMapelPage() {
               k4: -1,
             };
             for (const [kf, v] of Object.entries(toSave)) payload[kf] = v;
-            const saved = await db.create("nilai_formatif", payload, { requestKey: null });
+            const saved = await db.create("nilai_formatif", payload, {
+              requestKey: null,
+            });
             existingRec = {
               recordId: saved.id,
               k1: payload.k1,
@@ -1646,84 +1767,84 @@ export default function PenilaianMapelPage() {
       const sheet = mauFormatif ? workbook.addWorksheet("FORMATIF") : null;
 
       if (sheet) {
-      styleTitle(sheet, `TEMPLATE NILAI FORMATIF - ${infoMapel}`, totalCols);
+        styleTitle(sheet, `TEMPLATE NILAI FORMATIF - ${infoMapel}`, totalCols);
 
-      const hr1 = sheet.getRow(2);
-      hr1.getCell(1).value = "NO";
-      hr1.getCell(2).value = "NAMA SISWA";
-      hr1.getCell(3).value = "NIS";
-      sheet.mergeCells(2, 1, 3, 1);
-      sheet.mergeCells(2, 2, 3, 2);
-      sheet.mergeCells(2, 3, 3, 3);
+        const hr1 = sheet.getRow(2);
+        hr1.getCell(1).value = "NO";
+        hr1.getCell(2).value = "NAMA SISWA";
+        hr1.getCell(3).value = "NIS";
+        sheet.mergeCells(2, 1, 3, 1);
+        sheet.mergeCells(2, 2, 3, 2);
+        sheet.mergeCells(2, 3, 3, 3);
 
-      tpLabels.forEach((tp, t) => {
-        const startCol = 4 + t * templateKCount;
-        hr1.getCell(startCol).value = tp;
-        if (templateKCount > 1) {
-          sheet.mergeCells(2, startCol, 2, startCol + templateKCount - 1);
-        }
-      });
-
-      const hr2 = sheet.getRow(3);
-      tpLabels.forEach((_, t) => {
-        const startCol = 4 + t * templateKCount;
-        for (let k = 0; k < templateKCount; k++) {
-          hr2.getCell(startCol + k).value = kLabels[k].toUpperCase();
-        }
-      });
-
-      for (let c = 1; c <= totalCols; c++) {
-        styleHeaderCell(sheet.getCell(2, c), c === 2 ? "left" : "center");
-        if (c >= 4) styleHeaderCell(sheet.getCell(3, c));
-      }
-      sheet.getRow(2).height = 26;
-      sheet.getRow(3).height = 20;
-
-      const tpIdByNo = new Map();
-      tpList.forEach((tp) => tpIdByNo.set(tp.no_tp, tp.id));
-
-      siswaList.forEach((s, idx) => {
-        const r = sheet.getRow(4 + idx);
-        r.getCell(1).value = idx + 1;
-        r.getCell(2).value = s.nama_siswa;
-        r.getCell(3).value = s.nis || "";
-
-        styleBodyCell(r.getCell(1));
-        styleBodyCell(r.getCell(2), "left");
-        styleBodyCell(r.getCell(3));
-
-        tpLabels.forEach((tpNo, t) => {
+        tpLabels.forEach((tp, t) => {
           const startCol = 4 + t * templateKCount;
-          const tpId = tpIdByNo.get(tpNo);
-          const rec = tpId ? nilaiFormatif[s.id]?.[tpId] : null;
-
-          for (let k = 0; k < templateKCount; k++) {
-            const kField = kLabels[k];
-            const cell = r.getCell(startCol + k);
-            const rawVal = rec?.[kField];
-
-            if (
-              rawVal !== undefined &&
-              rawVal !== null &&
-              rawVal !== -1 &&
-              !isNaN(Number(rawVal))
-            ) {
-              cell.value = Number(rawVal);
-              styleFilledCell(cell);
-            } else {
-              cell.value = null;
-              styleInputCell(cell);
-            }
+          hr1.getCell(startCol).value = tp;
+          if (templateKCount > 1) {
+            sheet.mergeCells(2, startCol, 2, startCol + templateKCount - 1);
           }
         });
-      });
 
-      sheet.getColumn(1).width = 6;
-      sheet.getColumn(2).width = 28;
-      sheet.getColumn(3).width = 14;
-      for (let c = 4; c <= totalCols; c++) sheet.getColumn(c).width = 9;
+        const hr2 = sheet.getRow(3);
+        tpLabels.forEach((_, t) => {
+          const startCol = 4 + t * templateKCount;
+          for (let k = 0; k < templateKCount; k++) {
+            hr2.getCell(startCol + k).value = kLabels[k].toUpperCase();
+          }
+        });
 
-      sheet.views = [{ state: "frozen", xSplit: 3, ySplit: 3 }];
+        for (let c = 1; c <= totalCols; c++) {
+          styleHeaderCell(sheet.getCell(2, c), c === 2 ? "left" : "center");
+          if (c >= 4) styleHeaderCell(sheet.getCell(3, c));
+        }
+        sheet.getRow(2).height = 26;
+        sheet.getRow(3).height = 20;
+
+        const tpIdByNo = new Map();
+        tpList.forEach((tp) => tpIdByNo.set(tp.no_tp, tp.id));
+
+        siswaList.forEach((s, idx) => {
+          const r = sheet.getRow(4 + idx);
+          r.getCell(1).value = idx + 1;
+          r.getCell(2).value = s.nama_siswa;
+          r.getCell(3).value = s.nis || "";
+
+          styleBodyCell(r.getCell(1));
+          styleBodyCell(r.getCell(2), "left");
+          styleBodyCell(r.getCell(3));
+
+          tpLabels.forEach((tpNo, t) => {
+            const startCol = 4 + t * templateKCount;
+            const tpId = tpIdByNo.get(tpNo);
+            const rec = tpId ? nilaiFormatif[s.id]?.[tpId] : null;
+
+            for (let k = 0; k < templateKCount; k++) {
+              const kField = kLabels[k];
+              const cell = r.getCell(startCol + k);
+              const rawVal = rec?.[kField];
+
+              if (
+                rawVal !== undefined &&
+                rawVal !== null &&
+                rawVal !== -1 &&
+                !isNaN(Number(rawVal))
+              ) {
+                cell.value = Number(rawVal);
+                styleFilledCell(cell);
+              } else {
+                cell.value = null;
+                styleInputCell(cell);
+              }
+            }
+          });
+        });
+
+        sheet.getColumn(1).width = 6;
+        sheet.getColumn(2).width = 28;
+        sheet.getColumn(3).width = 14;
+        for (let c = 4; c <= totalCols; c++) sheet.getColumn(c).width = 9;
+
+        sheet.views = [{ state: "frozen", xSplit: 3, ySplit: 3 }];
       }
 
       // ---------- SHEET 2 & 3: SUMATIF + UJIAN (header 1 baris) ----------
@@ -1791,7 +1912,9 @@ export default function PenilaianMapelPage() {
           `TEMPLATE NILAI SUMATIF - ${infoMapel}  |  Isi nama LM baru di header oranye untuk membuat LM otomatis saat impor`,
           lmHeaders,
           (s, i) =>
-            i < lpList.length ? nilaiSumatif[s.id]?.[lpList[i].id]?.nilai : null,
+            i < lpList.length
+              ? nilaiSumatif[s.id]?.[lpList[i].id]?.nilai
+              : null,
         );
       }
 
@@ -2004,12 +2127,15 @@ export default function PenilaianMapelPage() {
     for (const tpNo of neededTp) {
       if (tpMap.has(tpNo)) continue;
       try {
-        const created = await db.create("tujuan_pembelajaran", {
+        const created = await db.create(
+          "tujuan_pembelajaran",
+          {
             no_tp: tpNo,
             mapel_id: mapelId,
             kelas_id: kelas.id,
           },
-          { requestKey: null },);
+          { requestKey: null },
+        );
         tpMap.set(tpNo, created);
         result.created++;
       } catch (err) {
@@ -2060,7 +2186,12 @@ export default function PenilaianMapelPage() {
               k4: existingRec.k4 ?? -1,
             };
             for (const [k, v] of Object.entries(toSave)) payload[k] = v;
-            const saved = await db.update("nilai_formatif", existingRec.recordId, payload, { requestKey: null });
+            const saved = await db.update(
+              "nilai_formatif",
+              existingRec.recordId,
+              payload,
+              { requestKey: null },
+            );
             nilaiMap[siswa.id][tp.id] = { recordId: saved.id, ...payload };
           } else {
             const payload = {
@@ -2073,7 +2204,9 @@ export default function PenilaianMapelPage() {
               k4: -1,
             };
             for (const [k, v] of Object.entries(toSave)) payload[k] = v;
-            const saved = await db.create("nilai_formatif", payload, { requestKey: null });
+            const saved = await db.create("nilai_formatif", payload, {
+              requestKey: null,
+            });
             nilaiMap[siswa.id][tp.id] = {
               recordId: saved.id,
               k1: payload.k1,
@@ -2130,13 +2263,16 @@ export default function PenilaianMapelPage() {
       let lm = lpMap.get(key);
       if (!lm) {
         try {
-          lm = await db.create("lingkup_materi", {
+          lm = await db.create(
+            "lingkup_materi",
+            {
               nama: c.name.trim(),
               mapel_id: mapelId,
               kelas_id: kelas.id,
               guru_id: user?.id,
             },
-            { requestKey: null },);
+            { requestKey: null },
+          );
           lpMap.set(key, lm);
           newLms.push(lm);
           result.created++;
@@ -2200,17 +2336,23 @@ export default function PenilaianMapelPage() {
           try {
             let saved;
             if (existing?.recordId) {
-              saved = await db.update("nilai_sumatif", existing.recordId,
-                  { nilai: nilaiBaru },
-                  { requestKey: null },);
+              saved = await db.update(
+                "nilai_sumatif",
+                existing.recordId,
+                { nilai: nilaiBaru },
+                { requestKey: null },
+              );
             } else {
-              saved = await db.create("nilai_sumatif", {
+              saved = await db.create(
+                "nilai_sumatif",
+                {
                   lm_id: lm.id,
                   siswa_id: siswa.id,
                   kelas_id: kelas.id,
                   nilai: nilaiBaru,
                 },
-                { requestKey: null },);
+                { requestKey: null },
+              );
             }
             if (!nilaiMap[siswa.id]) nilaiMap[siswa.id] = {};
             nilaiMap[siswa.id][lm.id] = {
@@ -2338,25 +2480,28 @@ export default function PenilaianMapelPage() {
           try {
             const payload = { [field]: val };
             // Nilai rapor ASAS yang belum ada ikut menyalin nilai nyata.
-            if (
-              field === "nilai_nyata" &&
-              !isFilledNilai(existing?.nilai)
-            ) {
+            if (field === "nilai_nyata" && !isFilledNilai(existing?.nilai)) {
               payload.nilai = val;
             }
             let saved;
             if (existing?.recordId) {
-              saved = await db.update("nilai_ujian", existing.recordId,
-                  payload,
-                  { requestKey: null },);
+              saved = await db.update(
+                "nilai_ujian",
+                existing.recordId,
+                payload,
+                { requestKey: null },
+              );
             } else {
-              saved = await db.create("nilai_ujian", {
+              saved = await db.create(
+                "nilai_ujian",
+                {
                   siswa_id: siswa.id,
                   pengaturan_ujian_id: ujian.id,
                   mapel_id: mapelId,
                   ...payload,
                 },
-                { requestKey: null },);
+                { requestKey: null },
+              );
             }
             if (!nilaiMap[ujian.id]) nilaiMap[ujian.id] = {};
             nilaiMap[ujian.id][siswa.id] = {
@@ -2814,7 +2959,7 @@ export default function PenilaianMapelPage() {
     return (
       <div className="flex min-h-[60vh] items-center justify-center text-slate-500">
         <div className="text-center">
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" />
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-indigo-600" />
           <p className="mt-3 text-sm">Memuat data penilaian...</p>
         </div>
       </div>
@@ -2823,7 +2968,7 @@ export default function PenilaianMapelPage() {
 
   if (!kelas || !mapel) {
     return (
-      <div className="mx-auto mt-16 max-w-md rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+      <div className="mx-auto mt-16 max-w-md rounded-3xl bg-red-50 p-6 text-center ring-1 ring-red-200">
         <h1 className="text-lg font-semibold text-red-700">
           Data tidak ditemukan
         </h1>
@@ -2854,7 +2999,7 @@ export default function PenilaianMapelPage() {
           </button>
         </div>
         <div className="mb-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="inline-flex min-w-full gap-1 rounded-xl bg-slate-100 p-1 sm:min-w-0">
+          <div className="inline-flex min-w-full gap-1 rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-100 sm:min-w-0">
             {[
               { key: "tahsin_nilai", label: "Penilaian" },
               { key: "tahsin_catatan", label: "Catatan Tahsin" },
@@ -2865,10 +3010,10 @@ export default function PenilaianMapelPage() {
                 role="tab"
                 aria-selected={tahsinTab === t.key}
                 onClick={() => setTahsinTab(t.key)}
-                className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+                className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                   tahsinTab === t.key
-                    ? "bg-white text-blue-700 shadow-sm"
-                    : "text-slate-500 hover:text-slate-700"
+                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-200"
+                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"
                 }`}
               >
                 {t.label}
@@ -2968,9 +3113,14 @@ export default function PenilaianMapelPage() {
   // Tombol Template mengikuti tab aktif; "semua" tersedia lewat dialog.
   // Impor cuma satu: file berisi sheet apa pun akan diproses semua.
   const scopeDariTab =
-    activeTab === "ujian" ? "ujian" : activeTab === "sumatif" ? "sumatif" : "formatif";
+    activeTab === "ujian"
+      ? "ujian"
+      : activeTab === "sumatif"
+        ? "sumatif"
+        : "formatif";
 
-  const importButtons = (
+  // Isi group button (dipakai ulang; tab Formatif menambah tombol scan)
+  const importInner = (
     <>
       <button
         onClick={() => {
@@ -2978,7 +3128,7 @@ export default function PenilaianMapelPage() {
           setShowTemplateDialog(true);
         }}
         title={`Unduh template nilai ${activeTab === "rapor" ? "semua kategori" : scopeDariTab}`}
-        className={BTN_OUTLINE}
+        className={GBTN}
       >
         <Icon name="download" />
         Template
@@ -2987,16 +3137,17 @@ export default function PenilaianMapelPage() {
         onClick={() => importInputRef.current?.click()}
         disabled={importing}
         title="Impor file Excel (sheet Formatif, Sumatif, dan/atau Ujian)"
-        className={BTN_OUTLINE}
+        className={GBTN}
       >
         <Icon name="upload" />
         {importing ? "Mengimpor..." : "Impor"}
       </button>
     </>
   );
+  const importButtons = <div className={GROUP}>{importInner}</div>;
 
   return (
-    <section className="relative isolate mx-auto max-w-7xl space-y-5 px-4 py-6 lg:px-8 lg:py-8">
+    <section className="relative isolate mx-auto max-w-7xl space-y-5 rounded-[2rem] px-4 py-6 lg:px-8 lg:py-8">
       <Toast toast={toast} />
 
       {/* Input file impor (dipakai semua tab) */}
@@ -3016,17 +3167,17 @@ export default function PenilaianMapelPage() {
       <div className="space-y-3">
         <button
           onClick={() => router.back()}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-blue-600"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-indigo-600"
         >
           <Icon name="back" />
           Kembali
         </button>
 
-        <div className="relative z-40 rounded-2xl bg-blue-600 p-3 text-white shadow-sm min-[360px]:p-4 sm:px-7 sm:py-6">
-          <div className="flex flex-col gap-3 min-[360px]:gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="relative z-40 rounded-3xl bg-gradient-to-br from-indigo-600 to-indigo-500 p-4 text-white shadow-lg shadow-indigo-200 sm:px-7 sm:py-6">
+          <div className="flex flex-col gap-3 min-[360px]:gap-4 lg:flex-row lg:items-center lg:justify-between">
             {/* Judul */}
             <div className="min-w-0">
-              <p className="text-[13px] text-blue-100 min-[360px]:text-sm">
+              <p className="text-[13px] text-indigo-100 min-[360px]:text-sm">
                 {kelas.nama_kelas}, tingkat {kelas.tingkat}
               </p>
               <h1 className="mt-0.5 break-words text-xl font-bold min-[360px]:text-2xl sm:text-3xl">
@@ -3034,225 +3185,222 @@ export default function PenilaianMapelPage() {
               </h1>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              {/* Statistik: satu baris, ringkas */}
-              <div className="grid grid-cols-3 gap-1.5 min-[360px]:gap-2 sm:flex">
-                {[
-                  ["Siswa", siswaList.length],
-                  ["TP", tpList.length],
-                  ["LP", lpList.length],
-                ].map(([label, n]) => (
-                  <div
-                    key={label}
-                    className="flex h-10 items-baseline justify-center gap-1 rounded-xl bg-white/15 px-1.5 pt-2 min-[360px]:gap-1.5 min-[360px]:px-3 sm:min-w-[84px]"
-                  >
-                    <span className="text-base font-bold tabular-nums">
-                      {n}
-                    </span>
-                    <span className="text-xs text-blue-100">{label}</span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Pindah mapel + prev/next: satu baris */}
-              {mapelList.length > 1 && (
-                <div
-                  className="relative flex min-w-0 items-center gap-1.5 min-[360px]:gap-2"
-                  ref={quickRef}
+            {/* Pindah mapel + prev/next: satu baris */}
+            {mapelList.length > 1 && (
+              <div
+                className="relative flex min-w-0 items-center gap-1.5 min-[360px]:gap-2"
+                ref={quickRef}
+              >
+                <button
+                  type="button"
+                  onClick={() => setQuickOpen((v) => !v)}
+                  aria-haspopup="listbox"
+                  aria-expanded={quickOpen}
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl bg-white/15 px-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/25 min-[360px]:px-3 sm:flex-none sm:justify-start"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setQuickOpen((v) => !v)}
-                    aria-haspopup="listbox"
-                    aria-expanded={quickOpen}
-                    className="inline-flex h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-bold text-white transition hover:bg-white/20 min-[360px]:px-3 sm:flex-none sm:justify-start"
-                  >
-                    <span className="inline-flex min-w-0 items-center gap-2">
-                      <Icon
-                        name="swap"
-                        className="hidden h-4 w-4 min-[360px]:block"
-                      />
-                      <span className="truncate">
-                        <span className="hidden min-[360px]:inline">
-                          Pindah mapel
-                        </span>
-                        <span className="min-[360px]:hidden">Mapel</span>
+                  <span className="inline-flex min-w-0 items-center gap-2">
+                    <Icon
+                      name="swap"
+                      className="hidden h-4 w-4 min-[360px]:block"
+                    />
+                    <span className="truncate">
+                      <span className="hidden min-[360px]:inline">
+                        Pindah mapel
                       </span>
+                      <span className="min-[360px]:hidden">Mapel</span>
                     </span>
-                    <span className="inline-flex shrink-0 items-center gap-1.5">
-                      {currentIndex >= 0 && (
-                        <span className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[10px]">
-                          {currentIndex + 1}/{mapelList.length}
-                        </span>
-                      )}
-                      <Icon
-                        name="chevron"
-                        className={`h-3 w-3 transition-transform ${
-                          quickOpen ? "rotate-180" : ""
-                        }`}
-                      />
-                    </span>
-                  </button>
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1.5">
+                    {currentIndex >= 0 && (
+                      <span className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[10px]">
+                        {currentIndex + 1}/{mapelList.length}
+                      </span>
+                    )}
+                    <Icon
+                      name="chevron"
+                      className={`h-3 w-3 transition-transform ${
+                        quickOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </span>
+                </button>
 
-                  {(prevMapel || nextMapel) && (
-                    <div className="inline-flex shrink-0 divide-x divide-white/20 overflow-hidden rounded-xl border border-white/20 bg-white/10">
-                      <button
-                        type="button"
-                        onClick={() => prevMapel && pindahKeMapel(prevMapel)}
-                        disabled={!prevMapel}
-                        title={
-                          prevMapel
-                            ? `Sebelumnya: ${prevMapel.nama_mapel || prevMapel.nama}`
-                            : "Tidak ada mapel sebelumnya"
-                        }
-                        aria-label="Mapel sebelumnya"
-                        className="inline-flex h-10 w-9 items-center justify-center text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40 min-[360px]:w-10"
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="h-4 w-4"
-                          aria-hidden="true"
-                        >
-                          <path d="m15 18-6-6 6-6" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => nextMapel && pindahKeMapel(nextMapel)}
-                        disabled={!nextMapel}
-                        title={
-                          nextMapel
-                            ? `Selanjutnya: ${nextMapel.nama_mapel || nextMapel.nama}`
-                            : "Tidak ada mapel selanjutnya"
-                        }
-                        aria-label="Mapel selanjutnya"
-                        className="inline-flex h-10 w-9 items-center justify-center text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40 min-[360px]:w-10"
-                      >
-                        <svg
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="h-4 w-4"
-                          aria-hidden="true"
-                        >
-                          <path d="m9 18 6-6-6-6" />
-                        </svg>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Dropdown: selebar baris kontrol di mobile */}
-                  {quickOpen && (
-                    <div
-                      role="listbox"
-                      className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-800 shadow-2xl sm:left-auto sm:w-80"
+                {(prevMapel || nextMapel) && (
+                  <div className="inline-flex shrink-0 divide-x divide-white/20 overflow-hidden rounded-xl bg-white/15 ring-1 ring-white/20">
+                    <button
+                      type="button"
+                      onClick={() => prevMapel && pindahKeMapel(prevMapel)}
+                      disabled={!prevMapel}
+                      title={
+                        prevMapel
+                          ? `Sebelumnya: ${prevMapel.nama_mapel || prevMapel.nama}`
+                          : "Tidak ada mapel sebelumnya"
+                      }
+                      aria-label="Mapel sebelumnya"
+                      className="inline-flex h-10 w-9 items-center justify-center text-white transition hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-40 min-[360px]:w-10"
                     >
-                      <div className="border-b border-slate-100 p-2">
-                        <input
-                          ref={quickInputRef}
-                          type="text"
-                          value={quickSearch}
-                          onChange={(e) => setQuickSearch(e.target.value)}
-                          placeholder="Cari mapel atau guru..."
-                          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
-                        />
-                      </div>
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-4 w-4"
+                        aria-hidden="true"
+                      >
+                        <path d="m15 18-6-6 6-6" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => nextMapel && pindahKeMapel(nextMapel)}
+                      disabled={!nextMapel}
+                      title={
+                        nextMapel
+                          ? `Selanjutnya: ${nextMapel.nama_mapel || nextMapel.nama}`
+                          : "Tidak ada mapel selanjutnya"
+                      }
+                      aria-label="Mapel selanjutnya"
+                      className="inline-flex h-10 w-9 items-center justify-center text-white transition hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-40 min-[360px]:w-10"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-4 w-4"
+                        aria-hidden="true"
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </button>
+                  </div>
+                )}
 
-                      <div className="max-h-[min(18rem,50vh)] overflow-y-auto py-1">
-                        {quickList.length === 0 ? (
-                          <div className="px-4 py-6 text-center text-xs text-slate-400">
-                            Tidak ada mapel yang cocok.
-                          </div>
-                        ) : (
-                          quickList.map((m) => {
-                            const idx = mapelList.findIndex(
-                              (x) => x.id === m.id,
-                            );
-                            const isCurrent = m.id === mapelId;
-                            return (
-                              <button
-                                key={m.id}
-                                type="button"
-                                role="option"
-                                aria-selected={isCurrent}
-                                disabled={isCurrent}
-                                onClick={() => pindahKeMapel(m)}
-                                className={`flex w-full items-center gap-2.5 px-2.5 py-2 text-left transition-colors min-[360px]:gap-3 min-[360px]:px-3 ${
+                {/* Dropdown: selebar baris kontrol di mobile */}
+                {quickOpen && (
+                  <div
+                    role="listbox"
+                    className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl bg-white text-slate-800 shadow-2xl ring-1 ring-slate-200 sm:left-auto sm:w-80"
+                  >
+                    <div className="border-b border-slate-100 p-2">
+                      <input
+                        ref={quickInputRef}
+                        type="text"
+                        value={quickSearch}
+                        onChange={(e) => setQuickSearch(e.target.value)}
+                        placeholder="Cari mapel atau guru..."
+                        className={`${INPUT} w-full bg-slate-50 placeholder:text-slate-400`}
+                      />
+                    </div>
+
+                    <div className="max-h-[min(18rem,50vh)] overflow-y-auto py-1">
+                      {quickList.length === 0 ? (
+                        <div className="px-4 py-6 text-center text-xs text-slate-400">
+                          Tidak ada mapel yang cocok.
+                        </div>
+                      ) : (
+                        quickList.map((m) => {
+                          const idx = mapelList.findIndex((x) => x.id === m.id);
+                          const isCurrent = m.id === mapelId;
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              role="option"
+                              aria-selected={isCurrent}
+                              disabled={isCurrent}
+                              onClick={() => pindahKeMapel(m)}
+                              className={`flex w-full items-center gap-2.5 px-2.5 py-2 text-left transition-colors min-[360px]:gap-3 min-[360px]:px-3 ${
+                                isCurrent
+                                  ? "cursor-default bg-indigo-600 text-white"
+                                  : "hover:bg-indigo-50 focus:bg-indigo-50 focus:outline-none"
+                              }`}
+                            >
+                              <span
+                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold tabular-nums min-[360px]:h-8 min-[360px]:w-8 ${
                                   isCurrent
-                                    ? "cursor-default bg-blue-600 text-white"
-                                    : "hover:bg-blue-50 focus:bg-blue-50 focus:outline-none"
+                                    ? "bg-white/20 text-white"
+                                    : "bg-indigo-100 text-indigo-700"
                                 }`}
                               >
+                                {idx + 1}
+                              </span>
+                              <span className="min-w-0 flex-1">
                                 <span
-                                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold tabular-nums min-[360px]:h-8 min-[360px]:w-8 ${
-                                    isCurrent
-                                      ? "bg-white/20 text-white"
-                                      : "bg-blue-100 text-blue-700"
+                                  className={`block truncate text-[13px] font-semibold min-[360px]:text-sm ${
+                                    isCurrent ? "text-white" : "text-slate-800"
                                   }`}
                                 >
-                                  {idx + 1}
+                                  {m.nama_mapel || m.nama || "-"}
                                 </span>
-                                <span className="min-w-0 flex-1">
-                                  <span
-                                    className={`block truncate text-[13px] font-semibold min-[360px]:text-sm ${
-                                      isCurrent
-                                        ? "text-white"
-                                        : "text-slate-800"
-                                    }`}
-                                  >
-                                    {m.nama_mapel || m.nama || "-"}
-                                  </span>
-                                  <span
-                                    className={`block truncate text-[11px] ${
-                                      isCurrent
-                                        ? "text-blue-100"
-                                        : "text-slate-500"
-                                    }`}
-                                  >
-                                    {m.kode_mapel ? `${m.kode_mapel} · ` : ""}
-                                    {m.guru_pengampu || "Walikelas"}
-                                  </span>
+                                <span
+                                  className={`block truncate text-[11px] ${
+                                    isCurrent
+                                      ? "text-indigo-100"
+                                      : "text-slate-500"
+                                  }`}
+                                >
+                                  {m.kode_mapel ? `${m.kode_mapel} · ` : ""}
+                                  {m.guru_pengampu || "Walikelas"}
                                 </span>
-                                {isCurrent && (
-                                  <span className="shrink-0 text-[10px] font-bold">
-                                    Aktif
-                                  </span>
-                                )}
-                              </button>
-                            );
-                          })
-                        )}
-                      </div>
-
-                      <div className="border-t border-slate-100 bg-slate-50 px-3 py-2 text-[10px] text-slate-400">
-                        Urutan alfabetis
-                        <span className="hidden sm:inline">
-                          {" "}
-                          · Tekan <b>Esc</b> untuk menutup
-                        </span>
-                      </div>
+                              </span>
+                              {isCurrent && (
+                                <span className="shrink-0 text-[10px] font-bold">
+                                  Aktif
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })
+                      )}
                     </div>
-                  )}
-                </div>
-              )}
-            </div>
+
+                    <div className="border-t border-slate-100 bg-slate-50 px-3 py-2 text-[10px] text-slate-400">
+                      Urutan alfabetis
+                      <span className="hidden sm:inline">
+                        {" "}
+                        · Tekan <b>Esc</b> untuk menutup
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
 
+      {/* ================= KARTU STATISTIK ================= */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard
+          featured
+          icon="users"
+          label="Total siswa"
+          value={siswaList.length}
+          badge={kelas.nama_kelas}
+        />
+        <StatCard
+          icon="list"
+          label="Tujuan pembelajaran"
+          value={tpList.length}
+        />
+        <StatCard icon="layers" label="Lingkup materi" value={lpList.length} />
+        <StatCard
+          icon="clipboard"
+          label="Ujian aktif"
+          value={ujianAktif.length}
+        />
+      </div>
+
       {/* ================= FILTER SEMESTER ================= */}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <div className={`${CARD} flex flex-wrap items-center gap-3 px-4 py-3`}>
         <label
           htmlFor="filter-semester"
-          className="text-xs font-bold uppercase tracking-widest text-slate-400"
+          className="text-[11px] font-bold uppercase tracking-widest text-slate-400"
         >
           Semester
         </label>
@@ -3261,7 +3409,7 @@ export default function PenilaianMapelPage() {
           value={selectedSemesterId}
           onChange={(e) => setSelectedSemesterId(e.target.value)}
           disabled={semesterList.length === 0}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 transition focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+          className="h-9 rounded-xl bg-slate-50 px-3 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:cursor-not-allowed disabled:text-slate-400"
         >
           {semesterList.length === 0 && (
             <option value="">Belum ada data semester</option>
@@ -3279,7 +3427,7 @@ export default function PenilaianMapelPage() {
           title="Lihat nilai yang diubah atau terhapus dan pulihkan bila perlu"
           className={`${BTN_OUTLINE} ml-auto`}
         >
-          <Icon name="swap" />
+          <Icon name="history" />
           Riwayat perubahan
         </button>
       </div>
@@ -3288,7 +3436,7 @@ export default function PenilaianMapelPage() {
       <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div
           role="tablist"
-          className="inline-flex min-w-full gap-1 rounded-xl bg-slate-100 p-1 sm:min-w-0"
+          className="inline-flex min-w-full gap-1 rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-100 sm:min-w-0"
         >
           {TABS.map((tab) => (
             <button
@@ -3296,10 +3444,10 @@ export default function PenilaianMapelPage() {
               role="tab"
               aria-selected={activeTab === tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+              className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
                 activeTab === tab.key
-                  ? "bg-white text-blue-700 shadow-sm"
-                  : "text-slate-500 hover:text-slate-700"
+                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-200"
+                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"
               }`}
             >
               {tab.label}
@@ -3316,12 +3464,13 @@ export default function PenilaianMapelPage() {
               title="Tujuan pembelajaran (TP)"
               description="Setiap TP dinilai dengan 4 kriteria (K1–K4). Nilai akhir adalah rata-rata kriteria yang terisi."
             >
-              {importButtons}
-
-              <button onClick={openScanModal} className={BTN_OUTLINE}>
-                <Icon name="upload" />
-                Upload scan
-              </button>
+              <div className={GROUP}>
+                {importInner}
+                <button onClick={openScanModal} className={GBTN}>
+                  <Icon name="camera" />
+                  Upload scan
+                </button>
+              </div>
 
               <span className="hidden h-6 w-px bg-slate-200 lg:block" />
 
@@ -3336,11 +3485,11 @@ export default function PenilaianMapelPage() {
             </SectionHeader>
 
             {addingTp && (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/60 p-3">
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-indigo-50/60 p-3 ring-1 ring-indigo-100">
                 <select
                   value={selectedNoTp}
                   onChange={(e) => setSelectedNoTp(e.target.value)}
-                  className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  className={INPUT}
                 >
                   <option value="">Pilih TP</option>
                   {DAFTAR_NO_TP.filter(
@@ -3418,7 +3567,7 @@ export default function PenilaianMapelPage() {
             {showAddLp && (
               <form
                 onSubmit={handleAddLp}
-                className="flex flex-col items-stretch gap-2 rounded-xl border border-blue-100 bg-blue-50/60 p-3 sm:flex-row sm:items-center"
+                className="flex flex-col items-stretch gap-2 rounded-2xl bg-indigo-50/60 p-3 ring-1 ring-indigo-100 sm:flex-row sm:items-center"
               >
                 <input
                   type="text"
@@ -3426,7 +3575,7 @@ export default function PenilaianMapelPage() {
                   onChange={(e) => setNamaLp(e.target.value)}
                   placeholder="Nama lingkup materi, contoh: Bilangan bulat"
                   aria-label="Nama lingkup materi"
-                  className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  className={`${INPUT} flex-1`}
                   required
                 />
                 <button
@@ -3486,10 +3635,10 @@ export default function PenilaianMapelPage() {
                     <button
                       key={u.id}
                       onClick={() => setSelectedUjianId(u.id)}
-                      className={`${BTN} border ${
+                      className={`${BTN} rounded-full px-4 ${
                         selectedUjianId === u.id
-                          ? "border-blue-600 bg-blue-600 text-white"
-                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                          ? "bg-indigo-600 text-white shadow-md shadow-indigo-200"
+                          : "bg-slate-50 text-slate-600 ring-1 ring-slate-200 hover:bg-white hover:text-indigo-600"
                       }`}
                     >
                       {u.nama_ujian}
@@ -3527,7 +3676,7 @@ export default function PenilaianMapelPage() {
                       </p>
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
                         <div
-                          className="h-full rounded-full bg-blue-600 transition-all"
+                          className="h-full rounded-full bg-indigo-600 transition-all"
                           style={{
                             width: `${
                               ujianStat.total
@@ -3689,7 +3838,7 @@ export default function PenilaianMapelPage() {
               <span className="mb-1.5 block text-xs font-semibold text-slate-600">
                 Sheet yang diunduh
               </span>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
                   ["formatif", "Formatif"],
                   ["sumatif", "Sumatif"],
@@ -3700,10 +3849,10 @@ export default function PenilaianMapelPage() {
                     key={nilai}
                     type="button"
                     onClick={() => setTemplateScope(nilai)}
-                    className={`h-9 rounded-lg border text-sm font-semibold transition-colors ${
+                    className={`h-9 rounded-xl text-sm font-semibold transition-all ${
                       templateScope === nilai
-                        ? "border-blue-600 bg-blue-600 text-white"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        ? "bg-indigo-600 text-white shadow-md shadow-indigo-200"
+                        : "bg-slate-50 text-slate-600 ring-1 ring-slate-200 hover:bg-white"
                     }`}
                   >
                     {label}
@@ -3719,7 +3868,7 @@ export default function PenilaianMapelPage() {
                 <select
                   value={templateTpCount}
                   onChange={(e) => setTemplateTpCount(Number(e.target.value))}
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  className={`${INPUT} w-full`}
                 >
                   {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                     <option key={n} value={n}>
@@ -3735,7 +3884,7 @@ export default function PenilaianMapelPage() {
                 <select
                   value={templateKCount}
                   onChange={(e) => setTemplateKCount(Number(e.target.value))}
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  className={`${INPUT} w-full`}
                 >
                   {[1, 2, 3, 4].map((n) => (
                     <option key={n} value={n}>
@@ -3751,7 +3900,7 @@ export default function PenilaianMapelPage() {
                 <select
                   value={templateLmExtra}
                   onChange={(e) => setTemplateLmExtra(Number(e.target.value))}
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  className={`${INPUT} w-full`}
                 >
                   {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                     <option key={n} value={n}>
@@ -3762,13 +3911,14 @@ export default function PenilaianMapelPage() {
               </label>
             </div>
 
-            <div className="space-y-2 rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs text-slate-600">
+            <div className="space-y-2 rounded-2xl bg-slate-50 p-3 text-xs text-slate-600">
               <p>
                 Template berisi <b>{siswaList.length} siswa</b> pada sheet yang
                 dipilih:
               </p>
               <ul className="list-disc space-y-0.5 pl-4">
-                {(templateScope === "semua" || templateScope === "formatif") && (
+                {(templateScope === "semua" ||
+                  templateScope === "formatif") && (
                   <li>
                     <b>FORMATIF</b>: TP 1 sampai TP {templateTpCount},
                     masing-masing K1 sampai K{templateKCount}.
@@ -3785,7 +3935,8 @@ export default function PenilaianMapelPage() {
                 {(templateScope === "semua" || templateScope === "ujian") && (
                   <li>
                     <b>UJIAN</b>: {ujianAktif.length} ujian aktif untuk kelas
-                    ini{ujianAktif.length === 0
+                    ini
+                    {ujianAktif.length === 0
                       ? " — belum ada ujian aktif, sheet ujian tidak dibuat."
                       : ". Ujian ASAS punya kolom nyata dan rapor."}
                   </li>
@@ -3793,7 +3944,9 @@ export default function PenilaianMapelPage() {
               </ul>
               <div className="flex items-center gap-2 pt-1">
                 <span className="h-3 w-3 shrink-0 rounded-sm border border-yellow-300 bg-yellow-300" />
-                <span>Nilai yang sudah ada. Angka ini tidak ditimpa saat impor.</span>
+                <span>
+                  Nilai yang sudah ada. Angka ini tidak ditimpa saat impor.
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 shrink-0 rounded-sm border border-cyan-200 bg-cyan-100" />
@@ -3842,7 +3995,7 @@ export default function PenilaianMapelPage() {
                 <div key={key} className="space-y-2">
                   <h4 className="text-sm font-bold text-slate-800">{label}</h4>
                   {!r ? (
-                    <p className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                    <p className="rounded-2xl bg-slate-50 px-3 py-2 text-xs text-slate-500">
                       Sheet {label.toUpperCase()} tidak ada di file, dilewati.
                     </p>
                   ) : (
@@ -3910,9 +4063,9 @@ export default function PenilaianMapelPage() {
                 <span
                   className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
                     i < scanStepIdx
-                      ? "bg-blue-600 text-white"
+                      ? "bg-indigo-600 text-white"
                       : i === scanStepIdx
-                        ? "bg-blue-600 text-white ring-4 ring-blue-100"
+                        ? "bg-indigo-600 text-white ring-4 ring-indigo-100"
                         : "bg-slate-100 text-slate-400"
                   }`}
                 >
@@ -3944,7 +4097,7 @@ export default function PenilaianMapelPage() {
                 <button
                   type="button"
                   onClick={() => scanInputRef.current?.click()}
-                  className="flex w-full flex-col items-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 py-12 text-center transition-colors hover:border-blue-300 hover:bg-blue-50/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                  className="flex w-full flex-col items-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 py-12 text-center transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                 >
                   <Icon name="camera" className="h-10 w-10 text-slate-400" />
                   <span className="mt-3 text-sm font-semibold text-slate-700">
@@ -3972,7 +4125,7 @@ export default function PenilaianMapelPage() {
 
             {scanStep === "preview" && scanImageUrl && (
               <div className="space-y-3">
-                <div className="grid max-h-[55vh] place-items-center overflow-auto rounded-xl bg-slate-900 p-2">
+                <div className="grid max-h-[55vh] place-items-center overflow-auto rounded-2xl bg-slate-900 p-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={scanImageUrl}
@@ -3999,7 +4152,7 @@ export default function PenilaianMapelPage() {
                 <div className="mx-auto max-w-md">
                   <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full bg-blue-600 transition-all duration-200"
+                      className="h-full rounded-full bg-indigo-600 transition-all duration-200"
                       style={{ width: `${scanProgress}%` }}
                     />
                   </div>
@@ -4018,27 +4171,25 @@ export default function PenilaianMapelPage() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-md bg-blue-100 px-2 py-1 font-bold text-blue-700">
-                      {scanDetectedTp}
-                    </span>
-                    <span className="rounded-md bg-slate-100 px-2 py-1 text-slate-600">
+                    <Pill tone="blue">{scanDetectedTp}</Pill>
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">
                       K1–K{scanKCount}
                     </span>
-                    <span className="rounded-md bg-slate-100 px-2 py-1 text-slate-600">
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">
                       {scanRows.length} baris
                     </span>
-                    <span className="rounded-md bg-emerald-100 px-2 py-1 font-semibold text-emerald-700">
+                    <Pill tone="green">
                       {scanRows.filter((r) => r.matchedSiswaId).length} cocok
-                    </span>
+                    </Pill>
                   </div>
-                  <div className="flex gap-2">
+                  <div className={GROUP}>
                     <button
                       onClick={() => setScanShowRawText((v) => !v)}
-                      className={BTN_OUTLINE}
+                      className={GBTN}
                     >
                       {scanShowRawText ? "Sembunyikan" : "Lihat"} info batch
                     </button>
-                    <button onClick={handleScanAddRow} className={BTN_OUTLINE}>
+                    <button onClick={handleScanAddRow} className={GBTN}>
                       <Icon name="plus" />
                       Baris manual
                     </button>
@@ -4046,18 +4197,18 @@ export default function PenilaianMapelPage() {
                 </div>
 
                 {scanShowRawText && (
-                  <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600">
+                  <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-2xl bg-slate-50 p-3 text-[11px] text-slate-600 ring-1 ring-slate-200">
                     {scanRawText || "(kosong)"}
                   </pre>
                 )}
 
                 {scanRows.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-400">
+                  <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-400">
                     Tidak ada baris terdeteksi. Coba foto yang lebih jelas atau
                     tambah baris manual.
                   </div>
                 ) : (
-                  <div className="max-h-[46vh] overflow-auto rounded-xl border border-slate-200">
+                  <div className="max-h-[46vh] overflow-auto rounded-2xl ring-1 ring-slate-200">
                     <table className="w-full border-separate border-spacing-0 text-xs">
                       <thead>
                         <tr>
@@ -4098,7 +4249,7 @@ export default function PenilaianMapelPage() {
                                 ? "bg-amber-50"
                                 : row.matchedBy === "nis"
                                   ? "bg-emerald-50/50"
-                                  : "bg-blue-50/50"
+                                  : "bg-indigo-50/50"
                             }
                           >
                             <td className={`${tdBase} px-2 py-1.5 text-center`}>
@@ -4111,7 +4262,7 @@ export default function PenilaianMapelPage() {
                                     include: e.target.checked,
                                   })
                                 }
-                                className="h-4 w-4 accent-blue-600"
+                                className="h-4 w-4 accent-indigo-600"
                               />
                             </td>
                             <td className={`${tdBase} px-2 py-1.5`}>
@@ -4126,7 +4277,7 @@ export default function PenilaianMapelPage() {
                                     matchedBy: "manual",
                                   });
                                 }}
-                                className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                className="h-8 w-full rounded-lg bg-white px-2 text-xs ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                               >
                                 <option value="">Pilih siswa</option>
                                 {siswaList.map((s) => (
@@ -4167,7 +4318,7 @@ export default function PenilaianMapelPage() {
                                         e.target.value,
                                       )
                                     }
-                                    className="h-8 w-14 rounded-md border border-slate-200 bg-white px-1 text-center text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                    className="h-8 w-14 rounded-lg bg-white px-1 text-center text-xs font-semibold tabular-nums ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-400 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                   />
                                 </td>
                               ),
@@ -4177,7 +4328,7 @@ export default function PenilaianMapelPage() {
                                 onClick={() => handleScanRemoveRow(row.key)}
                                 aria-label="Hapus baris"
                                 title="Hapus baris"
-                                className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                                className="rounded-lg p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
                               >
                                 <Icon name="x" className="h-3.5 w-3.5" />
                               </button>
@@ -4189,7 +4340,7 @@ export default function PenilaianMapelPage() {
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
                   <span className="font-semibold text-slate-700">
                     Periksa sebelum menyimpan.
                   </span>
@@ -4198,7 +4349,7 @@ export default function PenilaianMapelPage() {
                     Cocok via NIS
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-blue-300" />
+                    <span className="h-2.5 w-2.5 rounded-sm bg-indigo-300" />
                     Cocok manual
                   </span>
                   <span className="inline-flex items-center gap-1.5">

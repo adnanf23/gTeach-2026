@@ -284,7 +284,7 @@ function CatatanKasusModal({
               value={siswaId}
               onChange={(e) => setSiswaId(e.target.value)}
               disabled={!!initialData}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-slate-50 disabled:text-slate-500"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-50 disabled:text-slate-500"
               required
             >
               <option value="" disabled>
@@ -371,7 +371,7 @@ function CatatanKasusModal({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 required
               />
             </div>
@@ -386,7 +386,7 @@ function CatatanKasusModal({
                 id="jenis_kasus"
                 value={jenisKasus}
                 onChange={(e) => setJenisKasus(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 required
               >
                 <option value="" disabled>
@@ -412,7 +412,7 @@ function CatatanKasusModal({
               id="surat_diberikan"
               value={suratDiberikan}
               onChange={(e) => setSuratDiberikan(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
             >
               {SURAT_DIBERIKAN.map((s) => (
                 <option key={s} value={s}>
@@ -435,7 +435,7 @@ function CatatanKasusModal({
               onChange={(e) => setTindakLanjut(e.target.value)}
               placeholder="Jelaskan kronologi kejadian dan tindak lanjut yang diberikan..."
               rows={4}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
             />
           </div>
 
@@ -443,7 +443,7 @@ function CatatanKasusModal({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
+              className="flex-1 rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
             >
               {loading
                 ? "Menyimpan..."
@@ -748,7 +748,7 @@ export default function CatatanKasusPage() {
                 Catatan Kasus Siswa
               </h1>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                <span className="inline-block rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+                <span className="inline-block rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
                   {kelas?.nama_kelas}
                 </span>
                 {tahunAjaran && (
@@ -762,7 +762,7 @@ export default function CatatanKasusPage() {
 
           <button
             onClick={openAddModal}
-            className="mb-4 flex w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98]"
+            className="mb-4 flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.98]"
           >
             <svg
               className="h-4 w-4 flex-shrink-0"
@@ -824,7 +824,7 @@ export default function CatatanKasusPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama siswa..."
-              className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
             />
           </div>
           <div className="flex gap-1.5">
@@ -838,7 +838,7 @@ export default function CatatanKasusPage() {
                 onClick={() => setFilterJenis(f.key)}
                 className={`flex-1 rounded-lg px-3 py-2 text-xs font-medium transition sm:flex-none ${
                   filterJenis === f.key
-                    ? "bg-blue-600 text-white"
+                    ? "bg-indigo-600 text-white"
                     : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                 }`}
               >
@@ -868,7 +868,7 @@ export default function CatatanKasusPage() {
             {catatanList.length === 0 && (
               <button
                 onClick={openAddModal}
-                className="mt-2 text-sm font-semibold text-blue-600 hover:underline"
+                className="mt-2 text-sm font-semibold text-indigo-600 hover:underline"
               >
                 Tambah catatan kasus sekarang
               </button>
@@ -923,7 +923,7 @@ export default function CatatanKasusPage() {
                     <div className="flex flex-shrink-0 items-center gap-1 self-end sm:self-start">
                       <button
                         onClick={() => openEditModal(item)}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-blue-50 hover:text-blue-600 active:scale-95"
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600 active:scale-95"
                         title="Edit"
                         aria-label="Edit catatan"
                       >

@@ -505,7 +505,7 @@ export default function MapelAbsensiPage() {
                       key={p.id}
                       type="button"
                       onClick={() => setSelectedPlotingId(p.id)}
-                      className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-all duration-300 hover:border-blue-600 hover:shadow-lg hover:shadow-blue-200 hover:bg-blue-600 active:scale-[0.98]"
+                      className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-all duration-300 hover:border-indigo-600 hover:shadow-lg hover:shadow-indigo-200 hover:bg-indigo-600 active:scale-[0.98]"
                     >
                       <span className="text-[9px] font-mono bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-bold uppercase group-hover:bg-white/20 group-hover:text-white transition-colors duration-300">
                         {mapel?.kode_mapel || "MPL"}
@@ -513,7 +513,7 @@ export default function MapelAbsensiPage() {
                       <h3 className="text-sm font-bold text-slate-800 mt-2 group-hover:text-white transition-colors duration-300">
                         {mapel?.nama_mapel || "—"}
                       </h3>
-                      <p className="text-[11px] text-slate-400 mt-1 group-hover:text-blue-100 transition-colors duration-300">
+                      <p className="text-[11px] text-slate-400 mt-1 group-hover:text-indigo-100 transition-colors duration-300">
                         Diampu di {kelasArr.length} kelas
                       </p>
 
@@ -572,15 +572,15 @@ export default function MapelAbsensiPage() {
                     key={kelas.id}
                     type="button"
                     onClick={() => setSelectedKelasId(kelas.id)}
-                    className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-blue-600 hover:shadow-lg hover:shadow-blue-200 hover:bg-blue-600 active:scale-[0.98]"
+                    className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-indigo-600 hover:shadow-lg hover:shadow-indigo-200 hover:bg-indigo-600 active:scale-[0.98]"
                   >
                     <h3 className="text-base font-semibold text-slate-900 group-hover:text-white transition-colors duration-300">
                       {kelas.nama_kelas}
                     </h3>
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 group-hover:text-blue-100 transition-colors duration-300">
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 group-hover:text-indigo-100 transition-colors duration-300">
                       <span className="flex items-center gap-1">
                         <svg
-                          className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-200 transition-colors duration-300"
+                          className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-200 transition-colors duration-300"
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -597,7 +597,7 @@ export default function MapelAbsensiPage() {
                       </span>
                       <span className="flex items-center gap-1">
                         <svg
-                          className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-200 transition-colors duration-300"
+                          className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-200 transition-colors duration-300"
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -628,7 +628,7 @@ export default function MapelAbsensiPage() {
                       </svg>
                     </div>
                     <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/15 to-white/0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 pointer-events-none" />
-                    <div className="absolute top-3 right-12 text-[10px] font-medium text-slate-400 group-hover:text-blue-200 transition-colors duration-300">
+                    <div className="absolute top-3 right-12 text-[10px] font-medium text-slate-400 group-hover:text-indigo-200 transition-colors duration-300">
                       {getKelasBadge(kelas)}
                     </div>
                   </button>
@@ -642,27 +642,27 @@ export default function MapelAbsensiPage() {
         {selectedPloting && selectedKelas && (
           <>
             {/* Hero header - ubah dari emerald/teal ke blue/indigo */}
-            <div className="mb-6 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-5 text-white shadow-sm">
+            <div className="mb-6 rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-700 p-5 text-white shadow-sm">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider text-blue-100 font-semibold">
+                  <p className="text-[11px] uppercase tracking-wider text-indigo-100 font-semibold">
                     {selectedPloting.expand?.mapel_id?.nama_mapel ||
                       "Mata Pelajaran"}
                   </p>
                   <h1 className="text-lg font-bold mt-0.5">
                     {selectedKelas.nama_kelas}
                   </h1>
-                  <p className="text-xs text-blue-100 mt-1">
+                  <p className="text-xs text-indigo-100 mt-1">
                     Data absensi yang telah diinput oleh wali kelas / pendamping
                   </p>
                 </div>
                 <div className="flex gap-4 text-center">
                   <div className="rounded-xl bg-white/10 px-4 py-2">
-                    <p className="text-[10px] uppercase text-blue-100">Siswa</p>
+                    <p className="text-[10px] uppercase text-indigo-100">Siswa</p>
                     <p className="text-lg font-bold">{siswaList.length}</p>
                   </div>
                   <div className="rounded-xl bg-white/10 px-4 py-2">
-                    <p className="text-[10px] uppercase text-blue-100">
+                    <p className="text-[10px] uppercase text-indigo-100">
                       Hari Efektif
                     </p>
                     <p className="text-lg font-bold">
@@ -670,7 +670,7 @@ export default function MapelAbsensiPage() {
                     </p>
                   </div>
                   <div className="rounded-xl bg-white/10 px-4 py-2">
-                    <p className="text-[10px] uppercase text-blue-100">Bulan</p>
+                    <p className="text-[10px] uppercase text-indigo-100">Bulan</p>
                     <p className="text-lg font-bold">
                       {BULAN[viewDate.getMonth()]}
                     </p>
@@ -696,8 +696,8 @@ export default function MapelAbsensiPage() {
                     }}
                     className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold border transition ${
                       kelas.id === selectedKelasId
-                        ? "bg-blue-600 text-white border-blue-600"
-                        : "bg-white text-slate-500 border-slate-200 hover:border-blue-300"
+                        ? "bg-indigo-600 text-white border-indigo-600"
+                        : "bg-white text-slate-500 border-slate-200 hover:border-indigo-300"
                     }`}
                   >
                     {kelas.nama_kelas}
@@ -720,7 +720,7 @@ export default function MapelAbsensiPage() {
                       </span>
                       <button
                         onClick={goToToday}
-                        className="flex-shrink-0 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                        className="flex-shrink-0 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
                       >
                         Hari ini
                       </button>
@@ -780,17 +780,17 @@ export default function MapelAbsensiPage() {
                             className={`relative flex aspect-square min-w-0 flex-col items-center justify-start overflow-hidden rounded-md border p-0.5 text-left transition sm:rounded-lg sm:p-1 ${
                               isFuture
                                 ? "cursor-not-allowed border-transparent bg-slate-50/50 text-slate-300"
-                                : "cursor-pointer border-slate-200 hover:border-blue-300 hover:bg-blue-50/40"
+                                : "cursor-pointer border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40"
                             } ${
                               selectedDate && isSameDate(date, selectedDate)
-                                ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500"
+                                ? "border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500"
                                 : ""
                             }`}
                           >
                             <span
                               className={`mt-0.5 text-[10px] font-medium sm:text-xs ${
                                 isToday
-                                  ? "flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-white sm:h-5 sm:w-5"
+                                  ? "flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-white sm:h-5 sm:w-5"
                                   : "text-slate-700"
                               }`}
                             >
@@ -818,7 +818,7 @@ export default function MapelAbsensiPage() {
                             )}
 
                             {!isFuture && siswaIds.length > 0 && (
-                              <span className="mt-0.5 text-[8px] font-medium text-blue-600 sm:text-[9px]">
+                              <span className="mt-0.5 text-[8px] font-medium text-indigo-600 sm:text-[9px]">
                                 {siswaIds.length}/{totalSiswa}
                               </span>
                             )}

@@ -325,7 +325,7 @@ const RaporPreview = ({ siswa, rapor, innerRef, jenisUjian }) => {
           <table className="rapor-table catatan-table">
             <thead>
               <tr>
-                <th>CATATAN KOKURIKULER</th>
+                <th>Kokurikuler</th>
               </tr>
             </thead>
             <tbody>
@@ -355,67 +355,63 @@ const RaporPreview = ({ siswa, rapor, innerRef, jenisUjian }) => {
           </tbody>
         </table>
 
-        {!isAsas && (
-          <table className="rapor-table gap-top catatan-table">
+        <table className="rapor-table gap-top catatan-table">
+          <thead>
+            <tr>
+              <th>CATATAN</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="catatan">{rapor.catatan || "-"}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <table className="rapor-table gap-top absen">
+          <colgroup>
+            <col style={{ width: "60%" }} />
+            <col style={{ width: "15%" }} />
+            <col style={{ width: "25%" }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th colSpan={3}>Ketidakhadiran</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="row-absen">
+              <td className="absen-label">Sakit</td>
+              <td className="absen-angka">{rapor.sakit ?? 0}</td>
+              <td className="absen-satuan">hari</td>
+            </tr>
+            <tr className="row-absen">
+              <td className="absen-label">Izin</td>
+              <td className="absen-angka">{rapor.izin ?? 0}</td>
+              <td className="absen-satuan">hari</td>
+            </tr>
+            <tr className="row-absen">
+              <td className="absen-label">Tanpa Keterangan</td>
+              <td className="absen-angka">{rapor.alpa ?? 0}</td>
+              <td className="absen-satuan">hari</td>
+            </tr>
+          </tbody>
+        </table>
+
+        {isAsas && (
+          <table className="rapor-table gap-top catatan-table tanggapan-table">
             <thead>
               <tr>
-                <th>CATATAN</th>
+                <th>Tanggapan Orang Tua/Wali Murid</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td className="catatan">{rapor.catatan || "-"}</td>
+                <td className="catatan">&nbsp;</td>
               </tr>
             </tbody>
           </table>
         )}
-
-        <div className={isAsas ? "absen-catatan-row" : ""}>
-          <table className="rapor-table gap-top absen">
-            <colgroup>
-              <col style={{ width: "60%" }} />
-              <col style={{ width: "15%" }} />
-              <col style={{ width: "25%" }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th colSpan={3}>Ketidakhadiran</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="row-absen">
-                <td className="absen-label">Sakit</td>
-                <td className="absen-angka">{rapor.sakit ?? 0}</td>
-                <td className="absen-satuan">hari</td>
-              </tr>
-              <tr className="row-absen">
-                <td className="absen-label">Izin</td>
-                <td className="absen-angka">{rapor.izin ?? 0}</td>
-                <td className="absen-satuan">hari</td>
-              </tr>
-              <tr className="row-absen">
-                <td className="absen-label">Tanpa Keterangan</td>
-                <td className="absen-angka">{rapor.alpa ?? 0}</td>
-                <td className="absen-satuan">hari</td>
-              </tr>
-            </tbody>
-          </table>
-
-          {isAsas && (
-            <table className="rapor-table gap-top catatan-table">
-              <thead>
-                <tr>
-                  <th>CATATAN</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td className="catatan">{rapor.catatan || "-"}</td>
-                </tr>
-              </tbody>
-            </table>
-          )}
-        </div>
 
         <div className="ttd">
           <div className="ttd-row">
@@ -477,11 +473,11 @@ const RaporPreview = ({ siswa, rapor, innerRef, jenisUjian }) => {
 };
 
 /* ───────────── komponen UI ───────────── */
-const CARD_SHADOW = "shadow-[0_4px_14px_rgba(99,120,200,0.12)]";
+const CARD_SHADOW = "shadow-[0_4px_14px_rgba(79,70,229,0.12)]";
 
 const ZOOM_BTN_CLS =
   "flex h-11 w-11 items-center justify-center rounded-xl text-[18px] font-medium " +
-  "text-gray-700 active:bg-gray-200 hover:bg-gray-100 " +
+  "text-slate-700 active:bg-slate-200 hover:bg-slate-100 " +
   "disabled:opacity-40 disabled:hover:bg-transparent disabled:active:bg-transparent";
 
 const Chevron = ({ dir = "right" }) => (
@@ -515,7 +511,7 @@ const StateCard = ({ tone = "muted", title, children }) => (
     {title && (
       <p
         className={`mb-1 text-[14px] font-medium ${
-          tone === "error" ? "text-red-800" : "text-gray-800"
+          tone === "error" ? "text-red-800" : "text-slate-800"
         }`}
       >
         {title}
@@ -523,7 +519,7 @@ const StateCard = ({ tone = "muted", title, children }) => (
     )}
     <p
       className={`text-[13px] leading-relaxed ${
-        tone === "error" ? "text-red-700" : "text-gray-500"
+        tone === "error" ? "text-red-700" : "text-slate-500"
       }`}
     >
       {children}
@@ -533,9 +529,9 @@ const StateCard = ({ tone = "muted", title, children }) => (
 
 const Spinner = ({ children }) => (
   <div
-    className={`no-print flex items-center justify-center gap-2 rounded-2xl bg-white py-12 text-[13px] text-gray-400 ${CARD_SHADOW}`}
+    className={`no-print flex items-center justify-center gap-2 rounded-2xl bg-white py-12 text-[13px] text-slate-400 ${CARD_SHADOW}`}
   >
-    <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-transparent" />
+    <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-transparent" />
     {children}
   </div>
 );
@@ -584,7 +580,7 @@ const PilihanSheet = ({
 
   return (
     <div
-      className={`flex flex-col gap-1 text-[12px] font-medium text-gray-600 ${className}`}
+      className={`flex flex-col gap-1 text-[12px] font-medium text-slate-600 ${className}`}
     >
       {label}
       <button
@@ -592,14 +588,14 @@ const PilihanSheet = ({
         disabled={disabled}
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="flex min-h-11 w-full items-center gap-3 rounded-xl bg-white px-3 py-1.5 text-left ring-1 ring-gray-200 transition hover:ring-gray-300 active:bg-gray-50 disabled:opacity-50"
+        className="flex min-h-11 w-full items-center gap-3 rounded-xl bg-white px-3 py-1.5 text-left ring-1 ring-slate-200 transition hover:ring-slate-300 active:bg-slate-50 disabled:opacity-50"
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14px] font-medium text-gray-800">
+          <span className="block truncate text-[14px] font-medium text-slate-800">
             {selected?.title || placeholder}
           </span>
           {selected?.subtitle && (
-            <span className="block truncate text-[11px] font-normal text-gray-500">
+            <span className="block truncate text-[11px] font-normal text-slate-500">
               {selected.subtitle}
             </span>
           )}
@@ -609,7 +605,7 @@ const PilihanSheet = ({
           height="16"
           viewBox="0 0 20 20"
           fill="none"
-          className="shrink-0 text-gray-400"
+          className="shrink-0 text-slate-400"
         >
           <path
             d="M5 7.5l5 5 5-5"
@@ -636,16 +632,16 @@ const PilihanSheet = ({
               className="absolute inset-0 cursor-default bg-black/40"
             />
             <div className="relative flex max-h-[80vh] w-full max-w-md flex-col rounded-t-3xl bg-white shadow-[0_-8px_30px_rgba(15,23,42,0.18)] sm:rounded-3xl">
-              <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-gray-200 sm:hidden" />
+              <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-slate-200 sm:hidden" />
               <div className="flex items-center justify-between px-4 pb-2 pt-3">
-                <p className="text-[15px] font-semibold text-gray-900">
+                <p className="text-[15px] font-semibold text-slate-900">
                   {label}
                 </p>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Tutup"
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-[18px] text-gray-500 hover:bg-gray-100 active:bg-gray-200"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[18px] text-slate-500 hover:bg-slate-100 active:bg-slate-200"
                 >
                   ×
                 </button>
@@ -658,14 +654,14 @@ const PilihanSheet = ({
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                     placeholder="Cari nama atau NIS…"
-                    className="h-10 w-full rounded-xl bg-gray-50 px-3 text-[14px] text-gray-800 ring-1 ring-gray-200 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#3b6ef5]/60"
+                    className="h-10 w-full rounded-xl bg-slate-50 px-3 text-[14px] text-slate-800 ring-1 ring-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/60"
                   />
                 </div>
               )}
 
               <ul className="flex-1 space-y-2 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-1">
                 {shown.length === 0 && (
-                  <li className="py-8 text-center text-[13px] text-gray-400">
+                  <li className="py-8 text-center text-[13px] text-slate-400">
                     Tidak ada yang cocok.
                   </li>
                 )}
@@ -681,23 +677,23 @@ const PilihanSheet = ({
                         }}
                         className={`flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition ${
                           aktif
-                            ? "bg-[#3b6ef5]/10 ring-2 ring-[#3b6ef5]/50"
-                            : "bg-gray-50 ring-1 ring-gray-100 hover:bg-gray-100 active:bg-gray-200"
+                            ? "bg-[#4f46e5]/10 ring-2 ring-[#4f46e5]/50"
+                            : "bg-slate-50 ring-1 ring-slate-100 hover:bg-slate-100 active:bg-slate-200"
                         }`}
                       >
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2">
-                            <span className="truncate text-[14px] font-medium text-gray-900">
+                            <span className="truncate text-[14px] font-medium text-slate-900">
                               {o.title}
                             </span>
                             {o.badge && (
-                              <span className="shrink-0 rounded-full bg-[#3b6ef5] px-2 py-0.5 text-[10px] font-medium text-white">
+                              <span className="shrink-0 rounded-full bg-[#4f46e5] px-2 py-0.5 text-[10px] font-medium text-white">
                                 {o.badge}
                               </span>
                             )}
                           </span>
                           {o.subtitle && (
-                            <span className="mt-0.5 block text-[12px] text-gray-500">
+                            <span className="mt-0.5 block text-[12px] text-slate-500">
                               {o.subtitle}
                             </span>
                           )}
@@ -708,7 +704,7 @@ const PilihanSheet = ({
                             height="18"
                             viewBox="0 0 20 20"
                             fill="none"
-                            className="shrink-0 text-[#3b6ef5]"
+                            className="shrink-0 text-[#4f46e5]"
                           >
                             <path
                               d="M4 10.5l4 4 8-9"
@@ -1155,10 +1151,10 @@ export default function RaporWalikelasPage() {
       <style>{CSS}</style>
 
       <header className="no-print mb-3">
-        <h1 className="text-[18px] font-semibold text-gray-900">
+        <h1 className="text-[18px] font-semibold text-slate-900">
           Pratinjau Rapor Siswa
         </h1>
-        <p className="mt-0.5 text-[12px] text-gray-500">
+        <p className="mt-0.5 text-[12px] text-slate-500">
           {kelas.nama_kelas} · {total} siswa. Tekan Berikutnya (atau tombol
           panah ← →) untuk berpindah siswa.
         </p>
@@ -1201,11 +1197,12 @@ export default function RaporWalikelasPage() {
 
       {tampilkanBar && (
         <div
+          className="rapor-print-area"
           style={{ paddingBottom: `calc(9.5rem + ${bottomInset}px)` }}
         >
           <div ref={headRef} className="no-print mb-2 scroll-mt-20 px-1">
             <div className="flex items-center gap-2">
-              <p className="min-w-0 truncate text-[13px] font-medium text-gray-800">
+              <p className="min-w-0 truncate text-[13px] font-medium text-slate-800">
                 {siswa.nama_siswa}
               </p>
               {rapor && rapor.nilai.every((n) => n.nilai === "-") && (
@@ -1214,13 +1211,13 @@ export default function RaporWalikelasPage() {
                 </span>
               )}
             </div>
-            <p className="text-[12px] text-gray-500">
+            <p className="text-[12px] text-slate-500">
               Siswa {index + 1} dari {total}
               {rapor
                 ? ` · Semester ${semesterLabel(rapor.semester)} · TP ${rapor.tahun_ajaran || "-"}`
                 : ""}
             </p>
-            <p className="mt-1 text-[11px] text-gray-400 sm:hidden">
+            <p className="mt-1 text-[11px] text-slate-400 sm:hidden">
               Cubit dengan dua jari untuk memperbesar.
             </p>
           </div>
@@ -1358,13 +1355,13 @@ export default function RaporWalikelasPage() {
                   onClick={() => step(-1)}
                   disabled={index <= 0}
                   aria-label="Siswa sebelumnya"
-                  className="flex h-11 flex-1 items-center justify-center gap-1 rounded-xl bg-gray-100 text-[14px] font-medium text-gray-700 transition hover:bg-gray-200 active:bg-gray-300 disabled:opacity-40 disabled:hover:bg-gray-100"
+                  className="flex h-11 flex-1 items-center justify-center gap-1 rounded-xl bg-slate-100 text-[14px] font-medium text-slate-700 transition hover:bg-slate-200 active:bg-slate-300 disabled:opacity-40 disabled:hover:bg-slate-100"
                 >
                   <Chevron dir="left" />
                   Sebelumnya
                 </button>
                 <div
-                  className="min-w-[56px] text-center text-[12px] font-medium tabular-nums text-gray-500"
+                  className="min-w-[56px] text-center text-[12px] font-medium tabular-nums text-slate-500"
                   aria-live="polite"
                 >
                   {index + 1} / {total}
@@ -1373,7 +1370,7 @@ export default function RaporWalikelasPage() {
                   onClick={() => step(1)}
                   disabled={index >= total - 1}
                   aria-label="Siswa berikutnya"
-                  className="flex h-11 flex-1 items-center justify-center gap-1 rounded-xl bg-[#3b6ef5] text-[14px] font-medium text-white shadow-[0_8px_18px_rgba(59,110,245,0.30)] transition hover:bg-[#2f5ee0] active:bg-[#2f5ee0] disabled:opacity-40 disabled:shadow-none disabled:hover:bg-[#3b6ef5]"
+                  className="flex h-11 flex-1 items-center justify-center gap-1 rounded-xl bg-[#4f46e5] text-[14px] font-medium text-white shadow-[0_8px_18px_rgba(79,70,229,0.30)] transition hover:bg-[#4338ca] active:bg-[#4338ca] disabled:opacity-40 disabled:shadow-none disabled:hover:bg-[#4f46e5]"
                 >
                   Berikutnya
                   <Chevron dir="right" />
@@ -1393,7 +1390,7 @@ export default function RaporWalikelasPage() {
                     onClick={zoomReset}
                     disabled={zoom == null}
                     aria-label="Atur ulang zoom"
-                    className="h-11 min-w-[48px] rounded-xl px-1 text-[12px] font-medium text-gray-700 hover:bg-gray-100 active:bg-gray-200 disabled:opacity-60 disabled:hover:bg-transparent"
+                    className="h-11 min-w-[48px] rounded-xl px-1 text-[12px] font-medium text-slate-700 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-60 disabled:hover:bg-transparent"
                   >
                     {zoom == null ? "Auto" : `${Math.round(zoom * 100)}%`}
                   </button>
@@ -1409,7 +1406,7 @@ export default function RaporWalikelasPage() {
                 <button
                   onClick={handleDownloadPdf}
                   disabled={downloading || !rapor}
-                  className="h-11 flex-1 rounded-xl bg-white px-4 text-[14px] font-medium text-[#3b6ef5] ring-1 ring-[#3b6ef5]/40 transition hover:bg-[#3b6ef5]/5 active:bg-[#3b6ef5]/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="h-11 flex-1 rounded-xl bg-white px-4 text-[14px] font-medium text-[#4f46e5] ring-1 ring-[#4f46e5]/40 transition hover:bg-[#4f46e5]/5 active:bg-[#4f46e5]/10 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {downloading ? "Menyiapkan PDF…" : "Unduh PDF"}
                 </button>
@@ -1456,7 +1453,7 @@ const CSS = `
       border-radius: 0;
     }
     .rapor-paper.zoomed {
-      outline: 2px solid rgba(59,110,245,.55);
+      outline: 2px solid rgba(79,70,229,.55);
       outline-offset: 6px;
       border-radius: 4px;
     }
@@ -1698,16 +1695,11 @@ const CSS = `
     }
 
     /* ── Tanda tangan ── */
-    /* ✅ Ketidakhadiran berdampingan dengan Catatan (rapor ASAS) */
-    .absen-catatan-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0 16px;
-      align-items: stretch;
-    }
-    .absen-catatan-row > .absen,
-    .absen-catatan-row > .catatan-table {
-      height: 100%;
+    /* ✅ Tanggapan orang tua: tinggi isi dibatasi 2 baris */
+    .rapor-table.tanggapan-table .catatan {
+      padding: 4px 10px;
+      min-height: 0;
+      height: 9mm;
     }
     .ttd {
       margin-top: 24px;
@@ -1798,11 +1790,16 @@ const CSS = `
     @media print {
       .no-print { display: none !important; }
 
+      .rapor-print-area { padding-bottom: 0 !important; }
+
       .rapor-fit-outer,
       .rapor-fit-wrap {
         height: auto !important;
         overflow: visible !important;
         width: auto !important;
+        background: transparent !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
       }
       .rapor-fit-inner {
         transform: none !important;
@@ -1824,27 +1821,32 @@ const CSS = `
 
       .page {
         width: 100%;
-        /* area cetak F4 (330mm) dikurangi margin @page 8mm atas+bawah */
-        height: 314mm;
-        min-height: 314mm;
-        padding: 0;
+        /* area cetak F4 = 330mm - margin @page 16mm = 314mm.
+           Sisakan 2mm supaya pembulatan tidak memicu halaman kosong. */
+        height: 312mm;
+        min-height: 0;
+        /* ruang untuk footer di dasar halaman */
+        padding: 0 0 7mm;
         box-shadow: none !important;
         border-radius: 0;
         background: transparent;
-        overflow: visible;
+        overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
       }
-      .page + .page {
+      .page + .page,
+      .rapor-sheet + .rapor-sheet .page-1 {
         margin-top: 0;
         break-before: page;
         page-break-before: always;
       }
-      /* footer menempel di dasar kertas, di gutter margin @page */
+      /* footer DI DALAM kotak halaman, menempel di dasar */
       .page-footer {
         position: absolute;
         left: 0;
         right: 0;
-        bottom: -6mm;
-        margin-top: 0;
+        bottom: 0;
+        margin: 0;
       }
       /* rapor tahfizh (template kombinasi) mulai di kertas baru */
       .rapor-sheet + .rt-root {

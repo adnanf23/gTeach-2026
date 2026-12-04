@@ -452,7 +452,7 @@ function AgendaModal({
               value={topik}
               onChange={(e) => setTopik(e.target.value)}
               placeholder="Masukkan topik pembelajaran..."
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
             />
           </div>
 
@@ -469,7 +469,7 @@ function AgendaModal({
               onChange={(e) => setDeskripsi(e.target.value)}
               placeholder="Masukkan deskripsi kegiatan pembelajaran..."
               rows={3}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               required
             />
           </div>
@@ -485,7 +485,7 @@ function AgendaModal({
               id="jam_mapel"
               value={jamMapel}
               onChange={(e) => setJamMapel(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               required
             >
               <option value="" disabled>
@@ -513,7 +513,7 @@ function AgendaModal({
               id="metode"
               value={metode}
               onChange={(e) => setMetode(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
             >
               <option value="">Pilih Metode</option>
               {Object.entries(METODE_PEMBELAJARAN)
@@ -539,7 +539,7 @@ function AgendaModal({
               value={siswaTidakHadir}
               onChange={(e) => setSiswaTidakHadir(e.target.value)}
               placeholder="Nama siswa yang tidak hadir (pisahkan dengan koma)"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
             />
           </div>
 
@@ -555,7 +555,7 @@ function AgendaModal({
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               required
             />
           </div>
@@ -564,7 +564,7 @@ function AgendaModal({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+              className="flex-1 rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
             >
               {loading ? "Menyimpan..." : initialData ? "Update" : "Simpan"}
             </button>
@@ -610,9 +610,9 @@ function PilihMapelStep({ mapelOptions, onPilih }) {
               <button
                 key={m.id}
                 onClick={() => onPilih(m)}
-                className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-blue-600 hover:shadow-lg hover:shadow-blue-200 hover:bg-blue-600 active:scale-[0.98]"
+                className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-indigo-600 hover:shadow-lg hover:shadow-indigo-200 hover:bg-indigo-600 active:scale-[0.98]"
               >
-                <div className="absolute top-3 right-12 text-[10px] font-medium text-slate-400 group-hover:text-blue-200 transition-colors duration-300">
+                <div className="absolute top-3 right-12 text-[10px] font-medium text-slate-400 group-hover:text-indigo-200 transition-colors duration-300">
                   {m.kode_mapel || "MPL"}
                 </div>
 
@@ -620,10 +620,10 @@ function PilihMapelStep({ mapelOptions, onPilih }) {
                   {m.nama_mapel}
                 </h3>
 
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 group-hover:text-blue-100 transition-colors duration-300">
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 group-hover:text-indigo-100 transition-colors duration-300">
                   <span className="flex items-center gap-1">
                     <svg
-                      className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-200 transition-colors duration-300"
+                      className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-200 transition-colors duration-300"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -727,9 +727,9 @@ function PilihKelasStep({ mapel, kelasOptions, loading, onPilih, onBack }) {
               <button
                 key={k.id}
                 onClick={() => onPilih(k)}
-                className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-blue-600 hover:shadow-lg hover:shadow-blue-200 hover:bg-blue-600 active:scale-[0.98]"
+                className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-indigo-600 hover:shadow-lg hover:shadow-indigo-200 hover:bg-indigo-600 active:scale-[0.98]"
               >
-                <div className="absolute top-3 right-12 text-[10px] font-medium text-slate-400 group-hover:text-blue-200 transition-colors duration-300">
+                <div className="absolute top-3 right-12 text-[10px] font-medium text-slate-400 group-hover:text-indigo-200 transition-colors duration-300">
                   {k.tingkat || "—"}
                 </div>
 
@@ -737,10 +737,10 @@ function PilihKelasStep({ mapel, kelasOptions, loading, onPilih, onBack }) {
                   {k.nama_kelas}
                 </h3>
 
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 group-hover:text-blue-100 transition-colors duration-300">
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 group-hover:text-indigo-100 transition-colors duration-300">
                   <span className="flex items-center gap-1">
                     <svg
-                      className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-200 transition-colors duration-300"
+                      className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-200 transition-colors duration-300"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -757,7 +757,7 @@ function PilihKelasStep({ mapel, kelasOptions, loading, onPilih, onBack }) {
                   </span>
                   <span className="flex items-center gap-1">
                     <svg
-                      className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-200 transition-colors duration-300"
+                      className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-200 transition-colors duration-300"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -1360,7 +1360,7 @@ export default function AgendaMengajarGuruMapelPage() {
                     aria-label="Semester"
                     value={selectedSemesterId || ""}
                     onChange={(e) => setSelectedSemesterId(e.target.value)}
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   >
                     {semesterList.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -1603,7 +1603,7 @@ export default function AgendaMengajarGuruMapelPage() {
                               setModalDefaultDate(null);
                               setIsModalOpen(true);
                             }}
-                            className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-blue-600"
+                            className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600"
                             title="Edit"
                           >
                             <svg

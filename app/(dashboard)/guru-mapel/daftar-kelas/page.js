@@ -120,10 +120,10 @@ function StatsOverview({ totalKelas, totalMapel, totalSiswa, loading }) {
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       {/* Total Kelas — gradient biru */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700 p-5 text-white shadow-sm">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 p-5 text-white shadow-sm">
         <div className="pointer-events-none absolute -right-8 -bottom-10 h-40 w-40 rounded-full bg-white/5" />
         <div className="relative">
-          <div className="flex items-center gap-2 text-blue-100">
+          <div className="flex items-center gap-2 text-indigo-100">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15">
               <Icon name="school" className="h-4 w-4" />
             </span>
@@ -132,7 +132,7 @@ function StatsOverview({ totalKelas, totalMapel, totalSiswa, loading }) {
           <p className="mt-2 text-4xl font-semibold tabular-nums tracking-tight">
             {totalKelas}
           </p>
-          <p className="mt-3 text-xs text-blue-100">
+          <p className="mt-3 text-xs text-indigo-100">
             Kelas tempat Anda mengajar
           </p>
         </div>
@@ -141,7 +141,7 @@ function StatsOverview({ totalKelas, totalMapel, totalSiswa, loading }) {
       {/* Mata Pelajaran Diampu */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-center gap-2 text-slate-500">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
             <Icon name="book" className="h-4 w-4" />
           </span>
           <p className="text-xs font-medium">Mata pelajaran diampu</p>
@@ -157,7 +157,7 @@ function StatsOverview({ totalKelas, totalMapel, totalSiswa, loading }) {
       {/* Total Siswa Terjangkau */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-center gap-2 text-slate-500">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
             <Icon name="users" className="h-4 w-4" />
           </span>
           <p className="text-xs font-medium">Total siswa terjangkau</p>
@@ -282,16 +282,16 @@ export default function DataKelasListPage() {
   return (
     <section className="mx-auto max-w-6xl space-y-6 px-4 py-8 lg:p-10">
       {/* ============ HEADER — gradient hero ============ */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700 p-6 text-white shadow-lg md:p-8">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 p-6 text-white shadow-lg md:p-8">
         <div className="pointer-events-none absolute -right-10 -bottom-20 h-80 w-80 rounded-full bg-white/5" />
         <div className="relative z-10 space-y-1">
-          <span className="block text-xs font-semibold uppercase tracking-widest text-blue-200">
+          <span className="block text-xs font-semibold uppercase tracking-widest text-indigo-200">
             Data Kelas
           </span>
           <h1 className="text-2xl font-extrabold uppercase tracking-wide md:text-3xl">
             Kelas Mengajar
           </h1>
-          <p className="text-sm text-blue-100">
+          <p className="text-sm text-indigo-100">
             Kelas tempat Anda mengajar sebagai guru mata pelajaran.
           </p>
         </div>
@@ -325,7 +325,7 @@ export default function DataKelasListPage() {
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Cari nama kelas / mapel..."
             aria-label="Cari nama kelas atau mapel"
-            className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-800 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-800 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
           />
         </div>
       )}
@@ -353,30 +353,30 @@ export default function DataKelasListPage() {
                 onClick={() =>
                   router.push(`/guru-mapel/daftar-kelas/${kelas.id}`)
                 }
-                className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-blue-600 hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-200 active:scale-[0.98]"
+                className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-indigo-600 hover:bg-indigo-600 hover:shadow-lg hover:shadow-indigo-200 active:scale-[0.98]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="truncate text-base font-semibold text-slate-900 transition-colors duration-300 group-hover:text-white">
                       {kelas.nama_kelas}
                     </h3>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 transition-colors duration-300 group-hover:text-blue-100">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 transition-colors duration-300 group-hover:text-indigo-100">
                       <span className="flex items-center gap-1">
                         <Icon
                           name="user"
-                          className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-blue-200"
+                          className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-indigo-200"
                         />
                         Tingkat {kelas.tingkat || "-"}
                       </span>
                       <span className="flex items-center gap-1">
                         <Icon
                           name="users"
-                          className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-blue-200"
+                          className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-indigo-200"
                         />
                         {siswaCount} siswa
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-400 transition-colors duration-300 group-hover:text-blue-200">
+                    <p className="mt-1 text-[11px] text-slate-400 transition-colors duration-300 group-hover:text-indigo-200">
                       {tahunAjaran
                         ? tahunAjaranLabel(tahunAjaran)
                         : "Tahun ajaran —"}

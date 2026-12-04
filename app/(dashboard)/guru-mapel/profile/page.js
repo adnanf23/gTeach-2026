@@ -174,7 +174,7 @@ export default function EditProfilePage() {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="text-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent mx-auto"></div>
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent mx-auto"></div>
           <p className="mt-3 text-sm text-slate-500">Memuat profil...</p>
         </div>
       </div>
@@ -215,7 +215,7 @@ export default function EditProfilePage() {
               Perbarui informasi profil Anda
             </p>
           </div>
-          <div className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">
+          <div className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-600">
             {formData.role || "User"}
           </div>
         </div>
@@ -236,7 +236,7 @@ export default function EditProfilePage() {
                 value={formData.nama_lengkap}
                 onChange={handleChange}
                 placeholder="Masukkan nama lengkap"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 required
               />
             </div>
@@ -272,7 +272,7 @@ export default function EditProfilePage() {
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="Masukkan email"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               />
               <p className="mt-1 text-[10px] text-slate-400">
                 Kosongkan jika tidak ingin mengubah
@@ -290,7 +290,7 @@ export default function EditProfilePage() {
                 value={formData.no_whatsapp}
                 onChange={handleChange}
                 placeholder="Contoh: 081234567890"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               />
               <p className="mt-1 text-[10px] text-slate-400">
                 Nomor WhatsApp untuk komunikasi
@@ -333,7 +333,7 @@ export default function EditProfilePage() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+              className="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50"
             >
               {saving ? (
                 <span className="flex items-center gap-2">
@@ -368,7 +368,7 @@ export default function EditProfilePage() {
             <button
               type="button"
               onClick={() => setShowPasswordForm(!showPasswordForm)}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
+              className="rounded-lg px-4 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
             >
               {showPasswordForm ? "Tutup" : "Ubah Password"}
             </button>
@@ -386,7 +386,7 @@ export default function EditProfilePage() {
                   value={passwordData.oldPassword}
                   onChange={handlePasswordChange}
                   placeholder="Masukkan password lama"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   required
                 />
               </div>
@@ -401,7 +401,7 @@ export default function EditProfilePage() {
                   value={passwordData.newPassword}
                   onChange={handlePasswordChange}
                   placeholder="Masukkan password baru (min. 8 karakter)"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   required
                   minLength={8}
                 />
@@ -418,7 +418,7 @@ export default function EditProfilePage() {
                   value={passwordData.confirmPassword}
                   onChange={handlePasswordChange}
                   placeholder="Konfirmasi password baru"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   required
                 />
               </div>
@@ -427,7 +427,7 @@ export default function EditProfilePage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+                  className="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50"
                 >
                   {saving ? (
                     <span className="flex items-center gap-2">
@@ -459,10 +459,10 @@ export default function EditProfilePage() {
       </div>
 
       {/* Info Card */}
-      <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+      <div className="mt-6 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
         <div className="flex items-start gap-3">
           <svg
-            className="mt-0.5 h-5 w-5 flex-shrink-0 text-blue-500"
+            className="mt-0.5 h-5 w-5 flex-shrink-0 text-indigo-500"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"

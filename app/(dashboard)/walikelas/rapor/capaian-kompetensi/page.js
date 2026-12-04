@@ -82,12 +82,12 @@ const XL_CELL = {
 };
 
 // ---- Style UI ----
-const ACCENT = "#3b6ef5";
+const ACCENT = "#4f46e5";
 const FIELD_CLS =
-  "w-full rounded-xl border-0 bg-white px-3.5 text-[14px] text-gray-900 ring-1 ring-[#e4e6f2] transition placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#3b6ef5] disabled:opacity-60";
+  "w-full rounded-xl border-0 bg-white px-3.5 text-[14px] text-slate-900 ring-1 ring-[#e2e8f0] transition placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4f46e5] disabled:opacity-60";
 const SELECT_CLS =
-  "h-12 w-full appearance-none rounded-xl border-0 bg-white pl-11 pr-9 text-[13.5px] text-gray-700 ring-1 ring-[#e4e6f2] transition focus:outline-none focus:ring-2 focus:ring-[#3b6ef5] disabled:opacity-50";
-const CARD = "rounded-2xl bg-white shadow-[0_2px_14px_rgba(59,110,245,0.07)]";
+  "h-12 w-full appearance-none rounded-xl border-0 bg-white pl-11 pr-9 text-[13.5px] text-slate-700 ring-1 ring-[#e2e8f0] transition focus:outline-none focus:ring-2 focus:ring-[#4f46e5] disabled:opacity-50";
+const CARD = "rounded-2xl bg-white shadow-[0_2px_14px_rgba(79,70,229,0.07)]";
 
 // ------------------------------------------------------------------
 // Halaman
@@ -718,10 +718,10 @@ export default function CapaianKompetensiPage() {
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <h1 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
               Capaian Kompetensi
             </h1>
-            <p className="mt-1 text-[13px] text-gray-500">
+            <p className="mt-1 text-[13px] text-slate-500">
               Deskripsi capaian tinggi dan rendah untuk tiap mata pelajaran.
             </p>
           </div>
@@ -743,21 +743,21 @@ export default function CapaianKompetensiPage() {
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
                 disabled={loading}
-                className="flex h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-medium text-gray-700 ring-1 ring-[#e4e6f2] transition hover:bg-gray-50 disabled:opacity-50"
+                className="flex h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-medium text-slate-700 ring-1 ring-[#e2e8f0] transition hover:bg-slate-50 disabled:opacity-50"
               >
                 {importing ? (
                   <Spinner className="h-4 w-4" />
                 ) : (
-                  <Icon name="sheet" className="h-4 w-4 text-gray-500" />
+                  <Icon name="sheet" className="h-4 w-4 text-slate-500" />
                 )}
                 {importing ? "Mengimport…" : "Excel"}
-                <Icon name="chevron" className="h-3.5 w-3.5 text-gray-400" />
+                <Icon name="chevron" className="h-3.5 w-3.5 text-slate-400" />
               </button>
 
               {menuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl bg-white p-1 shadow-[0_12px_32px_rgba(15,23,42,0.14)] ring-1 ring-gray-100"
+                  className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl bg-white p-1 shadow-[0_12px_32px_rgba(15,23,42,0.14)] ring-1 ring-slate-100"
                 >
                   <MenuItem
                     icon="download"
@@ -797,7 +797,7 @@ export default function CapaianKompetensiPage() {
               type="button"
               onClick={openCreate}
               disabled={noKelas}
-              className="flex h-10 items-center gap-2 rounded-xl bg-[#3b6ef5] px-4 text-[13px] font-semibold text-white shadow-[0_8px_18px_rgba(59,110,245,0.28)] transition hover:bg-[#2f5ee0] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+              className="flex h-10 items-center gap-2 rounded-xl bg-[#4f46e5] px-4 text-[13px] font-semibold text-white shadow-[0_8px_18px_rgba(79,70,229,0.28)] transition hover:bg-[#4338ca] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
             >
               <Icon name="plus" className="h-4 w-4" />
               Tambah capaian
@@ -820,7 +820,7 @@ export default function CapaianKompetensiPage() {
           <div className={`relative ${CARD}`}>
             <Icon
               name="search"
-              className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#3b6ef5]"
+              className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#4f46e5]"
             />
             <input
               type="search"
@@ -886,7 +886,7 @@ export default function CapaianKompetensiPage() {
             <button
               type="button"
               onClick={resetFilter}
-              className="px-2 text-[12.5px] font-medium text-gray-500 hover:text-[#3b6ef5]"
+              className="px-2 text-[12.5px] font-medium text-slate-500 hover:text-[#4f46e5]"
             >
               Hapus semua
             </button>
@@ -894,19 +894,19 @@ export default function CapaianKompetensiPage() {
         )}
 
         {/* Jumlah + urutkan */}
-        <div className="flex items-center justify-between px-1 text-[12.5px] text-gray-500">
+        <div className="flex items-center justify-between px-1 text-[12.5px] text-slate-500">
           <span>
             {loading ? (
               "Memuat…"
             ) : (
               <>
                 Ditemukan{" "}
-                <b className="font-semibold text-[#3b6ef5]">
+                <b className="font-semibold text-[#4f46e5]">
                   {filteredList.length}
                 </b>{" "}
                 capaian
                 {filteredList.length !== list.length && (
-                  <span className="text-gray-400"> dari {list.length}</span>
+                  <span className="text-slate-400"> dari {list.length}</span>
                 )}
               </>
             )}
@@ -916,7 +916,7 @@ export default function CapaianKompetensiPage() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="cursor-pointer rounded-md border-0 bg-transparent py-0.5 pr-1 text-[12.5px] font-semibold text-[#3b6ef5] focus:outline-none"
+              className="cursor-pointer rounded-md border-0 bg-transparent py-0.5 pr-1 text-[12.5px] font-semibold text-[#4f46e5] focus:outline-none"
             >
               <option value="terbaru">Terbaru</option>
               <option value="nama">Nama mapel</option>
@@ -949,15 +949,15 @@ export default function CapaianKompetensiPage() {
                   onClick={() => setDetailId(c.id)}
                   className={`group flex w-full items-center gap-4 p-4 text-left transition sm:gap-5 sm:p-5 ${CARD} ring-1 ${
                     active
-                      ? "ring-2 ring-[#3b6ef5]"
-                      : "ring-transparent hover:ring-[#cddcfd]"
+                      ? "ring-2 ring-[#4f46e5]"
+                      : "ring-transparent hover:ring-[#c7d2fe]"
                   }`}
                 >
                   <Avatar name={mapel?.nama_mapel} />
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate text-[15px] font-semibold text-gray-900">
+                      <h3 className="truncate text-[15px] font-semibold text-slate-900">
                         {mapel?.nama_mapel || "-"}
                       </h3>
                       {kelas?.nama_kelas && (
@@ -967,13 +967,13 @@ export default function CapaianKompetensiPage() {
                         <Tag tone="gray">{mapel.kode_mapel}</Tag>
                       )}
                     </div>
-                    <p className="mt-1.5 line-clamp-1 text-[12.5px] text-gray-500">
+                    <p className="mt-1.5 line-clamp-1 text-[12.5px] text-slate-500">
                       {c.capaian_tinggi || c.capaian_rendah || "Belum diisi"}
                     </p>
                   </div>
 
                   <div className="hidden shrink-0 flex-col items-end gap-1.5 sm:flex">
-                    <div className="flex items-center gap-3 text-[12.5px] text-gray-600">
+                    <div className="flex items-center gap-3 text-[12.5px] text-slate-600">
                       <StatusDot filled={!!c.capaian_tinggi} color="emerald">
                         Tinggi
                       </StatusDot>
@@ -981,14 +981,14 @@ export default function CapaianKompetensiPage() {
                         Rendah
                       </StatusDot>
                     </div>
-                    <span className="text-[12px] text-gray-400">
+                    <span className="text-[12px] text-slate-400">
                       {timeAgo(c.updated || c.created)}
                     </span>
                   </div>
 
                   <Icon
                     name="chevronRight"
-                    className="h-4 w-4 shrink-0 text-gray-300 transition group-hover:text-[#3b6ef5]"
+                    className="h-4 w-4 shrink-0 text-slate-300 transition group-hover:text-[#4f46e5]"
                   />
                 </button>
               );
@@ -1004,7 +1004,7 @@ export default function CapaianKompetensiPage() {
             <div className="flex items-start gap-4">
               <Avatar name={detailItem.expand?.mapel_id?.nama_mapel} large />
               <div className="min-w-0 flex-1 pr-8">
-                <h3 className="text-lg font-semibold leading-snug text-gray-900">
+                <h3 className="text-lg font-semibold leading-snug text-slate-900">
                   {detailItem.expand?.mapel_id?.nama_mapel || "-"}
                 </h3>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1023,7 +1023,7 @@ export default function CapaianKompetensiPage() {
                   )}
                 </div>
                 {(detailItem.updated || detailItem.created) && (
-                  <p className="mt-2 text-[12px] text-gray-400">
+                  <p className="mt-2 text-[12px] text-slate-400">
                     Diperbarui{" "}
                     {timeAgo(detailItem.updated || detailItem.created)}
                   </p>
@@ -1033,7 +1033,7 @@ export default function CapaianKompetensiPage() {
                 type="button"
                 onClick={() => setDetailId(null)}
                 aria-label="Tutup"
-                className="absolute right-4 top-4 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                className="absolute right-4 top-4 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
               >
                 <Icon name="close" />
               </button>
@@ -1052,7 +1052,7 @@ export default function CapaianKompetensiPage() {
               />
             </div>
 
-            <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end">
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(detailItem)}
@@ -1064,7 +1064,7 @@ export default function CapaianKompetensiPage() {
               <button
                 type="button"
                 onClick={() => openEdit(detailItem)}
-                className="flex h-10 items-center justify-center gap-2 rounded-xl bg-[#3b6ef5] px-5 text-[13px] font-semibold text-white transition hover:bg-[#2f5ee0]"
+                className="flex h-10 items-center justify-center gap-2 rounded-xl bg-[#4f46e5] px-5 text-[13px] font-semibold text-white transition hover:bg-[#4338ca]"
               >
                 <Icon name="edit" className="h-4 w-4" />
                 Edit capaian
@@ -1084,12 +1084,12 @@ export default function CapaianKompetensiPage() {
         >
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <h3 className="text-base font-semibold text-gray-900">
+              <h3 className="text-base font-semibold text-slate-900">
                 {isEditing
                   ? "Edit capaian kompetensi"
                   : "Tambah capaian kompetensi"}
               </h3>
-              <p className="mt-0.5 text-[13px] text-gray-500">
+              <p className="mt-0.5 text-[13px] text-slate-500">
                 {isEditing
                   ? "Perbarui detail capaian kompetensi."
                   : "Pilih mapel, kelas terisi otomatis."}
@@ -1142,15 +1142,15 @@ export default function CapaianKompetensiPage() {
                 </p>
               )}
               {guruKelasList.length > 0 && (
-                <p className="mt-1.5 text-[12px] text-gray-500">
+                <p className="mt-1.5 text-[12px] text-slate-500">
                   Kelas:{" "}
-                  <span className="font-medium text-gray-700">
+                  <span className="font-medium text-slate-700">
                     {guruKelasList.map((k) => k.nama_kelas).join(", ")}
                   </span>
                   {guruKelasList.length > 1 && (
                     <>
                       . Capaian disimpan untuk kelas pertama (
-                      <span className="font-medium text-gray-700">
+                      <span className="font-medium text-slate-700">
                         {guruKelasList[0]?.nama_kelas}
                       </span>
                       ).
@@ -1203,14 +1203,14 @@ export default function CapaianKompetensiPage() {
                 type="button"
                 onClick={closeModal}
                 disabled={saving}
-                className="h-10 rounded-xl px-4 text-[13px] font-medium text-gray-600 transition hover:bg-gray-100 disabled:opacity-50"
+                className="h-10 rounded-xl px-4 text-[13px] font-medium text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={saving || myMapelList.length === 0}
-                className="flex h-10 items-center justify-center gap-2 rounded-xl bg-[#3b6ef5] px-5 text-[13px] font-semibold text-white transition hover:bg-[#2f5ee0] disabled:opacity-50"
+                className="flex h-10 items-center justify-center gap-2 rounded-xl bg-[#4f46e5] px-5 text-[13px] font-semibold text-white transition hover:bg-[#4338ca] disabled:opacity-50"
               >
                 {saving && (
                   <Spinner className="h-3.5 w-3.5 border-white/60 border-t-transparent" />
@@ -1232,19 +1232,19 @@ export default function CapaianKompetensiPage() {
         >
           <div className="space-y-4">
             <div>
-              <h3 className="text-base font-semibold text-gray-900">
+              <h3 className="text-base font-semibold text-slate-900">
                 Hapus capaian kompetensi?
               </h3>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-gray-500">
+              <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500">
                 Capaian untuk{" "}
-                <span className="font-medium text-gray-800">
+                <span className="font-medium text-slate-800">
                   {deleteTarget.expand?.mapel_id?.nama_mapel || "-"}
                 </span>
                 {deleteTarget.expand?.kelas_id?.nama_kelas && (
                   <>
                     {" "}
                     (
-                    <span className="font-medium text-gray-800">
+                    <span className="font-medium text-slate-800">
                       {deleteTarget.expand.kelas_id.nama_kelas}
                     </span>
                     )
@@ -1257,7 +1257,7 @@ export default function CapaianKompetensiPage() {
               <button
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleting}
-                className="h-10 rounded-xl px-4 text-[13px] font-medium text-gray-600 transition hover:bg-gray-100 disabled:opacity-50"
+                className="h-10 rounded-xl px-4 text-[13px] font-medium text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
               >
                 Batal
               </button>
@@ -1294,10 +1294,10 @@ export default function CapaianKompetensiPage() {
         <Modal onClose={() => setImportResult(null)} label="Hasil import">
           <div className="space-y-4">
             <div>
-              <h3 className="text-base font-semibold text-gray-900">
+              <h3 className="text-base font-semibold text-slate-900">
                 Hasil import
               </h3>
-              <p className="mt-0.5 text-[13px] text-gray-500">
+              <p className="mt-0.5 text-[13px] text-slate-500">
                 Ringkasan proses import dari file Excel.
               </p>
             </div>
@@ -1338,7 +1338,7 @@ export default function CapaianKompetensiPage() {
             <div className="flex justify-end">
               <button
                 onClick={() => setImportResult(null)}
-                className="h-10 rounded-xl bg-[#3b6ef5] px-5 text-[13px] font-semibold text-white transition hover:bg-[#2f5ee0]"
+                className="h-10 rounded-xl bg-[#4f46e5] px-5 text-[13px] font-semibold text-white transition hover:bg-[#4338ca]"
               >
                 Tutup
               </button>
@@ -1353,7 +1353,7 @@ export default function CapaianKompetensiPage() {
         className="pointer-events-none fixed inset-x-0 bottom-6 z-[70] flex justify-center px-4"
       >
         {toast && (
-          <div className="pointer-events-auto max-w-md rounded-xl bg-gray-900 px-4 py-2.5 text-center text-[13px] font-medium text-white shadow-[0_12px_32px_rgba(15,23,42,0.28)]">
+          <div className="pointer-events-auto max-w-md rounded-xl bg-slate-900 px-4 py-2.5 text-center text-[13px] font-medium text-white shadow-[0_12px_32px_rgba(15,23,42,0.28)]">
             {toast}
           </div>
         )}
@@ -1403,7 +1403,7 @@ function Icon({ name, className = "h-4 w-4" }) {
 function Spinner({ className = "h-4 w-4" }) {
   return (
     <span
-      className={`inline-block animate-spin rounded-full border-2 border-gray-300 border-t-transparent ${className}`}
+      className={`inline-block animate-spin rounded-full border-2 border-slate-300 border-t-transparent ${className}`}
     />
   );
 }
@@ -1428,7 +1428,7 @@ function Avatar({ name, large }) {
   const initial = (name || "?").trim().charAt(0).toUpperCase();
   return (
     <div
-      className={`flex shrink-0 items-center justify-center rounded-xl bg-[#eef3ff] font-bold text-[#3b6ef5] ${
+      className={`flex shrink-0 items-center justify-center rounded-xl bg-[#eef2ff] font-bold text-[#4f46e5] ${
         large
           ? "h-14 w-14 text-xl"
           : "h-12 w-12 text-lg sm:h-14 sm:w-14 sm:text-xl"
@@ -1441,8 +1441,8 @@ function Avatar({ name, large }) {
 
 function Tag({ tone = "gray", children }) {
   const tones = {
-    violet: "bg-[#eef3ff] text-[#3b6ef5]",
-    gray: "bg-gray-100 text-gray-600",
+    violet: "bg-[#eef2ff] text-[#4f46e5]",
+    gray: "bg-slate-100 text-slate-600",
   };
   return (
     <span
@@ -1457,20 +1457,20 @@ function StatusDot({ filled, color, children }) {
   const on = color === "emerald" ? "bg-emerald-400" : "bg-amber-400";
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className={`h-2 w-2 rounded-full ${filled ? on : "bg-gray-200"}`} />
-      <span className={filled ? "" : "text-gray-400"}>{children}</span>
+      <span className={`h-2 w-2 rounded-full ${filled ? on : "bg-slate-200"}`} />
+      <span className={filled ? "" : "text-slate-400"}>{children}</span>
     </span>
   );
 }
 
 function FilterChip({ label, onRemove }) {
   return (
-    <span className="inline-flex max-w-[260px] items-center gap-2 rounded-full bg-white py-1.5 pl-3 pr-3.5 text-[12.5px] text-gray-700 shadow-[0_2px_10px_rgba(59,110,245,0.08)]">
+    <span className="inline-flex max-w-[260px] items-center gap-2 rounded-full bg-white py-1.5 pl-3 pr-3.5 text-[12.5px] text-slate-700 shadow-[0_2px_10px_rgba(79,70,229,0.08)]">
       <button
         type="button"
         onClick={onRemove}
         aria-label={`Hapus filter ${label}`}
-        className="text-[#3b6ef5] transition hover:text-[#1d47b8]"
+        className="text-[#4f46e5] transition hover:text-[#3730a3]"
       >
         <Icon name="close" className="h-3 w-3" />
       </button>
@@ -1485,12 +1485,12 @@ function SelectBox({ icon, children }) {
     <div className={`relative ${CARD}`}>
       <Icon
         name={icon}
-        className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#3b6ef5]"
+        className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#4f46e5]"
       />
       {children}
       <Icon
         name="chevron"
-        className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400"
+        className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
       />
     </div>
   );
@@ -1520,11 +1520,11 @@ function CapaianBlock({ tone, label, text }) {
         {label}
       </p>
       {text ? (
-        <p className="mt-1.5 whitespace-pre-wrap text-[13.5px] leading-relaxed text-gray-700">
+        <p className="mt-1.5 whitespace-pre-wrap text-[13.5px] leading-relaxed text-slate-700">
           {text}
         </p>
       ) : (
-        <p className="mt-1.5 text-[13px] text-gray-400">Belum diisi</p>
+        <p className="mt-1.5 text-[13px] text-slate-400">Belum diisi</p>
       )}
     </div>
   );
@@ -1537,14 +1537,14 @@ function MenuItem({ icon, label, hint, onClick, disabled }) {
       role="menuitem"
       onClick={onClick}
       disabled={disabled}
-      className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+      className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
     >
-      <Icon name={icon} className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
+      <Icon name={icon} className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
       <span className="min-w-0">
-        <span className="block text-[13px] font-medium text-gray-800">
+        <span className="block text-[13px] font-medium text-slate-800">
           {label}
         </span>
-        <span className="block text-[11.5px] text-gray-400">{hint}</span>
+        <span className="block text-[11.5px] text-slate-400">{hint}</span>
       </span>
     </button>
   );
@@ -1558,14 +1558,14 @@ function LoadingState() {
           key={i}
           className={`flex animate-pulse items-center gap-4 p-5 ${CARD}`}
         >
-          <div className="h-14 w-14 rounded-xl bg-gray-100" />
+          <div className="h-14 w-14 rounded-xl bg-slate-100" />
           <div className="flex-1 space-y-2.5">
-            <div className="h-3.5 w-1/3 rounded bg-gray-100" />
-            <div className="h-3 w-2/3 rounded bg-gray-100" />
+            <div className="h-3.5 w-1/3 rounded bg-slate-100" />
+            <div className="h-3 w-2/3 rounded bg-slate-100" />
           </div>
           <div className="hidden w-24 space-y-2 sm:block">
-            <div className="h-3 w-full rounded bg-gray-100" />
-            <div className="h-3 w-2/3 rounded bg-gray-100" />
+            <div className="h-3 w-full rounded bg-slate-100" />
+            <div className="h-3 w-2/3 rounded bg-slate-100" />
           </div>
         </div>
       ))}
@@ -1578,11 +1578,11 @@ function EmptyState({ title, description }) {
     <div
       className={`flex flex-col items-center px-6 py-14 text-center ${CARD}`}
     >
-      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#eef3ff] text-[#3b6ef5]">
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#eef2ff] text-[#4f46e5]">
         <Icon name="sheet" className="h-6 w-6" />
       </div>
-      <p className="text-[14px] font-semibold text-gray-800">{title}</p>
-      <p className="mt-1 max-w-sm text-[13px] text-gray-500">{description}</p>
+      <p className="text-[14px] font-semibold text-slate-800">{title}</p>
+      <p className="mt-1 max-w-sm text-[13px] text-slate-500">{description}</p>
     </div>
   );
 }
@@ -1590,7 +1590,7 @@ function EmptyState({ title, description }) {
 function Field({ label, children }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[12.5px] font-medium text-gray-600">
+      <span className="mb-1.5 block text-[12.5px] font-medium text-slate-600">
         {label}
       </span>
       {children}
@@ -1611,7 +1611,7 @@ function Modal({ children, onClose, narrow, label, z = "z-50" }) {
       className={`fixed inset-0 ${z} flex items-end justify-center sm:items-center sm:p-4`}
     >
       <div
-        className="absolute inset-0 bg-gray-900/40 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]"
         onClick={onClose}
       />
       <div

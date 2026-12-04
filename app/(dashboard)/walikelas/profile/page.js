@@ -216,7 +216,7 @@ export default function EditProfilePage() {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="text-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent mx-auto"></div>
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent mx-auto"></div>
           <p className="mt-3 text-sm text-slate-500">Memuat profil...</p>
         </div>
       </div>
@@ -253,7 +253,7 @@ export default function EditProfilePage() {
               Perbarui informasi profil Anda
             </p>
           </div>
-          <div className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">
+          <div className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-600">
             {formData.role || "User"}
           </div>
         </div>
@@ -294,7 +294,7 @@ export default function EditProfilePage() {
             </p>
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="flex h-40 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/40 p-4 transition hover:border-blue-400 hover:bg-blue-50"
+              className="flex h-40 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-4 transition hover:border-indigo-400 hover:bg-indigo-50"
             >
               {ttdPreview ? (
                 <img
@@ -305,7 +305,7 @@ export default function EditProfilePage() {
               ) : (
                 <div className="text-center">
                   <svg
-                    className="mx-auto h-8 w-8 text-blue-400"
+                    className="mx-auto h-8 w-8 text-indigo-400"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -317,7 +317,7 @@ export default function EditProfilePage() {
                       d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
                     />
                   </svg>
-                  <p className="mt-2 text-xs font-medium text-blue-600">
+                  <p className="mt-2 text-xs font-medium text-indigo-600">
                     Klik untuk pilih file
                   </p>
                   <p className="mt-1 text-[10px] text-slate-400">
@@ -342,7 +342,7 @@ export default function EditProfilePage() {
               type="button"
               onClick={handleUploadTtd}
               disabled={uploadingTtd}
-              className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+              className="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50"
             >
               {uploadingTtd ? (
                 <span className="flex items-center gap-2">
@@ -381,7 +381,7 @@ export default function EditProfilePage() {
                 name="nama_lengkap"
                 value={formData.nama_lengkap}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 required
               />
             </div>
@@ -413,7 +413,7 @@ export default function EditProfilePage() {
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               />
               <p className="mt-1 text-[10px] text-slate-400">
                 Kosongkan jika tidak ingin mengubah
@@ -429,7 +429,7 @@ export default function EditProfilePage() {
                 name="no_whatsapp"
                 value={formData.no_whatsapp}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               />
             </div>
 
@@ -464,7 +464,7 @@ export default function EditProfilePage() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+              className="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50"
             >
               {saving ? "Menyimpan..." : "Simpan Perubahan"}
             </button>
@@ -492,7 +492,7 @@ export default function EditProfilePage() {
             <button
               type="button"
               onClick={() => setShowPasswordForm(!showPasswordForm)}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-50"
+              className="rounded-lg px-4 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
             >
               {showPasswordForm ? "Tutup" : "Ubah Password"}
             </button>
@@ -509,7 +509,7 @@ export default function EditProfilePage() {
                   name="oldPassword"
                   value={passwordData.oldPassword}
                   onChange={handlePasswordChange}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   required
                 />
               </div>
@@ -522,7 +522,7 @@ export default function EditProfilePage() {
                   name="newPassword"
                   value={passwordData.newPassword}
                   onChange={handlePasswordChange}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   required
                   minLength={8}
                 />
@@ -537,7 +537,7 @@ export default function EditProfilePage() {
                   name="confirmPassword"
                   value={passwordData.confirmPassword}
                   onChange={handlePasswordChange}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   required
                 />
               </div>
@@ -545,7 +545,7 @@ export default function EditProfilePage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+                  className="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50"
                 >
                   {saving ? "Memproses..." : "Perbarui Password"}
                 </button>

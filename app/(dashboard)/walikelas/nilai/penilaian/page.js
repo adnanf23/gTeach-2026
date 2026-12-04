@@ -1152,19 +1152,19 @@ export default function PilihMapelPenilaian() {
     <section className="mx-auto max-w-6xl px-4 py-6">
       {/* Banner */}
       <div className="w-full mb-6">
-        <div className="relative overflow-hidden bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700 text-white rounded-2xl p-6 md:p-8 shadow-lg">
+        <div className="relative overflow-hidden bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 text-white rounded-2xl p-6 md:p-8 shadow-lg">
           <div className="absolute right-0 bottom-0 w-80 h-80 bg-white/5 rounded-full translate-x-10 translate-y-20 pointer-events-none" />
           <div className="absolute right-20 bottom-[-40px] w-64 h-64 bg-white/5 rounded-full pointer-events-none" />
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 z-10 relative">
             <div>
-              <span className="text-xs uppercase tracking-widest text-blue-200 font-semibold block">
+              <span className="text-xs uppercase tracking-widest text-indigo-200 font-semibold block">
                 Tingkat {currentKelas.tingkat}
               </span>
               <h1 className="text-2xl md:text-3xl font-extrabold tracking-wide mt-1">
                 {currentKelas.nama_kelas}
               </h1>
-              <p className="text-sm text-blue-100 mt-1">
+              <p className="text-sm text-indigo-100 mt-1">
                 Pilih mata pelajaran untuk mengelola penilaian
               </p>
             </div>
@@ -1250,13 +1250,13 @@ export default function PilihMapelPenilaian() {
               onClick={() =>
                 router.push(`/walikelas/nilai/penilaian/${item.id}`)
               }
-              className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-blue-600 hover:shadow-lg hover:shadow-blue-200 hover:bg-blue-600 active:scale-[0.98]"
+              className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-indigo-600 hover:shadow-lg hover:shadow-indigo-200 hover:bg-indigo-600 active:scale-[0.98]"
             >
               <div className="flex items-start justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-blue-600 group-hover:text-blue-200 transition-colors duration-300">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-600 group-hover:text-indigo-200 transition-colors duration-300">
                   {item.kode_mapel || "MPL"}
                 </span>
-                <span className="text-[10px] font-medium text-slate-400 group-hover:text-blue-200 transition-colors duration-300">
+                <span className="text-[10px] font-medium text-slate-400 group-hover:text-indigo-200 transition-colors duration-300">
                   {currentKelas.nama_kelas?.split(" ")[0] || "Kelas"}
                 </span>
               </div>
@@ -1271,17 +1271,17 @@ export default function PilihMapelPenilaian() {
                 </span>
               )}
 
-              <hr className="border-slate-100 group-hover:border-blue-500/30 my-3 transition-colors duration-300" />
+              <hr className="border-slate-100 group-hover:border-indigo-500/30 my-3 transition-colors duration-300" />
 
               <div className="flex items-center gap-3">
-                <div className="flex-shrink-0 flex items-center justify-center w-9 h-9 rounded-full bg-blue-50 border border-blue-100 text-blue-600 font-bold text-xs group-hover:bg-white/20 group-hover:border-white/30 group-hover:text-white transition-colors duration-300">
+                <div className="flex-shrink-0 flex items-center justify-center w-9 h-9 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 font-bold text-xs group-hover:bg-white/20 group-hover:border-white/30 group-hover:text-white transition-colors duration-300">
                   {item.guru_pengampu !== "Belum ditentukan" &&
                   item.guru_pengampu !== "Walikelas"
                     ? item.guru_pengampu.substring(0, 2).toUpperCase()
                     : "G"}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400 group-hover:text-blue-200 transition-colors duration-300 block">
+                  <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400 group-hover:text-indigo-200 transition-colors duration-300 block">
                     Guru Pengampu
                   </span>
                   <p className="text-sm font-semibold text-slate-700 group-hover:text-white transition-colors duration-300 truncate">
@@ -1308,7 +1308,7 @@ export default function PilihMapelPenilaian() {
 
               <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/15 to-white/0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 pointer-events-none" />
 
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-blue-400 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
+              <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-indigo-400 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
             </button>
           ))
         )}
@@ -1396,7 +1396,7 @@ export default function PilihMapelPenilaian() {
                         <span className="rounded-md bg-orange-100 px-1.5 py-0.5 font-bold text-orange-700">
                           S: {s.sumatif?.saved || 0}
                         </span>
-                        <span className="rounded-md bg-blue-100 px-1.5 py-0.5 font-bold text-blue-700">
+                        <span className="rounded-md bg-indigo-100 px-1.5 py-0.5 font-bold text-indigo-700">
                           U: {s.ujian?.saved || 0}
                         </span>
                         {(s.formatif?.cleared ||
@@ -1499,7 +1499,7 @@ export default function PilihMapelPenilaian() {
               <button
                 type="button"
                 onClick={() => setImportResult(null)}
-                className="inline-flex h-9 items-center justify-center rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-indigo-700"
               >
                 Tutup
               </button>

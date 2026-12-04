@@ -574,7 +574,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
                 id="kelas_id"
                 value={kelasId}
                 onChange={(e) => setKelasId(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 required
               >
                 <option value="" disabled>
@@ -602,7 +602,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
               id="mapel_id"
               value={mapelId}
               onChange={(e) => setMapelId(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               required
             >
               <option value="" disabled>
@@ -635,7 +635,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
               value={topik}
               onChange={(e) => setTopik(e.target.value)}
               placeholder="Masukkan topik pembelajaran..."
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
             />
           </div>
 
@@ -652,7 +652,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
               onChange={(e) => setDeskripsi(e.target.value)}
               placeholder="Masukkan deskripsi kegiatan pembelajaran..."
               rows={3}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               required
             />
           </div>
@@ -668,7 +668,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
               id="jam_mapel"
               value={jamMapel}
               onChange={(e) => setJamMapel(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               required
             >
               <option value="" disabled>
@@ -696,7 +696,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
               id="metode"
               value={metode}
               onChange={(e) => setMetode(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
             >
               <option value="">Pilih Metode</option>
               {Object.entries(METODE_PEMBELAJARAN)
@@ -722,7 +722,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
               value={siswaTidakHadir}
               onChange={(e) => setSiswaTidakHadir(e.target.value)}
               placeholder="Nama siswa yang tidak hadir (pisahkan dengan koma)"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
             />
           </div>
 
@@ -738,7 +738,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
               required
             />
           </div>
@@ -747,7 +747,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
+              className="flex-1 rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
             >
               {loading ? "Menyimpan..." : initialData ? "Update" : "Simpan"}
             </button>
@@ -863,7 +863,7 @@ function ExportAgendaModal({
                 id="export_kelas"
                 value={selectedKelasId}
                 onChange={(e) => setSelectedKelasId(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 required
               >
                 <option value="semua">Semua Kelas</option>
@@ -889,7 +889,7 @@ function ExportAgendaModal({
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 required
               />
             </div>
@@ -905,7 +905,7 @@ function ExportAgendaModal({
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 required
               />
             </div>
@@ -1408,7 +1408,7 @@ export default function AgendaMengajarPage() {
               Pilih Kelas
             </label>
             <select
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               value={kelas?.id || ""}
               onChange={(e) => {
                 const found = kelasOptions.find((k) => k.id === e.target.value);
@@ -1441,7 +1441,7 @@ export default function AgendaMengajarPage() {
             </label>
             <select
               id="semester_filter"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               value={selectedSemesterId}
               onChange={(e) => {
                 setSelectedSemesterId(e.target.value);
@@ -1471,7 +1471,7 @@ export default function AgendaMengajarPage() {
                     {BULAN[viewDate.getMonth()]} {viewDate.getFullYear()}
                   </h1>
                   {!needsKelasPicker && kelas?.nama_kelas && (
-                    <span className="mt-1.5 inline-block rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+                    <span className="mt-1.5 inline-block rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
                       {kelas.nama_kelas}
                     </span>
                   )}
@@ -1501,7 +1501,7 @@ export default function AgendaMengajarPage() {
                 </button>
                 <button
                   onClick={goToToday}
-                  className="flex-1 rounded-lg bg-blue-50 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-100 active:scale-[0.98]"
+                  className="flex-1 rounded-lg bg-indigo-50 py-2.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100 active:scale-[0.98]"
                 >
                   Hari ini
                 </button>
@@ -1549,7 +1549,7 @@ export default function AgendaMengajarPage() {
                 </button>
                 <button
                   onClick={() => openAddModal(selectedDate || today)}
-                  className="flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98]"
+                  className="flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.98]"
                 >
                   <svg
                     className="h-4 w-4 flex-shrink-0"
@@ -1604,11 +1604,11 @@ export default function AgendaMengajarPage() {
                           ${
                             isFuture
                               ? "cursor-not-allowed border-transparent text-slate-300"
-                              : "cursor-pointer border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 active:scale-95"
+                              : "cursor-pointer border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 active:scale-95"
                           }
                           ${
                             isSelected
-                              ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500"
+                              ? "border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500"
                               : ""
                           }
                         `}
@@ -1616,7 +1616,7 @@ export default function AgendaMengajarPage() {
                         <span
                           className={`mt-0.5 text-[10px] font-medium sm:text-xs ${
                             isToday
-                              ? "flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-white sm:h-5 sm:w-5"
+                              ? "flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-white sm:h-5 sm:w-5"
                               : "text-slate-700"
                           }`}
                         >
@@ -1625,10 +1625,10 @@ export default function AgendaMengajarPage() {
 
                         {summary && summary.total > 0 && (
                           <>
-                            <span className="mt-0.5 hidden text-[9px] font-medium text-blue-600 sm:inline">
+                            <span className="mt-0.5 hidden text-[9px] font-medium text-indigo-600 sm:inline">
                               {summary.total} agenda
                             </span>
-                            <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-blue-500 sm:hidden" />
+                            <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-indigo-500 sm:hidden" />
                           </>
                         )}
                       </button>
@@ -1638,7 +1638,7 @@ export default function AgendaMengajarPage() {
 
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500 sm:gap-3 sm:text-xs">
                 <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-blue-500" />
+                  <span className="h-2 w-2 rounded-full bg-indigo-500" />
                   Ada agenda
                 </span>
                 <span className="flex items-center gap-1">
@@ -1662,7 +1662,7 @@ export default function AgendaMengajarPage() {
                   {!loadingDetail && (
                     <button
                       onClick={() => openAddModal(selectedDate)}
-                      className="flex flex-shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 active:scale-[0.98]"
+                      className="flex flex-shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 active:scale-[0.98]"
                     >
                       <svg
                         className="h-3.5 w-3.5"
@@ -1693,7 +1693,7 @@ export default function AgendaMengajarPage() {
                     </p>
                     <button
                       onClick={() => openAddModal(selectedDate)}
-                      className="mt-2 text-sm font-semibold text-blue-600 hover:underline"
+                      className="mt-2 text-sm font-semibold text-indigo-600 hover:underline"
                     >
                       Tambah agenda sekarang
                     </button>
@@ -1708,10 +1708,10 @@ export default function AgendaMengajarPage() {
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                           <div className="flex-1 space-y-1.5">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700">
+                              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700">
                                 {index + 1}
                               </span>
-                              <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+                              <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
                                 {item.expand?.mapel_id?.nama_mapel ||
                                   item.nama_mapel ||
                                   "Tanpa Mapel"}
@@ -1803,7 +1803,7 @@ export default function AgendaMengajarPage() {
                                 setModalDefaultDate(null);
                                 setIsModalOpen(true);
                               }}
-                              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-blue-50 hover:text-blue-600 active:scale-95"
+                              className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600 active:scale-95"
                               title="Edit"
                               aria-label="Edit agenda"
                             >

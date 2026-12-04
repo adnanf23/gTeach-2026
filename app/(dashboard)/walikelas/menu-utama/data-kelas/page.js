@@ -434,7 +434,7 @@ export default function KelasSayaPage() {
             onClick={() => handleTabChange("overview")}
             className={`flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-xs font-semibold transition-all cursor-pointer select-none outline-none min-w-[100px] flex-1 sm:flex-initial ${
               activeTab === "overview"
-                ? "bg-white text-blue-600 shadow-sm border border-slate-200/50"
+                ? "bg-white text-indigo-600 shadow-sm border border-slate-200/50"
                 : "text-slate-500 hover:text-slate-800 hover:bg-white/40"
             }`}
           >
@@ -459,7 +459,7 @@ export default function KelasSayaPage() {
             onClick={() => handleTabChange("siswa")}
             className={`flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-xs font-semibold transition-all cursor-pointer select-none outline-none min-w-[100px] flex-1 sm:flex-initial ${
               activeTab === "siswa"
-                ? "bg-white text-blue-600 shadow-sm border border-slate-200/50"
+                ? "bg-white text-indigo-600 shadow-sm border border-slate-200/50"
                 : "text-slate-500 hover:text-slate-800 hover:bg-white/40"
             }`}
           >
@@ -484,7 +484,7 @@ export default function KelasSayaPage() {
             onClick={() => handleTabChange("mapel")}
             className={`flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-xs font-semibold transition-all cursor-pointer select-none outline-none min-w-[100px] flex-1 sm:flex-initial ${
               activeTab === "mapel"
-                ? "bg-white text-blue-600 shadow-sm border border-slate-200/50"
+                ? "bg-white text-indigo-600 shadow-sm border border-slate-200/50"
                 : "text-slate-500 hover:text-slate-800 hover:bg-white/40"
             }`}
           >
@@ -517,7 +517,7 @@ export default function KelasSayaPage() {
                 }
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 pl-9 text-xs outline-none focus:border-blue-500 transition shadow-sm"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 pl-9 text-xs outline-none focus:border-indigo-500 transition shadow-sm"
               />
               <svg
                 className="absolute left-3 top-3 h-3.5 w-3.5 text-slate-400"
@@ -647,7 +647,7 @@ export default function KelasSayaPage() {
                 {/* HEADER INFO UTAMA KELAS */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 font-bold text-white uppercase text-sm shadow-sm">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 font-bold text-white uppercase text-sm shadow-sm">
                       {kelas.nama_kelas?.substring(0, 2) ||
                         `${kelas.tingkat || 1}A`}
                     </div>
@@ -660,7 +660,7 @@ export default function KelasSayaPage() {
                       </h2>
                       <div className="flex gap-1.5 mt-1">
                         {isWaliKelas && (
-                          <span className="rounded bg-blue-50 text-blue-600 border border-blue-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide">
+                          <span className="rounded bg-indigo-50 text-indigo-600 border border-indigo-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide">
                             Wali Kelas Anda
                           </span>
                         )}
@@ -690,7 +690,7 @@ export default function KelasSayaPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm flex flex-col justify-between">
                       <div>
-                        <span className="text-[9px] bg-blue-50 text-blue-600 font-bold px-2 py-0.5 rounded uppercase tracking-wider">
+                        <span className="text-[9px] bg-indigo-50 text-indigo-600 font-bold px-2 py-0.5 rounded uppercase tracking-wider">
                           Penugasan Wali Kelas
                         </span>
                         <h3 className="text-sm font-bold text-slate-800 mt-2">
@@ -897,7 +897,7 @@ export default function KelasSayaPage() {
                         {filteredMapel.map((m) => (
                           <div
                             key={m.id}
-                            className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm flex flex-col justify-between hover:border-blue-200 transition"
+                            className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm flex flex-col justify-between hover:border-indigo-200 transition"
                           >
                             <div>
                               <div className="flex items-center justify-between gap-2">
@@ -921,7 +921,7 @@ export default function KelasSayaPage() {
                                 className={`px-1.5 py-0.5 rounded text-[9px] uppercase font-bold ${
                                   m.__khusus
                                     ? "text-amber-700 bg-amber-50"
-                                    : "text-blue-600 bg-blue-50"
+                                    : "text-indigo-600 bg-indigo-50"
                                 }`}
                               >
                                 {m.__khusus ? "Khusus kelas ini" : "Umum"}

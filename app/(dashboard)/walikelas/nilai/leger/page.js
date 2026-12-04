@@ -334,20 +334,20 @@ export default function LegerPage() {
       <div>
         <button
           onClick={() => router.back()}
-          className="text-sm font-semibold text-slate-600 hover:text-blue-600 mb-4 inline-flex items-center gap-1"
+          className="text-sm font-semibold text-slate-600 hover:text-indigo-600 mb-4 inline-flex items-center gap-1"
         >
           ← Kembali
         </button>
-        <div className="relative overflow-hidden bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700 text-white rounded-3xl p-6 md:p-8 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="relative overflow-hidden bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 text-white rounded-3xl p-6 md:p-8 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="absolute right-0 bottom-0 w-80 h-80 bg-white/5 rounded-full translate-x-10 translate-y-20 pointer-events-none" />
           <div className="relative z-10 space-y-1">
-            <span className="text-xs uppercase tracking-widest text-blue-200 font-semibold block">
+            <span className="text-xs uppercase tracking-widest text-indigo-200 font-semibold block">
               Tingkat {kelas.tingkat}
             </span>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-wide uppercase">
               Leger Nilai — {kelas.nama_kelas}
             </h1>
-            <p className="text-sm text-blue-100">
+            <p className="text-sm text-indigo-100">
               Rekap nilai akhir rapor untuk mata pelajaran yang diampu di kelas
               ini (rata-rata komponen formatif, sumatif, UTS, dan UAS yang
               tersedia).
@@ -356,12 +356,12 @@ export default function LegerPage() {
         </div>
 
         {/* Pemilih periode + info batas nilai */}
-        <div className="mt-4 bg-white rounded-lg shadow-md p-4 md:p-6 border border-gray-100">
+        <div className="mt-4 bg-white rounded-lg shadow-md p-4 md:p-6 border border-slate-100">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div className="space-y-1.5 w-full md:max-w-sm">
               <label
                 htmlFor="periode-leger"
-                className="text-xs font-semibold text-gray-500"
+                className="text-xs font-semibold text-slate-500"
               >
                 Periode rapor
               </label>
@@ -370,7 +370,7 @@ export default function LegerPage() {
                 value={ujianId}
                 onChange={(e) => setUjianId(e.target.value)}
                 disabled={loading}
-                className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-800 shadow-sm transition focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 shadow-sm transition focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:opacity-50"
               >
                 {ujianList.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -378,7 +378,7 @@ export default function LegerPage() {
                   </option>
                 ))}
               </select>
-              <p className="text-[11px] text-gray-500">
+              <p className="text-[11px] text-slate-500">
                 {periode?.tanggalRapor
                   ? `Nilai dihitung sampai tanggal rapor: ${formatTanggal(periode.tanggalRapor)}`
                   : "Tanggal rapor belum diatur — seluruh nilai yang ada ikut dihitung."}
@@ -403,64 +403,64 @@ export default function LegerPage() {
       )}
 
       {loading && (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-gray-100 bg-white py-12 text-sm text-gray-400">
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-transparent" />
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-100 bg-white py-12 text-sm text-slate-400">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-transparent" />
           Memuat nilai periode terpilih…
         </div>
       )}
 
       {/* Tabel Leger */}
       {!loading && (
-        <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-x-auto">
+        <div className="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-x-auto">
           {mapelList.length === 0 ? (
-            <div className="p-8 text-center text-gray-400 font-medium text-sm">
+            <div className="p-8 text-center text-slate-400 font-medium text-sm">
               Belum ada mata pelajaran yang diampu untuk kelas ini.
             </div>
           ) : (
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="text-gray-700 uppercase tracking-wider">
-                  <th className="px-2 py-2 font-bold sticky left-0 z-20 bg-gray-50 border border-gray-200 min-w-[36px]">
+                <tr className="text-slate-700 uppercase tracking-wider">
+                  <th className="px-2 py-2 font-bold sticky left-0 z-20 bg-slate-50 border border-slate-200 min-w-[36px]">
                     No
                   </th>
-                  <th className="px-3 py-2 font-bold sticky left-[36px] z-20 bg-gray-50 border border-gray-200 min-w-[160px] text-left">
+                  <th className="px-3 py-2 font-bold sticky left-[36px] z-20 bg-slate-50 border border-slate-200 min-w-[160px] text-left">
                     Nama
                   </th>
                   {mapelList.map((m) => (
                     <th
                       key={m.id}
-                      className="px-2 py-2 font-bold border border-gray-200 bg-emerald-50 min-w-[80px]"
+                      className="px-2 py-2 font-bold border border-slate-200 bg-emerald-50 min-w-[80px]"
                     >
                       <div>{m.nama_mapel || m.nama}</div>
-                      <div className="text-[10px] font-normal normal-case text-gray-500">
+                      <div className="text-[10px] font-normal normal-case text-slate-500">
                         {m.guru_pengampu}
                       </div>
                     </th>
                   ))}
-                  <th className="px-2 py-2 font-bold border border-gray-200 bg-yellow-100 min-w-[70px]">
+                  <th className="px-2 py-2 font-bold border border-slate-200 bg-yellow-100 min-w-[70px]">
                     Jumlah
                   </th>
-                  <th className="px-2 py-2 font-bold border border-gray-200 bg-yellow-100 min-w-[70px]">
+                  <th className="px-2 py-2 font-bold border border-slate-200 bg-yellow-100 min-w-[70px]">
                     Rata Rata
                   </th>
-                  <th className="px-2 py-2 font-bold border border-gray-200 bg-gray-100 min-w-[50px]">
+                  <th className="px-2 py-2 font-bold border border-slate-200 bg-slate-100 min-w-[50px]">
                     Rank
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {siswaList.map((siswa, idx) => {
-                  const rowBg = idx % 2 === 0 ? "bg-white" : "bg-gray-50";
+                  const rowBg = idx % 2 === 0 ? "bg-white" : "bg-slate-50";
                   const rata = rataRataMap[siswa.id];
                   return (
                     <tr key={siswa.id} className={rowBg}>
                       <td
-                        className={`px-2 py-1.5 text-center border border-gray-100 sticky left-0 z-10 ${rowBg}`}
+                        className={`px-2 py-1.5 text-center border border-slate-100 sticky left-0 z-10 ${rowBg}`}
                       >
                         {idx + 1}
                       </td>
                       <td
-                        className={`px-3 py-1.5 font-semibold text-gray-800 border border-gray-100 sticky left-[36px] z-10 ${rowBg}`}
+                        className={`px-3 py-1.5 font-semibold text-slate-800 border border-slate-100 sticky left-[36px] z-10 ${rowBg}`}
                       >
                         {siswa.nama_siswa}
                       </td>
@@ -469,19 +469,19 @@ export default function LegerPage() {
                         return (
                           <td
                             key={m.id}
-                            className={`px-2 py-1.5 text-center border border-gray-100 font-mono font-semibold ${getGradeColor(v)}`}
+                            className={`px-2 py-1.5 text-center border border-slate-100 font-mono font-semibold ${getGradeColor(v)}`}
                           >
                             {formatGrade(v)}
                           </td>
                         );
                       })}
-                      <td className="px-2 py-1.5 text-center border border-gray-100 font-mono font-bold bg-yellow-50">
+                      <td className="px-2 py-1.5 text-center border border-slate-100 font-mono font-bold bg-yellow-50">
                         {formatGrade(jumlahMap[siswa.id])}
                       </td>
-                      <td className="px-2 py-1.5 text-center border border-gray-100 font-mono font-bold bg-yellow-50">
+                      <td className="px-2 py-1.5 text-center border border-slate-100 font-mono font-bold bg-yellow-50">
                         {formatGrade(rata)}
                       </td>
-                      <td className="px-2 py-1.5 text-center border border-gray-100 font-bold">
+                      <td className="px-2 py-1.5 text-center border border-slate-100 font-bold">
                         {rankMap[siswa.id] ?? "-"}
                       </td>
                     </tr>
@@ -492,53 +492,53 @@ export default function LegerPage() {
                 <tr className="bg-cyan-100 font-bold">
                   <td
                     colSpan={2}
-                    className="px-3 py-1.5 border border-gray-100 sticky left-0 z-10 bg-cyan-100"
+                    className="px-3 py-1.5 border border-slate-100 sticky left-0 z-10 bg-cyan-100"
                   >
                     Nilai Rata-Rata
                   </td>
                   {mapelList.map((m) => (
                     <td
                       key={m.id}
-                      className="px-2 py-1.5 text-center border border-gray-100"
+                      className="px-2 py-1.5 text-center border border-slate-100"
                     >
                       {formatGrade(mapelStats[m.id]?.rata)}
                     </td>
                   ))}
-                  <td colSpan={3} className="border border-gray-100" />
+                  <td colSpan={3} className="border border-slate-100" />
                 </tr>
                 <tr className="bg-cyan-100 font-bold">
                   <td
                     colSpan={2}
-                    className="px-3 py-1.5 border border-gray-100 sticky left-0 z-10 bg-cyan-100"
+                    className="px-3 py-1.5 border border-slate-100 sticky left-0 z-10 bg-cyan-100"
                   >
                     Nilai Tertinggi
                   </td>
                   {mapelList.map((m) => (
                     <td
                       key={m.id}
-                      className="px-2 py-1.5 text-center border border-gray-100"
+                      className="px-2 py-1.5 text-center border border-slate-100"
                     >
                       {formatGrade(mapelStats[m.id]?.tertinggi)}
                     </td>
                   ))}
-                  <td colSpan={3} className="border border-gray-100" />
+                  <td colSpan={3} className="border border-slate-100" />
                 </tr>
                 <tr className="bg-cyan-100 font-bold">
                   <td
                     colSpan={2}
-                    className="px-3 py-1.5 border border-gray-100 sticky left-0 z-10 bg-cyan-100"
+                    className="px-3 py-1.5 border border-slate-100 sticky left-0 z-10 bg-cyan-100"
                   >
                     Nilai Terendah
                   </td>
                   {mapelList.map((m) => (
                     <td
                       key={m.id}
-                      className="px-2 py-1.5 text-center border border-gray-100"
+                      className="px-2 py-1.5 text-center border border-slate-100"
                     >
                       {formatGrade(mapelStats[m.id]?.terendah)}
                     </td>
                   ))}
-                  <td colSpan={3} className="border border-gray-100" />
+                  <td colSpan={3} className="border border-slate-100" />
                 </tr>
               </tfoot>
             </table>
