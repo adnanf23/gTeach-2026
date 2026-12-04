@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { loadExcelJS } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
 import ExportLegerPanel from "@/components/organism/rapor/ExportLegerPanel";
+import { namaFile } from "@/lib/nama-file";
 
 // ================================================================
 // UTIL (sama seperti wali kelas)
@@ -622,10 +623,7 @@ export default function ICTPenilaianPage() {
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
-      saveAs(
-        blob,
-        `Nilai_Mentah_${currentKelas.nama_kelas}.xlsx`.replace(/\s+/g, "_"),
-      );
+      saveAs(blob, namaFile("nilai-mentah", { kelas: currentKelas.nama_kelas }));
     } catch (error) {
       console.error("Gagal export:", error);
       alert(

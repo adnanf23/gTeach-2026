@@ -20,6 +20,7 @@ import {
   getBackupRaporSiswa,
 } from "@/actions/ict-backup-nilai.action";
 import { tambahSheetLeger } from "@/lib/leger-sheet";
+import { namaFile } from "@/lib/nama-file";
 
 /* ───────────── util ───────────── */
 
@@ -603,7 +604,9 @@ export default function DownloadAllNilaiPage() {
           data: leger,
         });
         const buf = await wb.xlsx.writeBuffer();
-        root.folder(slug(k.nama)).file(`LEGER ${slug(k.nama)}.xlsx`, buf);
+        root
+          .folder(slug(k.nama))
+          .file(namaFile("leger", { kelas: k.nama }), buf);
         updKs(k.id, { leger: "ok" });
       }
       setAktifId(null);
@@ -701,7 +704,14 @@ export default function DownloadAllNilaiPage() {
             if (blob) {
               folderKelas
                 .folder("RAPOR")
-                .file(`${slug(siswa.nama_siswa)}.pdf`, blob);
+                .file(
+                  namaFile("rapor", {
+                    siswa: siswa.nama_siswa,
+                    kelas: k.nama,
+                    ext: "pdf",
+                  }),
+                  blob,
+                );
             } else {
               throw new Error("Rapor kosong");
             }
@@ -736,7 +746,7 @@ export default function DownloadAllNilaiPage() {
           }),
       );
 
-      saveAs(zipBlob, `BACKUP NILAI ${label}.zip`);
+      saveAs(zipBlob, namaFile("backup-nilai", { ext: "zip" }));
       setStage(TAHAP.length);
       setSelesai(
         `Selesai. ${dataKelas.length} kelas, ${no - gagal.length} rapor` +

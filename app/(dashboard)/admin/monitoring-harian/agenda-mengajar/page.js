@@ -3,6 +3,7 @@
 import { db } from "@/lib/db";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { getCurrentUser } from "@/lib/pocketbase";
+import { namaFile } from "@/lib/nama-file";
 
 // ------------------------------------------------------------------
 // Helper tanggal (hari libur, weekend, hari efektif)
@@ -406,7 +407,7 @@ async function exportAgendaWorkbook({
   const kelasSlug = isSpecificClass
     ? (targetKelas[0]?.nama_kelas || "kelas").replace(/\s+/g, "_")
     : "semua-kelas";
-  XLSX.writeFile(wb, `agenda_${kelasSlug}_${startDate}_${endDate}.xlsx`);
+  XLSX.writeFile(wb, namaFile("agenda", { kelas: kelasSlug, tanggal: endDate }));
 }
 
 // ------------------------------------------------------------------

@@ -13,6 +13,8 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { getCurrentUser } from "@/lib/pocketbase";
 import { loadXLSX } from "@/lib/lazy-libs";
 import KonfirmasiImpor from "@/components/organism/rapor/KonfirmasiImpor";
+import Select from "@/components/atoms/select/component";
+import { namaFile } from "@/lib/nama-file";
 
 // ------------------------------------------------------------------
 // Helpers
@@ -386,7 +388,7 @@ export default function CatatanSiswaPage() {
     XLSX.utils.book_append_sheet(wb, ws, "Template Catatan");
 
     const date = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `template-catatan-siswa-${date}.xlsx`);
+    XLSX.writeFile(wb, namaFile("template-catatan-siswa", { tanggal: date }));
 
     setToast(
       "Template berhasil diunduh. Isi kolom catatan lalu import kembali.",
@@ -462,7 +464,7 @@ export default function CatatanSiswaPage() {
     XLSX.utils.book_append_sheet(wb, ws, "Catatan Siswa");
 
     const date = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `catatan-siswa-${date}.xlsx`);
+    XLSX.writeFile(wb, namaFile("catatan-siswa", { tanggal: date }));
 
     setToast(`${filteredList.length} data berhasil diexport.`);
   };
@@ -928,7 +930,7 @@ export default function CatatanSiswaPage() {
         {/* Filter */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <SelectBox icon="calendar">
-            <select
+            <Select
               value={filterUjian}
               onChange={(e) => setFilterUjian(e.target.value)}
               aria-label="Filter periode"
@@ -940,11 +942,11 @@ export default function CatatanSiswaPage() {
                   {u.title}
                 </option>
               ))}
-            </select>
+            </Select>
           </SelectBox>
 
           <SelectBox icon="users">
-            <select
+            <Select
               value={filterKelas}
               onChange={(e) => setFilterKelas(e.target.value)}
               aria-label="Filter kelas"
@@ -956,11 +958,11 @@ export default function CatatanSiswaPage() {
                   {k.nama_kelas}
                 </option>
               ))}
-            </select>
+            </Select>
           </SelectBox>
 
           <SelectBox icon="user">
-            <select
+            <Select
               value={filterSiswa}
               onChange={(e) => setFilterSiswa(e.target.value)}
               aria-label="Filter siswa"
@@ -973,7 +975,7 @@ export default function CatatanSiswaPage() {
                   {s.nis ? ` (${s.nis})` : ""}
                 </option>
               ))}
-            </select>
+            </Select>
           </SelectBox>
         </div>
 
@@ -1034,14 +1036,14 @@ export default function CatatanSiswaPage() {
           </span>
           <label className="flex items-center gap-1.5">
             Urutkan:
-            <select
+            <Select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               className="cursor-pointer rounded-md border-0 bg-transparent py-0.5 pr-1 text-[12.5px] font-semibold text-[#4f46e5] focus:outline-none"
             >
               <option value="terbaru">Terbaru</option>
               <option value="nama">Nama siswa</option>
-            </select>
+            </Select>
           </label>
         </div>
 
@@ -1213,7 +1215,7 @@ export default function CatatanSiswaPage() {
             {formError && <Alert tone="red">{formError}</Alert>}
 
             <Field label="Periode">
-              <select
+              <Select
                 value={form.ujian_id}
                 onChange={(e) =>
                   setForm((p) => ({ ...p, ujian_id: e.target.value }))
@@ -1226,11 +1228,11 @@ export default function CatatanSiswaPage() {
                     {u.title}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
 
             <Field label="Siswa">
-              <select
+              <Select
                 value={form.siswa_id}
                 onChange={(e) => handleSiswaChange(e.target.value)}
                 disabled={noSiswa}
@@ -1248,7 +1250,7 @@ export default function CatatanSiswaPage() {
                       : ""}
                   </option>
                 ))}
-              </select>
+              </Select>
               {form.kelas_id && (
                 <p className="mt-1.5 text-[12px] text-slate-500">
                   Kelas:{" "}
@@ -1554,10 +1556,6 @@ function SelectBox({ icon, children }) {
         className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#4f46e5]"
       />
       {children}
-      <Icon
-        name="chevron"
-        className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-      />
     </div>
   );
 }

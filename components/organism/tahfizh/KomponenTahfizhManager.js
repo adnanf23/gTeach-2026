@@ -11,6 +11,7 @@ import {
   removeKomponenTingkat,
 } from "@/actions/tahfizh.action";
 import { normalisasiKategori } from "@/lib/tahfizh-kategori";
+import { namaFile } from "@/lib/nama-file";
 
 const KATEGORI_AWAL = normalisasiKategori(null);
 const TINGKAT = ["1", "2", "3", "4", "5", "6"];
@@ -237,7 +238,7 @@ export default function KomponenTahfizhManager() {
       ws["!cols"] = [{ wch: 40 }];
       XLSX.utils.book_append_sheet(wb, ws, sheetName(kat.label));
     });
-    XLSX.writeFile(wb, `template-komponen-tahfizh-tingkat-${tingkat}.xlsx`);
+    XLSX.writeFile(wb, namaFile("template-komponen-tahfizh", { kelas: `tingkat-${tingkat}` }));
     setToast("Template diunduh (1 sheet per kategori).");
   }
 

@@ -18,6 +18,8 @@ import TahfizhPanel from "@/components/organism/tahfizh/TahfizhPanel";
 import TahsinPanel from "@/components/organism/tahfizh/TahsinPanel";
 import RiwayatNilaiPanel from "@/components/organism/table/RiwayatNilaiPanel";
 import { catatPerubahanNilai } from "@/actions/nilai-log.action";
+import Select from "@/components/atoms/select/component";
+import { namaFile } from "@/lib/nama-file";
 
 // ================================================================
 // KONFIGURASI
@@ -1970,11 +1972,9 @@ export default function PenilaianMapelPage() {
             : scope === "formatif"
               ? "Formatif"
               : "Semua";
-      const fileName =
-        `Template_${labelScope}_${mapel?.nama_mapel || "Mapel"}_${kelas?.nama_kelas || "Kelas"}.xlsx`.replace(
-          /\s+/g,
-          "_",
-        );
+      const fileName = namaFile(`template-${labelScope}`, {
+        kelas: `${mapel?.nama_mapel || "Mapel"} ${kelas?.nama_kelas || "Kelas"}`,
+      });
       saveAs(blob, fileName);
       setShowTemplateDialog(false);
       showToast("Template diunduh", "success");
@@ -2937,10 +2937,7 @@ export default function PenilaianMapelPage() {
       });
       saveAs(
         blob,
-        `Rapor_${mapel.nama_mapel}_${kelas.nama_kelas}.xlsx`.replace(
-          /\s+/g,
-          "_",
-        ),
+        namaFile("rapor", { kelas: `${kelas.nama_kelas} ${mapel.nama_mapel}` }),
       );
       showToast("Rapor berhasil diekspor", "success");
     } catch (error) {
@@ -3404,7 +3401,7 @@ export default function PenilaianMapelPage() {
         >
           Semester
         </label>
-        <select
+        <Select
           id="filter-semester"
           value={selectedSemesterId}
           onChange={(e) => setSelectedSemesterId(e.target.value)}
@@ -3419,7 +3416,7 @@ export default function PenilaianMapelPage() {
               {`${t.tahun} · Semester ${t.semester}`}
             </option>
           ))}
-        </select>
+        </Select>
 
         <button
           type="button"
@@ -3486,7 +3483,7 @@ export default function PenilaianMapelPage() {
 
             {addingTp && (
               <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-indigo-50/60 p-3 ring-1 ring-indigo-100">
-                <select
+                <Select
                   value={selectedNoTp}
                   onChange={(e) => setSelectedNoTp(e.target.value)}
                   className={INPUT}
@@ -3499,7 +3496,7 @@ export default function PenilaianMapelPage() {
                       {no}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <button
                   onClick={handleAddTp}
                   disabled={!selectedNoTp || savingTp}
@@ -3865,7 +3862,7 @@ export default function PenilaianMapelPage() {
                 <span className="mb-1 block text-xs font-semibold text-slate-600">
                   Formatif: jumlah TP
                 </span>
-                <select
+                <Select
                   value={templateTpCount}
                   onChange={(e) => setTemplateTpCount(Number(e.target.value))}
                   className={`${INPUT} w-full`}
@@ -3875,13 +3872,13 @@ export default function PenilaianMapelPage() {
                       {n} TP
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold text-slate-600">
                   Formatif: jumlah K per TP
                 </span>
-                <select
+                <Select
                   value={templateKCount}
                   onChange={(e) => setTemplateKCount(Number(e.target.value))}
                   className={`${INPUT} w-full`}
@@ -3891,13 +3888,13 @@ export default function PenilaianMapelPage() {
                       {n} K
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="col-span-2 block">
                 <span className="mb-1 block text-xs font-semibold text-slate-600">
                   Sumatif: kolom kosong untuk LM baru
                 </span>
-                <select
+                <Select
                   value={templateLmExtra}
                   onChange={(e) => setTemplateLmExtra(Number(e.target.value))}
                   className={`${INPUT} w-full`}
@@ -3907,7 +3904,7 @@ export default function PenilaianMapelPage() {
                       {n} kolom
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
 
@@ -4266,7 +4263,7 @@ export default function PenilaianMapelPage() {
                               />
                             </td>
                             <td className={`${tdBase} px-2 py-1.5`}>
-                              <select
+                              <Select
                                 value={row.matchedSiswaId || ""}
                                 onChange={(e) => {
                                   const sid = e.target.value;
@@ -4287,7 +4284,7 @@ export default function PenilaianMapelPage() {
                                       : s.nama_siswa}
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                             </td>
                             <td className={`${tdBase} px-2 py-1.5 text-center`}>
                               <span

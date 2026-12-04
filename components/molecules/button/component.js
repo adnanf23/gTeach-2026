@@ -39,7 +39,7 @@ export default function ButtonActionGroup({
         className="hidden"
       />
 
-      {/* 1. Button Tambah Data (Warna disesuaikan ke Brand Green gTeach) */}
+      {/* 1. Button Tambah Data (Warna disesuaikan ke Brand Green gTech Academic) */}
       <button
         onClick={onTambah}
         className="inline-flex items-center gap-2 bg-blue-500 hover:bg-blue-600 active:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 whitespace-nowrap"

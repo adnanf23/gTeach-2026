@@ -10,6 +10,7 @@ import { useState, useEffect, useCallback, useRef, Fragment } from "react";
 import { pb } from "@/lib/pocketbase";
 import { loadExcelJS } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
+import { namaFile } from "@/lib/nama-file";
 
 // =========================================================
 // Konstanta
@@ -187,7 +188,7 @@ async function exportLogWorkbook(rows, { filterLabel, search, total }) {
 
   const ExcelJS = await loadExcelJS();
   const wb = new ExcelJS.Workbook();
-  wb.creator = "gTeach — System Log";
+  wb.creator = "gTech Academic — System Log";
   wb.created = new Date();
   const ws = wb.addWorksheet("SYSTEM LOG");
   const lastCol = HEADERS.length;
@@ -252,7 +253,7 @@ async function exportLogWorkbook(rows, { filterLabel, search, total }) {
     new Blob([buf], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     }),
-    `system-log-${new Date().toISOString().slice(0, 10)}.xlsx`,
+    namaFile("system-log"),
   );
 }
 

@@ -8,6 +8,7 @@ import {
   getAbsensiTanggal,
   getAbsensiExport,
 } from "@/actions/ict-monitoring-absensi.action";
+import { namaFile } from "@/lib/nama-file";
 
 // ------------------------------------------------------------------
 // Helper tanggal & sistem absensi (hari libur, weekend, hari efektif)
@@ -341,7 +342,7 @@ async function exportAbsensiWorkbook({
     kelasId === "semua"
       ? "semua-kelas"
       : (targetKelas[0]?.nama_kelas || "kelas").replace(/\s+/g, "_");
-  XLSX.writeFile(wb, `absensi_${kelasSlug}_${startDate}_${endDate}.xlsx`);
+  XLSX.writeFile(wb, namaFile("absensi", { kelas: kelasSlug, tanggal: endDate }));
 }
 
 // ------------------------------------------------------------------

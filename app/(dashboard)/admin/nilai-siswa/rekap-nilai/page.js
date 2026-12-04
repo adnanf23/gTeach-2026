@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { loadExcelJS } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
+import { namaFile } from "@/lib/nama-file";
 
 // ================================================================
 // KONFIGURASI
@@ -659,7 +660,7 @@ export default function RekapNilaiPage() {
       });
       saveAs(
         blob,
-        `Leger_${selectedKelas.nama_kelas}.xlsx`.replace(/\s+/g, "_"),
+        namaFile("leger", { kelas: selectedKelas?.nama_kelas }),
       );
     } catch (error) {
       console.error("Gagal export leger:", error);
@@ -939,7 +940,7 @@ export default function RekapNilaiPage() {
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
-      saveAs(blob, "Nilai_Mentah_Semua_Kelas.xlsx");
+      saveAs(blob, namaFile("nilai-mentah", { kelas: "semua-kelas" }));
     } catch (error) {
       console.error("Gagal export nilai mentah:", error);
       alert(

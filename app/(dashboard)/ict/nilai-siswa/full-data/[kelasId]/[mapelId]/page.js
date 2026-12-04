@@ -17,6 +17,7 @@ import {
   UjianTable,
   RaporTable,
 } from "@/components/organism/table/penilaian-tables";
+import { namaFile } from "@/lib/nama-file";
 
 // ================================================================
 // KONFIGURASI
@@ -1589,11 +1590,9 @@ export default function ICTPenilaianMapelPage() {
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
-      const fileName =
-        `Template_Nilai_${mapel?.nama_mapel || "Mapel"}_${kelas?.nama_kelas || "Kelas"}.xlsx`.replace(
-          /\s+/g,
-          "_",
-        );
+      const fileName = namaFile("template-nilai", {
+        kelas: `${mapel?.nama_mapel || "Mapel"} ${kelas?.nama_kelas || "Kelas"}`,
+      });
       saveAs(blob, fileName);
       setShowTemplateDialog(false);
       showToast("Template diunduh", "success");
@@ -2372,10 +2371,7 @@ export default function ICTPenilaianMapelPage() {
       });
       saveAs(
         blob,
-        `Rapor_${mapel.nama_mapel}_${kelas.nama_kelas}.xlsx`.replace(
-          /\s+/g,
-          "_",
-        ),
+        namaFile("rapor", { kelas: `${kelas.nama_kelas} ${mapel.nama_mapel}` }),
       );
       showToast("Rapor berhasil diekspor", "success");
     } catch (error) {

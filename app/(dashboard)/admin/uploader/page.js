@@ -6,6 +6,7 @@ import { loadExcelJS } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
 import { pb } from "@/lib/pocketbase"; // sesuaikan path file pocketbase kamu
 import { Verified } from "lucide-react";
+import { namaFile } from "@/lib/nama-file";
 
 /* ------------------------------------------------------------------ */
 /* Helper                                                              */
@@ -476,7 +477,7 @@ export default function UploadNilaiPage() {
       new Blob([buf], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       }),
-      `template_${mode.toUpperCase()}_${clean(mapelNama)}_${clean(tahunLabel)}.xlsx`,
+      namaFile(`template-${mode}`, { kelas: clean(mapelNama) }),
     );
   }
 
@@ -537,7 +538,7 @@ export default function UploadNilaiPage() {
       new Blob([buf], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       }),
-      `template_WALI_MURID.xlsx`,
+      namaFile("template-wali-murid"),
     );
   }
 
@@ -604,7 +605,7 @@ export default function UploadNilaiPage() {
       new Blob([buf], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       }),
-      `template_SISWA.xlsx`,
+      namaFile("template-siswa"),
     );
   }
 

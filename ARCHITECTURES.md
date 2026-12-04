@@ -1,4 +1,4 @@
-# Arsitektur gTeach
+# Arsitektur gTech Academic
 
 Dokumen ini menjelaskan arsitektur **sebagaimana yang benar-benar diimplementasikan** di project ini (bukan rencana ideal). Semua nama folder, pola, dan aturan di bawah ini tercermin di kode.
 

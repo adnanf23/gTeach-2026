@@ -30,6 +30,8 @@ import TahsinPanel from "@/components/organism/tahfizh/TahsinPanel";
 import ConfirmDuaLangkah from "@/components/organism/table/confirm-dua-langkah";
 import RiwayatNilaiPanel from "@/components/organism/table/RiwayatNilaiPanel";
 import { catatPerubahanNilai } from "@/actions/nilai-log.action";
+import Select from "@/components/atoms/select/component";
+import { namaFile } from "@/lib/nama-file";
 
 // ================================================================
 // KONFIGURASI
@@ -2166,11 +2168,9 @@ export default function PenilaianGuruMapelPage() {
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
-      const fileName =
-        `Template_Formatif_${mapel?.nama_mapel || "Mapel"}_${selectedKelas?.nama_kelas || "Kelas"}.xlsx`.replace(
-          /\s+/g,
-          "_",
-        );
+      const fileName = namaFile("template-formatif", {
+        kelas: `${mapel?.nama_mapel || "Mapel"} ${selectedKelas?.nama_kelas || "Kelas"}`,
+      });
       saveAs(blob, fileName);
       setShowTemplateDialog(false);
       showToast("Template diunduh", "success");
@@ -2618,10 +2618,9 @@ export default function PenilaianGuruMapelPage() {
       });
       saveAs(
         blob,
-        `Template_${tipe === "ujian" ? "Ujian" : "Sumatif"}_${mapel?.nama_mapel || "Mapel"}_${selectedKelas.nama_kelas || "Kelas"}.xlsx`.replace(
-          /\s+/g,
-          "_",
-        ),
+        namaFile(`template-${tipe === "ujian" ? "ujian" : "sumatif"}`, {
+          kelas: `${mapel?.nama_mapel || "Mapel"} ${selectedKelas.nama_kelas || "Kelas"}`,
+        }),
       );
       showToast("Template diunduh", "success");
     } catch (err) {
@@ -2699,10 +2698,9 @@ export default function PenilaianGuruMapelPage() {
         new Blob([buffer], {
           type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         }),
-        `Template_${label}_${mapel?.nama_mapel || "Mapel"}_${selectedKelas?.nama_kelas || "Kelas"}.xlsx`.replace(
-          /\s+/g,
-          "_",
-        ),
+        namaFile(`template-${label}`, {
+          kelas: `${mapel?.nama_mapel || "Mapel"} ${selectedKelas?.nama_kelas || "Kelas"}`,
+        }),
       );
       setShowTemplateDialog(false);
       showToast("Template diunduh", "success");
@@ -3415,7 +3413,7 @@ export default function PenilaianGuruMapelPage() {
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
-      saveAs(blob, "Nilai_Mentah_Per_Kelas.xlsx");
+      saveAs(blob, namaFile("nilai-mentah", { kelas: selectedKelas?.nama_kelas }));
     } catch (err) {
       console.error("Gagal export nilai mentah per kelas:", err);
       alert(
@@ -4377,10 +4375,9 @@ export default function PenilaianGuruMapelPage() {
       });
       saveAs(
         blob,
-        `Rapor_${mapel.nama_mapel}_${selectedKelas.nama_kelas}.xlsx`.replace(
-          /\s+/g,
-          "_",
-        ),
+        namaFile("rapor", {
+          kelas: `${selectedKelas.nama_kelas} ${mapel.nama_mapel}`,
+        }),
       );
       showToast("Rapor berhasil diekspor", "success");
     } catch (error) {
@@ -5048,7 +5045,7 @@ export default function PenilaianGuruMapelPage() {
             >
               Semester
             </label>
-            <select
+            <Select
               id="filter-semester"
               value={selectedSemesterId}
               onChange={(e) => setSelectedSemesterId(e.target.value)}
@@ -5063,7 +5060,7 @@ export default function PenilaianGuruMapelPage() {
                   {`${t.tahun} · Semester ${t.semester}`}
                 </option>
               ))}
-            </select>
+            </Select>
 
             {!isTahsin && (
               <button
@@ -5154,7 +5151,7 @@ export default function PenilaianGuruMapelPage() {
 
                     {addingTp && (
                       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
-                        <select
+                        <Select
                           value={selectedNoTp}
                           onChange={(e) => setSelectedNoTp(e.target.value)}
                           className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
@@ -5167,7 +5164,7 @@ export default function PenilaianGuruMapelPage() {
                               {no}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                         <button
                           type="button"
                           onClick={handleAddTp}
@@ -5760,7 +5757,7 @@ export default function PenilaianGuruMapelPage() {
                 <span className="mb-1 block text-xs font-semibold text-slate-600">
                   Jumlah TP
                 </span>
-                <select
+                <Select
                   value={templateTpCount}
                   onChange={(e) => setTemplateTpCount(Number(e.target.value))}
                   className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
@@ -5770,13 +5767,13 @@ export default function PenilaianGuruMapelPage() {
                       {n} TP
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold text-slate-600">
                   Jumlah K per TP
                 </span>
-                <select
+                <Select
                   value={templateKCount}
                   onChange={(e) => setTemplateKCount(Number(e.target.value))}
                   className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
@@ -5786,7 +5783,7 @@ export default function PenilaianGuruMapelPage() {
                       {n} K
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
 
@@ -6273,7 +6270,7 @@ export default function PenilaianGuruMapelPage() {
                               />
                             </td>
                             <td className={`${tdBase} px-2 py-1.5`}>
-                              <select
+                              <Select
                                 value={row.matchedSiswaId || ""}
                                 onChange={(e) => {
                                   const sid = e.target.value;
@@ -6294,7 +6291,7 @@ export default function PenilaianGuruMapelPage() {
                                       : s.nama_siswa}
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                             </td>
                             <td className={`${tdBase} px-2 py-1.5 text-center`}>
                               <span

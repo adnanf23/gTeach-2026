@@ -7,6 +7,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isAuthenticated, getCurrentUser } from "@/lib/pocketbase";
+import Select from "@/components/atoms/select/component";
 
 function waLink(nomor, pesanAwal = null) {
   if (!nomor) return null;
@@ -283,7 +284,7 @@ export default function GuruPengajarPage() {
           <label className="mb-1 block text-sm font-medium text-slate-700">
             Pilih Kelas
           </label>
-          <select
+          <Select
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
             value={kelas?.id || ""}
             onChange={(e) => {
@@ -299,7 +300,7 @@ export default function GuruPengajarPage() {
                 {k.nama_kelas}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
 

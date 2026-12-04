@@ -5,6 +5,7 @@ import { getKelasSayaData } from "@/actions/walikelas-data-kelas.action";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { isAuthenticated, getCurrentUser } from "@/lib/pocketbase";
+import { namaFile } from "@/lib/nama-file";
 
 // Role yang boleh mengakses halaman ini
 const ALLOWED_ROLES = ["guru walikelas", "guru pendamping"];
@@ -387,7 +388,7 @@ export default function KelasSayaPage() {
         kelasList.length === 1
           ? kelasList[0].nama_kelas || "Kelas"
           : "Kelas_Saya";
-      saveAs(blob, `Data_Siswa_${fileLabel}.xlsx`.replace(/\s+/g, "_"));
+      saveAs(blob, namaFile("data-siswa", { kelas: fileLabel }));
     } catch (err) {
       console.error("Gagal export data siswa:", err);
       alert(

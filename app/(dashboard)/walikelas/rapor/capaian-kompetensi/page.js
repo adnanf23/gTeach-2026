@@ -13,6 +13,8 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { getCurrentUser } from "@/lib/pocketbase";
 import { loadXLSX } from "@/lib/lazy-libs";
 import KonfirmasiImpor from "@/components/organism/rapor/KonfirmasiImpor";
+import Select from "@/components/atoms/select/component";
+import { namaFile } from "@/lib/nama-file";
 
 // ------------------------------------------------------------------
 // Helpers
@@ -313,7 +315,7 @@ export default function CapaianKompetensiPage() {
     XLSX.utils.book_append_sheet(wb, ws, "Template Capaian");
 
     const date = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `template-capaian-${date}.xlsx`);
+    XLSX.writeFile(wb, namaFile("template-capaian", { tanggal: date }));
 
     setToast(
       "Template berhasil diunduh. Isi kolom capaian lalu import kembali.",
@@ -386,7 +388,7 @@ export default function CapaianKompetensiPage() {
     XLSX.utils.book_append_sheet(wb, ws, "Capaian Kompetensi");
 
     const date = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `capaian-kompetensi-${date}.xlsx`);
+    XLSX.writeFile(wb, namaFile("capaian-kompetensi", { tanggal: date }));
 
     setToast(`${filteredList.length} data berhasil diexport.`);
   };
@@ -832,7 +834,7 @@ export default function CapaianKompetensiPage() {
           </div>
 
           <SelectBox icon="calendar">
-            <select
+            <Select
               value={ujianId}
               onChange={(e) => setUjianId(e.target.value)}
               disabled={loadingBase || loading}
@@ -848,11 +850,11 @@ export default function CapaianKompetensiPage() {
                   </option>
                 ))
               )}
-            </select>
+            </Select>
           </SelectBox>
 
           <SelectBox icon="book">
-            <select
+            <Select
               value={filterMapel}
               onChange={(e) => setFilterMapel(e.target.value)}
               aria-label="Filter mapel"
@@ -864,7 +866,7 @@ export default function CapaianKompetensiPage() {
                   {m.nama_mapel}
                 </option>
               ))}
-            </select>
+            </Select>
           </SelectBox>
         </div>
 
@@ -913,14 +915,14 @@ export default function CapaianKompetensiPage() {
           </span>
           <label className="flex items-center gap-1.5">
             Urutkan:
-            <select
+            <Select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               className="cursor-pointer rounded-md border-0 bg-transparent py-0.5 pr-1 text-[12.5px] font-semibold text-[#4f46e5] focus:outline-none"
             >
               <option value="terbaru">Terbaru</option>
               <option value="nama">Nama mapel</option>
-            </select>
+            </Select>
           </label>
         </div>
 
@@ -1099,7 +1101,7 @@ export default function CapaianKompetensiPage() {
             {formError && <Alert tone="red">{formError}</Alert>}
 
             <Field label="Periode">
-              <select
+              <Select
                 value={form.ujian_id}
                 onChange={(e) =>
                   setForm((p) => ({ ...p, ujian_id: e.target.value }))
@@ -1112,11 +1114,11 @@ export default function CapaianKompetensiPage() {
                     {u.title}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
 
             <Field label="Mata pelajaran">
-              <select
+              <Select
                 value={form.mapel_id}
                 onChange={(e) =>
                   setForm((p) => ({ ...p, mapel_id: e.target.value }))
@@ -1135,7 +1137,7 @@ export default function CapaianKompetensiPage() {
                     {m.kode_mapel ? ` (${m.kode_mapel})` : ""}
                   </option>
                 ))}
-              </select>
+              </Select>
               {myMapelList.length === 0 && (
                 <p className="mt-1.5 text-[12px] text-amber-700">
                   Belum ada mapel yang cocok dengan kelasmu. Hubungi admin/ICT.
@@ -1488,10 +1490,6 @@ function SelectBox({ icon, children }) {
         className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#4f46e5]"
       />
       {children}
-      <Icon
-        name="chevron"
-        className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-      />
     </div>
   );
 }

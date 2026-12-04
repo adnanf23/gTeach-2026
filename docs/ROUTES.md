@@ -1,4 +1,4 @@
-# Peta Rute gTeach
+# Peta Rute gTech Academic
 
 77 `page.js` + 6 `layout.js`. Semua `page.js` adalah client component (`"use client"`).
 Base: `app/`. Lihat `AGENTS.md` untuk pola layer; file ini hanya peta rute.
@@ -7,7 +7,7 @@ Base: `app/`. Lihat `AGENTS.md` untuk pola layer; file ini hanya peta rute.
 | Rute | File | Isi |
 |---|---|---|
 | `/` | `app/page.js` | Landing hero marketing, statis, tanpa data |
-| (root layout) | `app/layout.js` | Font Geist, metadata "gTeach 2026", `translate="no"` |
+| (root layout) | `app/layout.js` | Font Geist, metadata "gTech Academic", `translate="no"` |
 | `/login` | `app/(auth)/login/page.js` | Login staf, `pb.authWithPassword` di client |
 | `/login-wali-murid` | `app/(auth)/login-wali-murid/page.js` | Login wali murid |
 | `POST /api/ocr` | `app/api/ocr/route.js` | Satu-satunya REST route; gambar -> Groq vision -> JSON nilai |

@@ -3,6 +3,7 @@
 import { db } from "@/lib/db";
 import { getIctMapel, getIctMapelItem } from "@/actions/ict-mapel.action";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { namaFile } from "@/lib/nama-file";
 
 /* ═══════════════════════════════════════════════════════════════
    KONSTANTA
@@ -631,7 +632,7 @@ export default function MataPelajaranPage() {
     ];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Template");
-    XLSX.writeFile(wb, "template_mata_pelajaran.xlsx");
+    XLSX.writeFile(wb, namaFile("template-mata-pelajaran"));
   };
 
   const handleExport = async () => {
@@ -801,7 +802,7 @@ export default function MataPelajaranPage() {
 
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Mata Pelajaran");
-    XLSX.writeFile(wb, `mata_pelajaran_${todayStr()}.xlsx`);
+    XLSX.writeFile(wb, namaFile("mata-pelajaran", { tanggal: todayStr() }));
     setToast("Data mata pelajaran berhasil diexport.");
   };
 

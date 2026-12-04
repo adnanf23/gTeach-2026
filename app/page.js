@@ -259,7 +259,7 @@ export default function LandingHero() {
     <section className="relative min-h-dvh w-full overflow-hidden bg-gradient-to-b from-blue-50 via-[#f3f7ff] to-white font-sans text-blue-950">
       <div className="mx-auto flex max-w-5xl flex-col items-center px-6 pt-16 text-center sm:pt-24">
         <p className="mb-6 text-[13px] font-semibold uppercase tracking-[0.18em] text-blue-500 sm:mb-8 sm:text-[14px]">
-          gTeach Academic
+          gTech Academic
         </p>
 
         <h1 className="max-w-4xl text-[32px] font-semibold leading-[1.08] tracking-tight text-blue-950 sm:text-[48px] md:text-[60px]">

@@ -25,6 +25,7 @@ import {
   saveCatatanEkskul,
   imporEkskul,
 } from "@/actions/ekskul.action";
+import { namaFile } from "@/lib/nama-file";
 
 // Aksen mengikuti dashboard masing-masing role.
 const ACCENT = {
@@ -665,7 +666,7 @@ export function EkskulPlotingPanel({ accent = "blue" } = {}) {
     }
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Template Ploting");
-    XLSX.writeFile(wb, `template-ploting-${namaKelasAktif}.xlsx`);
+    XLSX.writeFile(wb, namaFile("template-ploting-ekskul", { kelas: namaKelasAktif }));
     data.ok("Template diunduh. Isi kolom ekskul (pisahkan dengan koma).");
   };
 
@@ -688,7 +689,7 @@ export function EkskulPlotingPanel({ accent = "blue" } = {}) {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Ploting Ekskul");
     const tanggal = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `ploting-ekskul-${namaKelasAktif}-${tanggal}.xlsx`);
+    XLSX.writeFile(wb, namaFile("ploting-ekskul", { kelas: namaKelasAktif, tanggal }));
     data.ok("Export selesai.");
   };
 
@@ -949,7 +950,7 @@ export function EkskulCatatanPanel({ accent = "blue", role: roleProp } = {}) {
     ws["!cols"] = [{ wch: 30 }, { wch: 26 }, { wch: 80 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Template Catatan");
-    XLSX.writeFile(wb, `template-catatan-${namaKelasAktif}.xlsx`);
+    XLSX.writeFile(wb, namaFile("template-catatan-ekskul", { kelas: namaKelasAktif }));
     data.ok("Template diunduh. Isi kolom catatan lalu import kembali.");
   };
 
@@ -983,7 +984,7 @@ export function EkskulCatatanPanel({ accent = "blue", role: roleProp } = {}) {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Catatan Ekskul");
     const tanggal = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `catatan-ekskul-${namaKelasAktif}-${tanggal}.xlsx`);
+    XLSX.writeFile(wb, namaFile("catatan-ekskul", { kelas: namaKelasAktif, tanggal }));
     data.ok("Export selesai.");
   };
 

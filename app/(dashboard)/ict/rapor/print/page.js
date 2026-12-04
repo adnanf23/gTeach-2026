@@ -1162,7 +1162,7 @@ export default function AdminRaporPage() {
 
   // Nama file PDF mengikuti document.title saat dialog print dibuka.
   const pakaiJudulCetak = () => {
-    document.title = namaFileRapor(kelas, new Date());
+    document.title = namaFileRapor(kelas, new Date(), siswa?.nama_siswa);
     // Cadangan: fit dijalankan lagi tepat sebelum cetak karena .print-root
     // baru berukuran setelah tampil.
     fitSemuaHalaman(printRef.current);

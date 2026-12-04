@@ -8,6 +8,7 @@ import {
 import { useEffect, useState } from "react";
 import { pb } from "@/lib/pocketbase";
 import { createSystemLog } from "@/lib/logger";
+import { namaFile } from "@/lib/nama-file";
 
 /* ═══════════════════════════════════════════════════════════════
    KOMPONEN UI LOKAL — TEMA HITAM
@@ -872,7 +873,7 @@ export default function DataSiswaPage() {
     ];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Template Siswa");
-    XLSX.writeFile(wb, "Template Import_Data Siswa.xlsx");
+    XLSX.writeFile(wb, namaFile("template-import-siswa"));
   }
 
   const formatID = (dateString) => {
@@ -967,7 +968,7 @@ export default function DataSiswaPage() {
       setExporting(true);
       const ExcelJS = (await import("exceljs")).default;
       const wb = new ExcelJS.Workbook();
-      wb.creator = "gTeach";
+      wb.creator = "gTech Academic";
       wb.created = new Date();
 
       const headers = [

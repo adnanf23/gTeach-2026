@@ -8,6 +8,7 @@ import {
   getAgendaHarian,
   getAgendaExportRows,
 } from "@/actions/ict-monitoring-agenda.action";
+import { namaFile } from "@/lib/nama-file";
 
 // ------------------------------------------------------------------
 // Helper tanggal
@@ -407,7 +408,7 @@ async function exportAgendaWorkbook({
   const kelasSlug = isSpecificClass
     ? (targetKelas[0]?.nama_kelas || "kelas").replace(/\s+/g, "_")
     : "semua-kelas";
-  XLSX.writeFile(wb, `agenda_${kelasSlug}_${startDate}_${endDate}.xlsx`);
+  XLSX.writeFile(wb, namaFile("agenda", { kelas: kelasSlug, tanggal: endDate }));
 }
 
 // ------------------------------------------------------------------

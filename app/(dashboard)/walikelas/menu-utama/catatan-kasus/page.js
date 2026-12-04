@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isAuthenticated, getCurrentUser } from "@/lib/pocketbase";
 import { createSystemLog } from "@/lib/logger";
+import Select from "@/components/atoms/select/component";
 
 // =========================================================
 // Helper
@@ -279,7 +280,7 @@ function CatatanKasusModal({
             >
               Nama Siswa <span className="text-red-500">*</span>
             </label>
-            <select
+            <Select
               id="siswa_id"
               value={siswaId}
               onChange={(e) => setSiswaId(e.target.value)}
@@ -295,7 +296,7 @@ function CatatanKasusModal({
                   {s.nama_siswa} {s.nis ? `(${s.nis})` : ""}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Riwayat pelanggaran siswa terpilih */}
@@ -382,7 +383,7 @@ function CatatanKasusModal({
               >
                 Jenis Kasus <span className="text-red-500">*</span>
               </label>
-              <select
+              <Select
                 id="jenis_kasus"
                 value={jenisKasus}
                 onChange={(e) => setJenisKasus(e.target.value)}
@@ -397,7 +398,7 @@ function CatatanKasusModal({
                     {v.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -408,7 +409,7 @@ function CatatanKasusModal({
             >
               Surat yang Diberikan
             </label>
-            <select
+            <Select
               id="surat_diberikan"
               value={suratDiberikan}
               onChange={(e) => setSuratDiberikan(e.target.value)}
@@ -419,7 +420,7 @@ function CatatanKasusModal({
                   {s}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>

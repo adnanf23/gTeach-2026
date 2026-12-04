@@ -17,9 +17,9 @@ import {
   PREDIKAT_TAHFIZH as PREDIKAT,
 } from "@/lib/tahfizh-kategori";
 import KonfirmasiImpor from "@/components/organism/rapor/KonfirmasiImpor";
+import { namaFile } from "@/lib/nama-file";
 
 const KATEGORI_AWAL = normalisasiKategori(null);
-const FILE_PREFIX = "Tahfizh";
 
 // ================================================================
 // STYLE (mengikuti TahsinPanel)
@@ -99,19 +99,11 @@ async function runPool(tasks, limit = 4) {
   await Promise.all(workers);
 }
 
-function todayStr() {
-  const d = new Date();
-  const p = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-
 function makeFileName(mapelNama, kategoriLabel) {
-  const clean = (v) =>
-    String(v || "")
-      .trim()
-      .replace(/[\\/:*?"<>|]/g, "")
-      .replace(/\s+/g, "_");
-  return `${FILE_PREFIX}_${clean(mapelNama || "Mapel")}_${clean(kategoriLabel || "Kategori")}_${todayStr()}.xlsx`;
+  return namaFile(
+    `tahfizh-${String(kategoriLabel || "kategori").toLowerCase()}`,
+    { kelas: mapelNama },
+  );
 }
 
 function safeSheetName(name) {
@@ -861,13 +853,11 @@ export default function TahfizhPanel({
       y += rowH;
     });
 
-    const clean = (v) =>
-      String(v || "")
-        .trim()
-        .replace(/[\\/:*?"<>|]/g, "")
-        .replace(/\s+/g, "_");
     doc.save(
-      `Catatan_Tahfizh_${clean(kelasNama || "Kelas")}_${clean(mapelNama || "Mapel")}_${todayStr()}.pdf`,
+      namaFile("tahfizh-catatan", {
+        kelas: `${kelasNama || "Kelas"} ${mapelNama || "Mapel"}`,
+        ext: "pdf",
+      }),
     );
   }
 

@@ -6,6 +6,7 @@ import {
   getSemuaUser,
 } from "@/actions/ict-data-guru.action";
 import { useEffect, useState } from "react";
+import { namaFile } from "@/lib/nama-file";
 
 /* ═══════════════════════════════════════════════════════════════
    KOMPONEN UI LOKAL — TEMA HITAM
@@ -589,7 +590,7 @@ export default function DataGuru() {
       XLSX.utils.book_append_sheet(wb, ws, "Data Guru");
       XLSX.writeFile(
         wb,
-        `Data_Guru_${new Date().toISOString().split("T")[0]}.xlsx`,
+        namaFile("data-guru"),
       );
     } catch (error) {
       console.error("Gagal export data:", error);
@@ -623,7 +624,7 @@ export default function DataGuru() {
       ];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Template Import");
-      XLSX.writeFile(wb, "template_import_guru.xlsx");
+      XLSX.writeFile(wb, namaFile("template-import-guru"));
     } catch (error) {
       console.error("Gagal mendownload template:", error);
       alert("Gagal mengunduh template.");

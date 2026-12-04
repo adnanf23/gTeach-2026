@@ -20,6 +20,7 @@ import {
 } from "@/components/organism/dashboard Comp/component";
 import { pb } from "@/lib/pocketbase";
 import { createSystemLog } from "@/lib/logger";
+import { namaFile } from "@/lib/nama-file";
 
 export default function DataSiswaPage() {
   const [loading, setLoading] = useState(false);
@@ -268,7 +269,7 @@ export default function DataSiswaPage() {
     ];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Template Siswa");
-    XLSX.writeFile(wb, "Template Import_Data Siswa.xlsx");
+    XLSX.writeFile(wb, namaFile("template-import-siswa"));
   }
 
   const formatID = (dateString) => {
@@ -363,7 +364,7 @@ export default function DataSiswaPage() {
     XLSX.utils.book_append_sheet(wb, ws, "Data Siswa");
     XLSX.writeFile(
       wb,
-      `Data Siswa_export_at ${new Date().toISOString().split("T")[0]}.xlsx`,
+      namaFile("data-siswa"),
     );
   }
 

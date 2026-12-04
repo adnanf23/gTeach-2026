@@ -14,6 +14,7 @@ import {
 import { db } from "@/lib/db";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getCurrentUser } from "@/lib/pocketbase";
+import Select from "@/components/atoms/select/component";
 
 const CARD = "rounded-2xl bg-white shadow-[0_2px_14px_rgba(79,70,229,0.07)]";
 
@@ -462,7 +463,7 @@ export default function KehadiranManualPage() {
               name="calendar"
               className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#4f46e5]"
             />
-            <select
+            <Select
               id="periode-kehadiran"
               aria-label="Periode"
               value={ujianId}
@@ -475,7 +476,7 @@ export default function KehadiranManualPage() {
                   {u.title}
                 </option>
               ))}
-            </select>
+            </Select>
             <Icon
               name="chevron"
               className="pointer-events-none absolute right-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
@@ -581,14 +582,14 @@ export default function KehadiranManualPage() {
             </label>
             <label className="flex items-center gap-1.5">
               Urutkan:
-              <select
+              <Select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 className="cursor-pointer rounded-md border-0 bg-transparent py-0.5 pr-1 text-[12.5px] font-semibold text-[#4f46e5] focus:outline-none"
               >
                 <option value="urut">No. urut</option>
                 <option value="absen">Paling banyak absen</option>
-              </select>
+              </Select>
             </label>
           </div>
         </div>

@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { saveAs } from "file-saver";
 import { loadExcelJS } from "@/lib/lazy-libs";
+import Select from "@/components/atoms/select/component";
+import { namaFile } from "@/lib/nama-file";
 
 // ================================================================
 // UTIL
@@ -273,11 +275,7 @@ export default function LegerPage() {
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
-      const labelPeriode = (ujianAktif?.title || "rapor").replace(/\s+/g, "_");
-      saveAs(
-        blob,
-        `Leger_${kelas.nama_kelas}_${labelPeriode}.xlsx`.replace(/\s+/g, "_"),
-      );
+      saveAs(blob, namaFile("leger", { kelas: kelas.nama_kelas, tanggal: new Date() }));
     } catch (error) {
       console.error("Gagal export leger:", error);
       alert(
@@ -365,7 +363,7 @@ export default function LegerPage() {
               >
                 Periode rapor
               </label>
-              <select
+              <Select
                 id="periode-leger"
                 value={ujianId}
                 onChange={(e) => setUjianId(e.target.value)}
@@ -377,7 +375,7 @@ export default function LegerPage() {
                     {u.title}
                   </option>
                 ))}
-              </select>
+              </Select>
               <p className="text-[11px] text-slate-500">
                 {periode?.tanggalRapor
                   ? `Nilai dihitung sampai tanggal rapor: ${formatTanggal(periode.tanggalRapor)}`

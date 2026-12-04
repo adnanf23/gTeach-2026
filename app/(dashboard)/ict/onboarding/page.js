@@ -35,6 +35,7 @@ import {
   importSiswa,
   importGuru,
 } from "@/actions/onboarding.action";
+import { namaFile } from "@/lib/nama-file";
 
 /* ───────────────────────── Excel helpers ───────────────────────── */
 
@@ -161,7 +162,7 @@ async function downloadSiswaTemplate() {
     ],
   );
   applyListValidation(ws, 4, ["L", "P"]);
-  await saveWorkbook(wb, "template-import-siswa.xlsx");
+  await saveWorkbook(wb, namaFile("template-import-siswa"));
 }
 
 async function downloadGuruTemplate() {
@@ -187,7 +188,7 @@ async function downloadGuruTemplate() {
     "ict",
     "admin",
   ]);
-  await saveWorkbook(wb, "template-import-guru.xlsx");
+  await saveWorkbook(wb, namaFile("template-import-guru"));
 }
 
 /* ───────────────────────── Data langkah ───────────────────────── */
@@ -464,7 +465,7 @@ export default function OnboardingPage() {
           ["nama_kelas"],
           res.kelasNames.map((k) => ({ nama_kelas: k })),
         );
-        await saveWorkbook(wb, "export-siswa-kelas.xlsx");
+        await saveWorkbook(wb, namaFile("export-siswa-kelas"));
         return [
           "success",
           `${res.siswa.length} siswa, ${res.kelasNames.length} kelas.`,
@@ -494,7 +495,7 @@ export default function OnboardingPage() {
           ["username", "nama_lengkap", "no_whatsapp", "role"],
           res.guruMapel,
         );
-        await saveWorkbook(wb, "export-guru.xlsx");
+        await saveWorkbook(wb, namaFile("export-guru"));
         return [
           "success",
           `${res.rows.length} kelas · ${res.walikelas.length} walikelas · ${res.guruMapel.length} guru mapel.`,
@@ -529,7 +530,7 @@ export default function OnboardingPage() {
             ["info"],
             [{ info: "Belum ada data semester" }],
           );
-        await saveWorkbook(wb, "export-absensi-per-semester.xlsx");
+        await saveWorkbook(wb, namaFile("export-absensi"));
         return ["success", `${res.semesters.length} sheet semester.`];
       }),
     5: () =>
@@ -548,7 +549,7 @@ export default function OnboardingPage() {
         });
         if (res.perKelas.length === 0)
           addSheet(wb, "Kosong", ["info"], [{ info: "Belum ada kelas" }]);
-        await saveWorkbook(wb, "export-nilai-per-kelas.xlsx");
+        await saveWorkbook(wb, namaFile("export-nilai"));
         return ["success", `${res.perKelas.length} sheet kelas.`];
       }),
     6: () =>

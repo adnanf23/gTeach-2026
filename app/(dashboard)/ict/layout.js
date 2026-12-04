@@ -606,7 +606,7 @@ export default function AdminLayout({ children }) {
         <div className="flex items-center gap-3 px-5 pt-5 pb-4">
           <div className="min-w-0">
             <h1 className="truncate text-[16px] font-semibold leading-tight tracking-tight text-gray-900">
-              gTeach Academic
+              gTech Academic
             </h1>
             <p className="text-[11px] text-gray-400">{roleLabel}</p>
           </div>

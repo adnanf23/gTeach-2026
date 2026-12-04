@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { saveAs } from "file-saver";
 import { loadExcelJS } from "@/lib/lazy-libs";
+import Select from "@/components/atoms/select/component";
+import { namaFile } from "@/lib/nama-file";
 
 // ================================================================
 // UTIL
@@ -534,10 +536,7 @@ export default function PilihMapelPenilaian() {
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
-      saveAs(
-        blob,
-        `Nilai_Mentah_${currentKelas.nama_kelas}.xlsx`.replace(/\s+/g, "_"),
-      );
+      saveAs(blob, namaFile("nilai-mentah", { kelas: currentKelas.nama_kelas }));
     } catch (error) {
       console.error("Gagal export nilai mentah per mapel:", error);
       alert(
@@ -1217,7 +1216,7 @@ export default function PilihMapelPenilaian() {
         >
           Semester
         </label>
-        <select
+        <Select
           id="filter-semester"
           value={selectedSemesterId}
           onChange={(e) => setSelectedSemesterId(e.target.value)}
@@ -1232,7 +1231,7 @@ export default function PilihMapelPenilaian() {
               {`${t.tahun} · Semester ${t.semester}`}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {/* Grid Mapel */}

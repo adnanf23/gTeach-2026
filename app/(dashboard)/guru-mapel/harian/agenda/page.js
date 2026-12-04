@@ -14,6 +14,7 @@ import {
   checkAgendaConflict,
 } from "@/actions/guru-mapel-harian-agenda.action";
 import { getTahunAjaranList } from "@/actions/tahun-ajaran.action";
+import Select from "@/components/atoms/select/component";
 
 // =========================================================
 // Helper tanggal
@@ -481,7 +482,7 @@ function AgendaModal({
             >
               Jam Pelajaran <span className="text-red-500">*</span>
             </label>
-            <select
+            <Select
               id="jam_mapel"
               value={jamMapel}
               onChange={(e) => setJamMapel(e.target.value)}
@@ -496,7 +497,7 @@ function AgendaModal({
                   {jam.label}
                 </option>
               ))}
-            </select>
+            </Select>
             <p className="mt-1 text-[10px] text-slate-400">
               Pilih sesi jam pelajaran (1-2, 3-4, 5-6, atau 7-8)
             </p>
@@ -509,7 +510,7 @@ function AgendaModal({
             >
               Metode Pembelajaran
             </label>
-            <select
+            <Select
               id="metode"
               value={metode}
               onChange={(e) => setMetode(e.target.value)}
@@ -523,7 +524,7 @@ function AgendaModal({
                     {value}
                   </option>
                 ))}
-            </select>
+            </Select>
           </div>
 
           <div>
@@ -1356,7 +1357,7 @@ export default function AgendaMengajarGuruMapelPage() {
 
                 {/* === Filter semester === */}
                 {semesterList.length > 0 && (
-                  <select
+                  <Select
                     aria-label="Semester"
                     value={selectedSemesterId || ""}
                     onChange={(e) => setSelectedSemesterId(e.target.value)}
@@ -1367,7 +1368,7 @@ export default function AgendaMengajarGuruMapelPage() {
                         {t.tahun} · Semester {t.semester}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </div>
               <button

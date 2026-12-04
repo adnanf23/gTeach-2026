@@ -910,7 +910,7 @@ export default function IctDashboard() {
         <StatCard
           label="Total akun aktif"
           icon="users"
-          caption="Seluruh ekosistem gTeach Space"
+          caption="Seluruh ekosistem gTech Academic"
           loading={loadingStats}
         >
           <NumberValue value={statValue(stats.totalUsers)} unit="user" />

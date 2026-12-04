@@ -28,7 +28,7 @@ export function namaBackupDb(d = new Date()) {
   const num = String(Math.floor(Math.random() * 1000)).padStart(3, "0");
   const p = (x) => String(x).padStart(2, "0");
   const tanggal = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-  return `${hex(6)}_${num}_gteachacademic_${tanggal}.zip`;
+  return `${hex(6)}_${num}_gtechacademic_${tanggal}.zip`;
 }
 
 export async function backupDatabase() {

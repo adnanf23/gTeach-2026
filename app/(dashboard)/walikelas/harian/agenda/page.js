@@ -13,6 +13,8 @@ import {
   getAgendaExportRows,
 } from "@/actions/walikelas-harian-agenda.action";
 import { getTahunAjaranList } from "@/actions/tahun-ajaran.action";
+import Select from "@/components/atoms/select/component";
+import { namaFile } from "@/lib/nama-file";
 
 // =========================================================
 // Helper tanggal
@@ -395,7 +397,7 @@ async function exportAgendaWorkbook({
   const kelasSlug = isSpecificClass
     ? (targetKelas[0]?.nama_kelas || "kelas").replace(/\s+/g, "_")
     : "semua-kelas";
-  XLSX.writeFile(wb, `agenda_${kelasSlug}_${startDate}_${endDate}.xlsx`);
+  XLSX.writeFile(wb, namaFile("agenda", { kelas: kelasSlug, tanggal: endDate }));
 }
 
 // =========================================================
@@ -570,7 +572,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
               >
                 Kelas <span className="text-red-500">*</span>
               </label>
-              <select
+              <Select
                 id="kelas_id"
                 value={kelasId}
                 onChange={(e) => setKelasId(e.target.value)}
@@ -587,7 +589,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
                       {k.nama_kelas} (Tingkat {k.tingkat})
                     </option>
                   ))}
-              </select>
+              </Select>
             </div>
           )}
 
@@ -598,7 +600,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
             >
               Mata Pelajaran <span className="text-red-500">*</span>
             </label>
-            <select
+            <Select
               id="mapel_id"
               value={mapelId}
               onChange={(e) => setMapelId(e.target.value)}
@@ -619,7 +621,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
                   Tidak ada mapel tersedia
                 </option>
               )}
-            </select>
+            </Select>
           </div>
 
           <div>
@@ -664,7 +666,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
             >
               Jam Pelajaran <span className="text-red-500">*</span>
             </label>
-            <select
+            <Select
               id="jam_mapel"
               value={jamMapel}
               onChange={(e) => setJamMapel(e.target.value)}
@@ -679,7 +681,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
                   {jam.label}
                 </option>
               ))}
-            </select>
+            </Select>
             <p className="mt-1 text-[10px] text-slate-400">
               Pilih sesi jam pelajaran (1-2, 3-4, 5-6, atau 7-8)
             </p>
@@ -692,7 +694,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
             >
               Metode Pembelajaran
             </label>
-            <select
+            <Select
               id="metode"
               value={metode}
               onChange={(e) => setMetode(e.target.value)}
@@ -706,7 +708,7 @@ function AgendaModal({ isOpen, onClose, onSubmit, initialData, defaultDate }) {
                     {value}
                   </option>
                 ))}
-            </select>
+            </Select>
           </div>
 
           <div>
@@ -859,7 +861,7 @@ function ExportAgendaModal({
               >
                 Kelas
               </label>
-              <select
+              <Select
                 id="export_kelas"
                 value={selectedKelasId}
                 onChange={(e) => setSelectedKelasId(e.target.value)}
@@ -872,7 +874,7 @@ function ExportAgendaModal({
                     {k.nama_kelas} (Tingkat {k.tingkat})
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
 
@@ -1407,7 +1409,7 @@ export default function AgendaMengajarPage() {
             <label className="mb-1.5 block text-sm font-medium text-slate-700">
               Pilih Kelas
             </label>
-            <select
+            <Select
               className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               value={kelas?.id || ""}
               onChange={(e) => {
@@ -1427,7 +1429,7 @@ export default function AgendaMengajarPage() {
                     {k.nama_kelas} (Tingkat {k.tingkat})
                   </option>
                 ))}
-            </select>
+            </Select>
           </div>
         )}
 
@@ -1439,7 +1441,7 @@ export default function AgendaMengajarPage() {
             >
               Semester
             </label>
-            <select
+            <Select
               id="semester_filter"
               className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               value={selectedSemesterId}
@@ -1457,7 +1459,7 @@ export default function AgendaMengajarPage() {
                   {`${t.tahun} · Semester ${t.semester}`}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
 

@@ -20,6 +20,7 @@ import {
   ImportModal,
   SiswaCount,
 } from "@/components/organism/dashboard Comp/component";
+import { namaFile } from "@/lib/nama-file";
 
 // ─── Kelas Card ───────────────────────────────────────────────────────────────
 
@@ -384,7 +385,7 @@ export default function DataKelasPage() {
     XLSX.utils.book_append_sheet(wb, ws, "Data Kelas");
     XLSX.writeFile(
       wb,
-      `Data_Kelas_${new Date().toISOString().split("T")[0]}.xlsx`,
+      namaFile("data-kelas"),
     );
     showToast("Data berhasil diexport ke Excel.");
   };
@@ -409,7 +410,7 @@ export default function DataKelasPage() {
     ws["!cols"] = [{ wch: 27 }, { wch: 27 }, { wch: 27 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Template Kelas");
-    XLSX.writeFile(wb, "template_import_kelas.xlsx");
+    XLSX.writeFile(wb, namaFile("template-import-kelas"));
   };
 
   const openEdit = (item) => {

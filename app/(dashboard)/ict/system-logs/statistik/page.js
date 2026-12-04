@@ -981,7 +981,7 @@ export default function LogStatistikPage() {
 
           {/* ── Footer laporan (hanya cetak) ── */}
           <p className="print-only text-[10px] text-slate-400">
-            Laporan ini dihasilkan otomatis oleh sistem gTeach pada{" "}
+            Laporan ini dihasilkan otomatis oleh sistem gTech Academic pada{" "}
             {fmtDate(printedAt)} {fmtTime(printedAt)}.
           </p>
         </>
