@@ -176,7 +176,12 @@
       "Shell(cmd:*)",
       "Shell(python3 -c  import json d=json.load(open('pb_data/pb_schema.json')) print(len(d),'collections') print(', '.join(c['name'] for c in d)) )",
       "Shell(curl -s -m 3 http://127.0.0.1:8090/api/health)",
-      "Shell(python3 -c  import json d=json.load(open('pb_data/pb_schema.json')) for c in d: n=c.get('name') if n in ('nilai_formatif','nilai_sumatif','nilai_ujian','nilai_ahb_snapshot','lingkup_materi','tujuan_pembelajaran'): print('===',n) for f in c.get('fields') or []: print(' ',f.get('name'),'|',f.get('type'),'|',(f.get('maxSelect') if f.get('type')=='relation' else '')) )"
+      "Shell(python3 -c  import json d=json.load(open('pb_data/pb_schema.json')) for c in d: n=c.get('name') if n in ('nilai_formatif','nilai_sumatif','nilai_ujian','nilai_ahb_snapshot','lingkup_materi','tujuan_pembelajaran'): print('===',n) for f in c.get('fields') or []: print(' ',f.get('name'),'|',f.get('type'),'|',(f.get('maxSelect') if f.get('type')=='relation' else '')) )",
+      "Shell(npx eslint app/(dashboard)/ict/server-monitoring/sumber-daya/page.js app/api/server-stats/route.js 2 >& 1)",
+      "Shell(curl -s -o /dev/null -w %{http_code} http://localhost:3000/api/server-stats)",
+      "Shell(curl -s http://localhost:3000/api/server-stats)",
+      "Shell(node -e ' const fs=require(\"fs\"); const a=JSON.parse(fs.readFileSync(\"auth.json\",\"utf8\")); const rec=a.record||a.model||{}; console.log(\"role:\", rec.role, \"| keys:\", Object.keys(a).join(\",\")); const cookie=encodeURIComponent(JSON.stringify({token:a.token, record:rec})); fs.writeFileSync(process.env.COMMANDCODE_SCRATCHPAD+\"/pb_auth.txt\", cookie); console.log(\"cookie len:\", cookie.length); ')",
+      "Shell(python3 - <<'PY' import json s=json.load(open('pb_data/pb_schema.json')) for c in s: if c.get('name')=='system_log': print('name:', c['name']) for f in c.get('fields',[]): print(' -', f.get('name'), '|', f.get('type'), '|', (f.get('options') or {}).get('maxSelect','')) PY)"
     ],
     "deny": [],
     "defaultMode": "default"

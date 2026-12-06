@@ -1,7 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
+  /* Aplikasi ini desainnya hanya terang. `color-scheme: light` mencegah
+     browser mewarnai scrollbar/kontrol form secara gelap saat OS dalam mode
+     gelap, dan `--background` tidak lagi ikut berubah. */
+  color-scheme: light;
+  --background: #f8fafc;
   --foreground: #171717;
 }
 
@@ -122,17 +126,24 @@
   background: var(--accent-700);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
+  /* Cadangan bila pembungkus dashboard lebih pendek dari viewport (mis. unit
+     dvh di browser mobile saat URL bar berubah): tanpa ini sisa area mengikuti
+     --background yang bisa gelap dan tampak sebagai "layar hitam". */
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Latar di level html ikut diwarnai: area yang tidak tertutup pembungkus
+   dashboard (mis. saat tinggi dvh berbeda dengan viewport) tidak lagi hitam. */
+html {
+  background: var(--background);
+}
+
+html,
+body {
+  min-height: 100%;
 }
 
 /* Class untuk hide scrollbar */

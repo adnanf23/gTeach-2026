@@ -5074,6 +5074,24 @@ export default function PenilaianGuruMapelPage() {
             )}
           </div>
 
+          {/*
+            Input file impor diletakkan di sini (di luar percabangan tab),
+            supaya ref-nya SELALU terpasang. Sebelumnya input ini hanya ada
+            di dalam tab Formatif, sehingga tombol "Impor" di tab Sumatif dan
+            Ujian tidak bereaksi sama sekali (ref.current masih null).
+          */}
+          <input
+            ref={importGuruRef}
+            type="file"
+            accept=".xlsx,.xls"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) handleImporGeneral(file);
+            }}
+          />
+
           {isTahsin ? (
             <TahsinPanel
               kelasId={selectedKelas?.id}
@@ -5113,17 +5131,6 @@ export default function PenilaianGuruMapelPage() {
                         <Icon name="upload" />
                         {importing || importingNilai ? "Mengimpor..." : "Impor"}
                       </button>
-                      <input
-                        ref={importGuruRef}
-                        type="file"
-                        accept=".xlsx,.xls"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = "";
-                          if (file) handleImporGeneral(file);
-                        }}
-                      />
 
                       <button
                         type="button"

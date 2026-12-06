@@ -706,6 +706,8 @@ export default function IctDashboard() {
 
   const [logs, setLogs] = useState([]);
   const [logsLoading, setLogsLoading] = useState(true);
+  // Status koneksi realtime: "connecting" | "live" | "offline"
+  const [liveStatus, setLiveStatus] = useState("connecting");
 
   // Login berhasil (untuk grafik tren)
   const [loginLogs, setLoginLogs] = useState([]);
@@ -801,36 +803,52 @@ export default function IctDashboard() {
     fetchLoginLogs();
 
     // Subscribe realtime — expand juga disertakan agar nama user langsung
-    // tersedia tanpa perlu fetch ulang tiap ada log baru masuk
-    pb.collection("system_log").subscribe(
-      "*",
-      function (e) {
-        if (e.action !== "create") return;
+    // tersedia tanpa perlu fetch ulang tiap ada log baru masuk.
+    // subscribe() mengembalikan Promise; kalau jaringan mati, promise itu
+    // reject dengan "Failed to establish realtime connection." Tanpa catch,
+    // PocketBase menampilkannya sebagai error mentah di console.
+    let unsubscribed = false;
+    pb.collection("system_log")
+      .subscribe(
+        "*",
+        function (e) {
+          if (e.action !== "create") return;
 
-        const newLog = buildLogEntry(e.record);
-        setLogs((prevLogs) => {
-          // Kalau id sudah ada, jangan prepend lagi (mencegah duplicate key
-          // akibat double subscription / race dengan fetchInitialLogs).
-          if (prevLogs.some((l) => l.id === newLog.id)) return prevLogs;
-          return [newLog, ...prevLogs.slice(0, 14)];
-        });
-
-        if (isSuccessfulLogin(e.record)) {
-          const slim = slimLogin(e.record);
-          setLoginLogs((prev) => {
-            if (prev.some((l) => l.id === slim.id)) return prev;
-            return [slim, ...prev];
+          const newLog = buildLogEntry(e.record);
+          setLogs((prevLogs) => {
+            // Kalau id sudah ada, jangan prepend lagi (mencegah duplicate key
+            // akibat double subscription / race dengan fetchInitialLogs).
+            if (prevLogs.some((l) => l.id === newLog.id)) return prevLogs;
+            return [newLog, ...prevLogs.slice(0, 14)];
           });
-        }
-      },
-      { expand: "user_id" },
-    );
+
+          if (isSuccessfulLogin(e.record)) {
+            const slim = slimLogin(e.record);
+            setLoginLogs((prev) => {
+              if (prev.some((l) => l.id === slim.id)) return prev;
+              return [slim, ...prev];
+            });
+          }
+        },
+        { expand: "user_id" },
+      )
+      .then(() => {
+        if (!unsubscribed) setLiveStatus("live");
+      })
+      .catch((err) => {
+        if (unsubscribed) return;
+        setLiveStatus("offline");
+        console.warn("Realtime log tidak tersambung:", err?.message || err);
+      });
 
     return () => {
+      unsubscribed = true;
       // FIX: nama koleksi harus sama dengan yang di-subscribe ("system_log",
       // bukan "system_logs") supaya handler benar-benar dilepas dan tidak
       // menumpuk saat React StrictMode / re-mount.
-      pb.collection("system_log").unsubscribe("*");
+      pb.collection("system_log")
+        .unsubscribe("*")
+        .catch(() => {});
     };
   }, []);
 
@@ -959,12 +977,34 @@ export default function IctDashboard() {
               </p>
             </div>
           </div>
-          <span className="inline-flex flex-shrink-0 items-center gap-2 self-start rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200 sm:self-center">
+          <span
+            className={`inline-flex flex-shrink-0 items-center gap-2 self-start rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 sm:self-center ${
+              liveStatus === "live"
+                ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                : liveStatus === "offline"
+                  ? "bg-amber-50 text-amber-700 ring-amber-200"
+                  : "bg-slate-100 text-slate-600 ring-slate-200"
+            }`}
+          >
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:animate-none" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              {liveStatus === "live" && (
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:animate-none" />
+              )}
+              <span
+                className={`relative inline-flex h-2 w-2 rounded-full ${
+                  liveStatus === "live"
+                    ? "bg-emerald-500"
+                    : liveStatus === "offline"
+                      ? "bg-amber-500"
+                      : "bg-slate-400"
+                }`}
+              />
             </span>
-            Live stream aktif
+            {liveStatus === "live"
+              ? "Live stream aktif"
+              : liveStatus === "offline"
+                ? "Realtime terputus"
+                : "Menghubungkan…"}
           </span>
         </div>
 

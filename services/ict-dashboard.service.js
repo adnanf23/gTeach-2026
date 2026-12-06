@@ -161,8 +161,13 @@ export async function getRecentLogs() {
 // ---------------------------------------------------------------------------
 export async function getLoginLogs({ createdSince }) {
   try {
+    // Saring di sisi PocketBase: hanya log yang mungkin merupakan login.
+    // Sebelumnya query menarik SELURUH isi system_log sejak awal periode
+    // (bisa puluhan ribu baris + payload_json) lewat getFullList, sehingga
+    // dashboard ICT sangat berat. isSuccessfulLogin() tetap dipakai sebagai
+    // validasi terakhir.
     const records = await ictDashboardRepository.findLogsSince({
-      filter: `created >= "${createdSince}"`,
+      filter: `created >= "${createdSince}" && endpoint ~ "/login" && type != "warning" && type != "error"`,
       fields:
         "id,created,user_id,aktivitas,msg,type,endpoint,status_code,payload_json",
       sort: "-created",

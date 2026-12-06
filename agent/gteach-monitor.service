@@ -1,0 +1,46 @@
+# ---------------------------------------------------------------------------
+# gTeach monitor agent — systemd unit
+#
+# Pasang di server EC2 (yang menjalankan PocketBase + nginx):
+#   sudo cp agent/gteach-monitor.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now gteach-monitor
+#   journalctl -u gteach-monitor -f      # lihat log agent
+#
+# Agent memakai Python 3 (standard library), bukan Node.js.
+# User `ubuntu` dipakai karena punya sudo NOPASSWD terbatas untuk perintah baca
+# tertentu (lihat agent/sudoers-gteach-monitor).
+# ---------------------------------------------------------------------------
+[Unit]
+Description=gTeach monitor agent (read-only metrics untuk dashboard ICT)
+Documentation=file:///opt/gteach/agent/README.md
+After=network-online.target nginx.service pocketbase.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/gteach/agent
+ExecStart=/usr/bin/python3 /opt/gteach/agent/monitor-agent.py
+Restart=always
+RestartSec=3
+
+# Token dibaca dari file terpisah supaya tidak tampil di `systemctl show`.
+EnvironmentFile=/etc/gteach-monitor.env
+Environment=MONITOR_PORT=9101
+Environment=MONITOR_BIND=127.0.0.1
+
+# Pengamanan dasar: agent hanya perlu membaca.
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+RestrictSUIDSGID=true
+
+# Server hanya 1 GB RAM: pagari agent agar tidak ikut menghabiskan memori
+# saat PocketBase sedang sibuk (log output besar).
+MemoryMax=96M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target

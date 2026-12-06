@@ -57,6 +57,7 @@ const icons = {
     "M4 4h8v8H4V4zM6 1v3M10 1v3M6 12v3M10 12v3M1 6h3M1 10h3M12 6h3M12 10h3",
   summary: "M2 12h2V8H2v4zM7 12h2V4H7v8zM12 12h2V6h-2v6z",
   signature: "M2 12c2 0 3-2 4-4s2-4 4-4 2 2 1 4-3 4-5 4M2 14h12",
+  catatan: "M3 2h7l3 3v9H3V2z M10 2v3h3 M5 8h6 M5 11h4",
 };
 
 const NAV_SECTIONS = [
@@ -151,12 +152,6 @@ const NAV_SECTIONS = [
             label: "Download All Nilai",
             href: "/ict/nilai-siswa/download-nilai",
             icon: "resource",
-          },
-          {
-            key: "presentase",
-            label: "Presentase",
-            href: "/ict/presentase",
-            icon: "nilai",
           },
         ],
       },
@@ -322,6 +317,12 @@ const NAV_SECTIONS = [
             icon: "log",
           },
           {
+            key: "log-ec2",
+            label: "Log EC2",
+            href: "/ict/server-monitoring/log-ec2",
+            icon: "server",
+          },
+          {
             key: "summary",
             label: "Summary",
             href: "/ict/server-monitoring/summary",
@@ -345,13 +346,6 @@ function getGreeting() {
   if (hour >= 11 && hour < 15) return "Selamat siang";
   if (hour >= 15 && hour < 18) return "Selamat sore";
   return "Selamat malam";
-}
-
-/** Ambil nama depan, abaikan gelar pendek seperti "M." */
-function getFirstName(name = "") {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "Pengguna";
-  return parts.find((w) => !/^[A-Za-z]\.$/.test(w)) || parts[0];
 }
 
 /* ───────────────────────── Nav components ───────────────────────── */
@@ -561,7 +555,6 @@ export default function AdminLayout({ children }) {
 
   const displayName =
     user?.nama_lengkap || user?.name || user?.username || "Pengguna";
-  const firstName = getFirstName(displayName);
   const initials =
     displayName
       .trim()

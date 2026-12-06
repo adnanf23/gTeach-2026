@@ -115,6 +115,8 @@ export default function CapaianKompetensiGuruMapelPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(emptyForm());
+  // Isi sekali -> terapkan ke semua kelas yang diampu untuk mapel itu.
+  const [applyAll, setApplyAll] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -281,19 +283,44 @@ export default function CapaianKompetensiGuruMapelPage() {
 
   const ujianTitle = (id) => ujianOptions.find((u) => u.id === id)?.title || "";
 
-  // Mapel yang masih bisa dipilih untuk kelas terpilih.
-  const mapelUntukKelas = useMemo(() => {
-    if (!form.kelas_id) return myMapelList;
-    const boleh = new Set(
-      combos
-        .filter((c) => c.kelas_id === form.kelas_id)
-        .map((c) => c.mapel_id),
-    );
-    return myMapelList.filter((m) => boleh.has(m.id));
-  }, [combos, myMapelList, form.kelas_id]);
+  // Semua kelas yang diampu untuk satu mapel — dasar fitur "isi sekali,
+  // berlaku untuk semua kelas". Urutan mengikuti `combos` (sudah diurutkan
+  // berdasarkan tingkat lalu nama kelas).
+  const kelasUntukMapel = useCallback(
+    (mapelId) => {
+      if (!mapelId) return [];
+      const seen = new Set();
+      const out = [];
+      combos.forEach((c) => {
+        if (c.mapel_id !== mapelId || seen.has(c.kelas_id)) return;
+        seen.add(c.kelas_id);
+        out.push({
+          id: c.kelas_id,
+          nama_kelas: c.nama_kelas,
+          tingkat: c.tingkat,
+        });
+      });
+      return out;
+    },
+    [combos],
+  );
 
-  const comboAda = (mapelId, kelasId) =>
-    combos.some((c) => c.mapel_id === mapelId && c.kelas_id === kelasId);
+  const targetKelas = useMemo(
+    () =>
+      applyAll && form.mapel_id
+        ? kelasUntukMapel(form.mapel_id)
+        : form.kelas_id
+          ? [
+              {
+                id: form.kelas_id,
+                nama_kelas:
+                  myKelasList.find((k) => k.id === form.kelas_id)?.nama_kelas ||
+                  "",
+              },
+            ]
+          : [],
+    [applyAll, form.mapel_id, form.kelas_id, kelasUntukMapel, myKelasList],
+  );
 
   // ------------------------------------------------------------------
   // Download Template Excel (1 sheet, rapi, sesuai ploting guru)
@@ -651,14 +678,19 @@ export default function CapaianKompetensiGuruMapelPage() {
     setForm({
       ...emptyForm(),
       ujian_id: ujianId,
-      kelas_id: first.kelas_id,
+      // Kelas tidak dipilih dulu: default-nya diterapkan ke semua kelas
+      // yang diampu untuk mapel tersebut.
+      kelas_id: "",
       mapel_id: first.mapel_id,
     });
     setFormError("");
+    setApplyAll(true);
     setModalOpen(true);
   };
 
   const openEdit = (c) => {
+    // Mode edit selalu terikat ke satu kelas, jadi fan-out dimatikan.
+    setApplyAll(false);
     setForm({
       id: c.id,
       ujian_id: firstOf(c.ujian_id) || "",
@@ -684,16 +716,12 @@ export default function CapaianKompetensiGuruMapelPage() {
     e.preventDefault();
     setFormError("");
 
-    if (!form.kelas_id) {
-      setFormError("Kelas wajib dipilih.");
-      return;
-    }
     if (!form.mapel_id) {
       setFormError("Mata pelajaran wajib dipilih.");
       return;
     }
-    if (!comboAda(form.mapel_id, form.kelas_id)) {
-      setFormError("Kombinasi kelas dan mapel itu bukan kelas yang kamu ampu.");
+    if (!applyAll && !form.kelas_id) {
+      setFormError("Kelas wajib dipilih.");
       return;
     }
     if (!form.capaian_tinggi.trim() && !form.capaian_rendah.trim()) {
@@ -701,32 +729,128 @@ export default function CapaianKompetensiGuruMapelPage() {
       return;
     }
 
-    setSaving(true);
-    try {
-      const payload = {
-        ujian_id: form.ujian_id || "",
-        mapel_id: form.mapel_id,
-        kelas_id: form.kelas_id,
-        capaian_tinggi: form.capaian_tinggi.trim(),
-        capaian_rendah: form.capaian_rendah.trim(),
-      };
+    const kelasTarget = applyAll ? kelasUntukMapel(form.mapel_id) : targetKelas;
+    if (kelasTarget.length === 0) {
+      setFormError("Tidak ada kelas yang kamu ampu untuk mapel ini.");
+      return;
+    }
 
-      if (isEditing) {
-        const updated = await db.update("capaian_kompetensi", form.id, payload);
+    const tinggi = form.capaian_tinggi.trim();
+    const rendah = form.capaian_rendah.trim();
+
+    // Saat edit, satu record mewakili satu pasangan kelas+mapel. Fan-out hanya
+    // berlaku untuk pembuatan data baru; mengedit satu record tidak boleh
+    // menimpa capaian kelas lain tanpa disadari.
+    if (isEditing) {
+      setSaving(true);
+      try {
+        const updated = await db.update("capaian_kompetensi", form.id, {
+          ujian_id: form.ujian_id || "",
+          mapel_id: form.mapel_id,
+          kelas_id: form.kelas_id,
+          capaian_tinggi: tinggi,
+          capaian_rendah: rendah,
+        });
         const full = await db.getOne("capaian_kompetensi", updated.id, {
           expand: "mapel_id,kelas_id",
         });
         setList((prev) => prev.map((c) => (c.id === full.id ? full : c)));
         setToast("Capaian kompetensi berhasil diperbarui.");
-      } else {
-        const created = await db.create("capaian_kompetensi", payload);
-        const full = await db.getOne("capaian_kompetensi", created.id, {
-          expand: "mapel_id,kelas_id",
-        });
-        setList((prev) => [full, ...prev]);
-        setToast("Capaian kompetensi berhasil ditambahkan.");
+        setModalOpen(false);
+      } catch (err) {
+        console.error(err);
+        setFormError(firstErrorMessage(err));
+      } finally {
+        setSaving(false);
       }
-      setModalOpen(false);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // Satu record per kelas. Record yang sudah ada untuk periode + mapel +
+      // kelas yang sama diperbarui supaya tidak ada duplikat.
+      // `list` hanya memuat periode yang sedang dibuka; kalau periode di modal
+      // diganti, ambil ulang dari server agar update tetap mengenai record
+      // yang benar.
+      let sumber = list;
+      if ((form.ujian_id || "") !== (ujianId || "")) {
+        sumber = await db.getFullList("capaian_kompetensi", {
+          filter:
+            `mapel_id = "${form.mapel_id}" && ` +
+            (form.ujian_id
+              ? `ujian_id = "${form.ujian_id}"`
+              : `ujian_id = ""`),
+          requestKey: null,
+        });
+      }
+
+      const existingByKelas = new Map();
+      sumber.forEach((c) => {
+        if (firstOf(c.mapel_id) !== form.mapel_id) return;
+        if (firstOf(c.ujian_id) !== (form.ujian_id || "")) return;
+        existingByKelas.set(firstOf(c.kelas_id), c);
+      });
+
+      const hasil = [];
+      let gagal = 0;
+
+      for (const kelas of kelasTarget) {
+        const lama = existingByKelas.get(kelas.id) || null;
+        try {
+          if (lama) {
+            const updated = await db.update("capaian_kompetensi", lama.id, {
+              ujian_id: form.ujian_id || "",
+              mapel_id: form.mapel_id,
+              kelas_id: kelas.id,
+              capaian_tinggi: tinggi,
+              capaian_rendah: rendah,
+            });
+            const full = await db.getOne("capaian_kompetensi", updated.id, {
+              expand: "mapel_id,kelas_id",
+            });
+            hasil.push(full);
+          } else {
+            const created = await db.create("capaian_kompetensi", {
+              ujian_id: form.ujian_id || "",
+              mapel_id: form.mapel_id,
+              kelas_id: kelas.id,
+              capaian_tinggi: tinggi,
+              capaian_rendah: rendah,
+            });
+            const full = await db.getOne("capaian_kompetensi", created.id, {
+              expand: "mapel_id,kelas_id",
+            });
+            hasil.push(full);
+          }
+        } catch (err) {
+          console.error(err);
+          gagal += 1;
+        }
+      }
+
+      // Kalau periode di modal berbeda dari periode halaman, jangan sisipkan
+      // hasil ke `list` (daftar itu milik periode lain).
+      if ((form.ujian_id || "") === (ujianId || "")) {
+        setList((prev) => {
+          const map = new Map(hasil.map((c) => [c.id, c]));
+          const baru = hasil.filter((c) => !prev.some((p) => p.id === c.id));
+          return [...baru, ...prev.map((c) => map.get(c.id) || c)];
+        });
+      }
+
+      if (gagal > 0) {
+        setFormError(
+          `${hasil.length} kelas tersimpan, ${gagal} kelas gagal disimpan. Coba lagi.`,
+        );
+      } else {
+        setToast(
+          hasil.length > 1
+            ? `Capaian diterapkan ke ${hasil.length} kelas.`
+            : "Capaian kompetensi berhasil ditambahkan.",
+        );
+        setModalOpen(false);
+      }
     } catch (err) {
       console.error(err);
       setFormError(firstErrorMessage(err));
@@ -1164,7 +1288,7 @@ export default function CapaianKompetensiGuruMapelPage() {
               <p className="mt-0.5 text-[13px] text-slate-500">
                 {isEditing
                   ? "Perbarui detail capaian kompetensi."
-                  : "Pilih kelas dan mapel yang kamu ampu."}
+                  : "Isi sekali untuk mapel ini, lalu terapkan ke semua kelas yang kamu ampu."}
               </p>
             </div>
 
@@ -1188,46 +1312,68 @@ export default function CapaianKompetensiGuruMapelPage() {
             </Field>
 
             <Field label="Kelas">
-              <Select
-                value={form.kelas_id}
-                onChange={(e) =>
-                  setForm((p) => ({
-                    ...p,
-                    kelas_id: e.target.value,
-                    mapel_id: "",
-                  }))
-                }
-                disabled={myKelasList.length === 0}
-                className={`${FIELD_CLS} h-11`}
-              >
-                <option value="">
-                  {myKelasList.length === 0
-                    ? "Tidak ada kelas yang kamu ampu"
-                    : "Pilih kelas"}
-                </option>
-                {myKelasList.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.nama_kelas}
+              {applyAll ? (
+                <div className="rounded-xl bg-[#eef2ff] px-3.5 py-3 ring-1 ring-[#c7d2fe]">
+                  <p className="flex items-center gap-2 text-[13px] font-medium text-[#4f46e5]">
+                    <span className="h-2 w-2 rounded-full bg-[#4f46e5]" />
+                    Diterapkan ke {targetKelas.length} kelas
+                  </p>
+                  {targetKelas.length > 0 ? (
+                    <p className="mt-1 text-[12px] leading-relaxed text-slate-600">
+                      {targetKelas.map((k) => k.nama_kelas).join(", ")}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-[12px] text-slate-500">
+                      Pilih mapel dulu untuk melihat kelas yang tercakup.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <Select
+                  value={form.kelas_id}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      kelas_id: e.target.value,
+                    }))
+                  }
+                  disabled={myKelasList.length === 0}
+                  className={`${FIELD_CLS} h-11`}
+                >
+                  <option value="">
+                    {myKelasList.length === 0
+                      ? "Tidak ada kelas yang kamu ampu"
+                      : "Pilih kelas"}
                   </option>
-                ))}
-              </Select>
+                  {myKelasList.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.nama_kelas}
+                    </option>
+                  ))}
+                </Select>
+              )}
             </Field>
 
             <Field label="Mata pelajaran">
               <Select
                 value={form.mapel_id}
                 onChange={(e) =>
-                  setForm((p) => ({ ...p, mapel_id: e.target.value }))
+                  setForm((p) => ({
+                    ...p,
+                    mapel_id: e.target.value,
+                    // Pilihan kelas lama belum tentu diampu untuk mapel baru.
+                    kelas_id: "",
+                  }))
                 }
-                disabled={mapelUntukKelas.length === 0}
+                disabled={myMapelList.length === 0}
                 className={`${FIELD_CLS} h-11`}
               >
                 <option value="">
-                  {mapelUntukKelas.length === 0
-                    ? "Tidak ada mapel untuk kelas ini"
+                  {myMapelList.length === 0
+                    ? "Tidak ada mapel yang kamu ampu"
                     : "Pilih mapel"}
                 </option>
-                {mapelUntukKelas.map((m) => (
+                {myMapelList.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.nama_mapel}
                     {m.kode_mapel ? ` (${m.kode_mapel})` : ""}
@@ -1240,6 +1386,36 @@ export default function CapaianKompetensiGuruMapelPage() {
                 </p>
               )}
             </Field>
+
+            {isEditing ? (
+              <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-[12px] leading-relaxed text-slate-500">
+                Kamu sedang mengedit capaian satu kelas. Untuk menerapkan isi yang
+                sama ke semua kelas, tambahkan capaian baru dengan opsi{" "}
+                <span className="font-medium text-slate-700">
+                  semua kelas
+                </span>
+                .
+              </p>
+            ) : (
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 px-3.5 py-3 transition hover:bg-slate-100">
+                <input
+                  type="checkbox"
+                  checked={applyAll}
+                  onChange={(e) => setApplyAll(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 cursor-pointer accent-[#4f46e5]"
+                />
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-medium text-slate-800">
+                    Terapkan ke semua kelas untuk mapel ini
+                  </span>
+                  <span className="mt-0.5 block text-[12px] leading-relaxed text-slate-500">
+                    Isi cukup sekali. Capaian yang sama disimpan untuk setiap
+                    kelas yang kamu ampu pada mapel ini, sehingga rapor tiap
+                    kelas langsung terisi.
+                  </span>
+                </span>
+              </label>
+            )}
 
             <Field
               label={
@@ -1290,7 +1466,11 @@ export default function CapaianKompetensiGuruMapelPage() {
               </button>
               <button
                 type="submit"
-                disabled={saving || myKelasList.length === 0}
+                disabled={
+                  saving ||
+                  myKelasList.length === 0 ||
+                  (!isEditing && targetKelas.length === 0)
+                }
                 className="flex h-10 items-center justify-center gap-2 rounded-xl bg-[#4f46e5] px-5 text-[13px] font-semibold text-white transition hover:bg-[#4338ca] disabled:opacity-50"
               >
                 {saving && (
