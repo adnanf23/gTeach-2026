@@ -2417,7 +2417,8 @@ export default function PenilaianGuruMapelView({
           const toSave = {};
           for (const { kField, value } of values) {
             const cur = existingRec?.[kField];
-            if (cur === undefined || cur === null || cur === -1) {
+            // Nilai di file selalu ditimpa ke record (nilai lama diperbarui).
+            if (value !== cur) {
               toSave[kField] = value;
             } else {
               skippedCount++;
@@ -2507,8 +2508,8 @@ export default function PenilaianGuruMapelView({
   /* ==============================================================
      TEMPLATE & IMPOR NILAI SUMATIF / UJIAN
      Template berisi daftar siswa + kolom nilai yang sudah terisi, supaya
-     guru bisa melengkapi di Excel lalu mengimpornya kembali. Nilai yang sudah
-     ada tidak ditimpa saat impor; hanya kolom kosong yang diisi.
+     guru bisa melengkapi di Excel lalu mengimpornya kembali. Nilai di file
+     menimpa nilai lama saat impor; sel kosong tidak mengubah nilai.
      ============================================================== */
   const nilaiKonteks = (tipe = importNilaiTipeRef.current) => {
     if (tipe === "ujian") {
@@ -2818,7 +2819,7 @@ export default function PenilaianGuruMapelView({
 
       const baris = [];
       let kosong = 0;
-      let duplikat = 0;
+      let ditimpa = 0;
       for (const [tipe, sheet] of [
         ["sumatif", shSumatif],
         ["ujian", shUjian],
@@ -2828,14 +2829,14 @@ export default function PenilaianGuruMapelView({
         if (!ringkas) continue;
         baris.push(...ringkas.baris.map((b) => ({ ...b, tipe })));
         kosong += ringkas.kosong;
-        duplikat += ringkas.duplikat;
+        ditimpa += ringkas.ditimpa;
       }
 
       if (baris.length > 0) {
         setPendingImportNilai({
           baris,
           kosong,
-          duplikat,
+          ditimpa,
           fileName: file.name,
         });
       } else if (!shFormatif) {
@@ -2910,7 +2911,7 @@ export default function PenilaianGuruMapelView({
 
     const baris = [];
     let kosong = 0;
-    let duplikat = 0;
+    let ditimpa = 0;
     for (let r = 4; r <= sheet.rowCount; r++) {
       const row = sheet.getRow(r);
       const namaSiswa = readCellString(row.getCell(2));
@@ -2939,10 +2940,10 @@ export default function PenilaianGuruMapelView({
             : nilaiSumatif[siswa.id]?.[target.id]?.nilai;
         const sudahAda =
           typeof sekarang === "number" && sekarang !== -1 && !isNaN(sekarang);
-        if (sudahAda) {
-          duplikat++;
-          return;
-        }
+        // Nilai sama dengan yang sudah ada -> tidak perlu diimpor.
+        if (sudahAda && sekarang === nilai) return;
+        // Nilai berbeda dari nilai lama -> akan ditimpa.
+        if (sudahAda) ditimpa++;
         baris.push({
           siswaId: siswa.id,
           siswaNama: siswa.nama_siswa,
@@ -2954,7 +2955,7 @@ export default function PenilaianGuruMapelView({
       });
     }
 
-    return { baris, kosong, duplikat };
+    return { baris, kosong, ditimpa };
   }
 
   async function jalankanImportNilai() {
@@ -2988,15 +2989,6 @@ export default function PenilaianGuruMapelView({
         try {
           const existing = nilaiUjian[data.ujianId]?.[data.siswaId];
           const payload = { ...data.fields };
-          if (payload.nilai === undefined) {
-            const adaRapor =
-              typeof existing?.nilai === "number" &&
-              existing.nilai !== -1 &&
-              !isNaN(existing.nilai);
-            if (!adaRapor && typeof payload.nilai_nyata === "number") {
-              payload.nilai = payload.nilai_nyata;
-            }
-          }
           if (existing?.recordId) {
             await db.update("nilai_ujian", existing.recordId, payload, {
               requestKey: null,
@@ -3076,7 +3068,7 @@ export default function PenilaianGuruMapelView({
       setImportNilaiResult({
         tipe: "campuran",
         tersimpan,
-        dilewati: pending.duplikat,
+        ditimpa: pending.ditimpa,
         kosong: pending.kosong,
         errors,
       });
@@ -3853,7 +3845,8 @@ export default function PenilaianGuruMapelView({
           const curFilled = typeof curVal === "number" && curVal !== -1;
 
           if (excelFilled) {
-            if (!curFilled) {
+            // Nilai di file menimpa nilai lama.
+            if (raw !== curVal) {
               payload[kField] = raw;
               hasChange = true;
             } else {
@@ -3928,7 +3921,7 @@ export default function PenilaianGuruMapelView({
         const lm = sc.lm;
 
         if (excelFilled) {
-          if (curFilled) {
+          if (raw === curVal) {
             result.sumatif.skipped++;
             continue;
           }
@@ -4012,13 +4005,14 @@ export default function PenilaianGuruMapelView({
         const ujian = uc.ujian;
 
         if (excelFilled) {
-          if (curFilled) {
+          if (raw === curVal) {
             result.ujian.skipped++;
             continue;
           }
           tasks.push(async () => {
             try {
-              // Derive nilai rapor saat mengisi nilai nyata dan rapor belum ada.
+              // Nilai di file menimpa nilai lama. Saat nilai nyata ASAS diisi
+              // dan nilai rapor masih kosong, rapor ikut menyalin nilai nyata.
               const patch = { [field]: raw };
               if (
                 field === "nilai_nyata" &&
@@ -4721,7 +4715,7 @@ export default function PenilaianGuruMapelView({
                         file,
                         judul: "Import nilai per kelas?",
                         pesan:
-                          "File akan dibaca dan nilai pada setiap sheet dimasukkan ke kelas yang cocok. Nilai kosong di Excel bisa mengosongkan nilai yang sudah ada.",
+                          "File akan dibaca dan nilai pada setiap sheet dimasukkan ke kelas yang cocok. Nilai yang sudah ada akan ditimpa oleh nilai di file; sel kosong mengosongkan nilai.",
                         tombolLabel: "Lanjut import",
                         ringkasan: [
                           `File: ${file.name}`,
@@ -5665,7 +5659,7 @@ export default function PenilaianGuruMapelView({
       <ConfirmDuaLangkah
         open={Boolean(pendingImportNilai)}
         judul="Impor nilai dari file?"
-        pesan="Nilai pada file akan disimpan ke kelas ini. Nilai yang sudah terisi tidak ditimpa."
+        pesan="Nilai pada file akan disimpan ke kelas ini. Nilai yang sudah terisi akan ditimpa dengan nilai di file (termasuk nilai nyata ASAS)."
         tone="red"
         tombolLabel="Lanjut impor"
         sedangProses={importingNilai}
@@ -5674,7 +5668,7 @@ export default function PenilaianGuruMapelView({
             ? [
                 `File: ${pendingImportNilai.fileName}`,
                 `${pendingImportNilai.baris.length} nilai akan diisi`,
-                `${pendingImportNilai.duplikat} dilewati (sudah ada nilai)`,
+                `${pendingImportNilai.ditimpa} nilai lama akan ditimpa`,
                 `${pendingImportNilai.kosong} sel kosong diabaikan`,
                 `Kelas: ${selectedKelas?.nama_kelas || "-"}`,
                 `Mapel: ${mapel?.nama_mapel || "-"}`,
@@ -5690,7 +5684,7 @@ export default function PenilaianGuruMapelView({
         <Modal size="max-w-md" onClose={() => setImportNilaiResult(null)}>
           <ModalHeader
             title="Hasil impor nilai"
-            subtitle="Nilai yang sudah terisi tidak ditimpa."
+            subtitle="Nilai di file menimpa nilai lama yang sudah terisi."
             onClose={() => setImportNilaiResult(null)}
           />
           <div className="space-y-4 overflow-y-auto p-5">
@@ -5702,8 +5696,8 @@ export default function PenilaianGuruMapelView({
               />
               <StatBox
                 tone="amber"
-                value={importNilaiResult.dilewati}
-                label="Dilewati"
+                value={importNilaiResult.ditimpa}
+                label="Nilai lama ditimpa"
               />
               <StatBox
                 tone="slate"
@@ -5931,7 +5925,7 @@ export default function PenilaianGuruMapelView({
         <Modal size="max-w-md" onClose={() => setImportResult(null)}>
           <ModalHeader
             title="Hasil impor nilai formatif"
-            subtitle="Nilai yang sudah terisi tidak ditimpa. Hanya kolom kosong yang diisi."
+            subtitle="Nilai di file menimpa nilai lama; sel kosong tidak mengubah nilai."
             onClose={() => setImportResult(null)}
           />
           <div className="space-y-4 overflow-y-auto p-5">

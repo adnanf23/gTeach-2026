@@ -2177,7 +2177,8 @@ export default function PenilaianMapelPage() {
             }
             continue;
           }
-          if (cur === undefined || cur === null || cur === -1) {
+          // Nilai di file menimpa nilai lama.
+          if (value !== cur) {
             toSave[kField] = value;
           } else {
             result.skipped++;
@@ -2339,7 +2340,8 @@ export default function PenilaianMapelPage() {
           if (val === null) {
             // sudah -1 -> tidak perlu apa-apa; selain itu dikosongkan jadi -1
             if (existing?.recordId && existing.nilai === -1) return;
-          } else if (isFilledNilai(existing?.nilai)) {
+          } else if (existing?.nilai === val) {
+            // Nilai sama -> tidak perlu ditulis ulang; selain itu ditimpa.
             result.skipped++;
             return;
           }
@@ -2483,7 +2485,8 @@ export default function PenilaianMapelPage() {
         tasks.push(async () => {
           const existing = nilaiMap[ujian.id]?.[siswa.id];
           // Kolom nyata dan rapor berbagi satu record — periksa per kolom.
-          if (isFilledNilai(existing?.[field])) {
+          // Nilai di file menimpa nilai lama; nilai sama dilewati.
+          if (existing?.[field] === val) {
             result.skipped++;
             return;
           }
@@ -3954,7 +3957,7 @@ export default function PenilaianMapelPage() {
               <div className="flex items-center gap-2 pt-1">
                 <span className="h-3 w-3 shrink-0 rounded-sm border border-yellow-300 bg-yellow-300" />
                 <span>
-                  Nilai yang sudah ada. Angka ini tidak ditimpa saat impor.
+                  Nilai yang sudah ada. Angka di file akan menimpa bila berbeda.
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -3994,7 +3997,7 @@ export default function PenilaianMapelPage() {
         <Modal size="max-w-lg" onClose={() => setImportResult(null)}>
           <ModalHeader
             title="Hasil impor nilai"
-            subtitle="Sel kosong di Excel menjadi -1 di database (termasuk nilai lama yang dikosongkan). Angka yang sudah ada tidak ditimpa angka lain."
+            subtitle="Sel kosong di Excel menjadi -1 di database. Angka di file menimpa nilai lama bila berbeda."
             onClose={() => setImportResult(null)}
           />
           <div className="space-y-5 overflow-y-auto p-5">

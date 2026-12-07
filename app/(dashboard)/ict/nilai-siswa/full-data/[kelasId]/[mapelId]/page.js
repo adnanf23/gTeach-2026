@@ -1607,11 +1607,33 @@ export default function ICTPenilaianMapelPage() {
           i < lpList.length ? nilaiSumatif[s.id]?.[lpList[i].id]?.nilai : null,
       );
 
+      // Ujian ASAS dipecah dua kolom (NYATA & RAPOR) seperti template guru mapel.
+      const ujianHeaders = [];
+      ujianAktif.forEach((u) => {
+        if (u.jenis_ujian === "asas") {
+          ujianHeaders.push({
+            label: `${u.nama_ujian} (NYATA)`,
+            ujianId: u.id,
+            field: "nilai_nyata",
+          });
+          ujianHeaders.push({
+            label: `${u.nama_ujian} (RAPOR)`,
+            ujianId: u.id,
+            field: "nilai",
+          });
+        } else {
+          ujianHeaders.push({
+            label: u.nama_ujian || "",
+            ujianId: u.id,
+            field: "nilai",
+          });
+        }
+      });
       buildSimpleSheet(
         "UJIAN",
         `TEMPLATE NILAI UJIAN - ${infoMapel}  |  Nama ujian pada header harus sesuai dengan ujian aktif`,
-        ujianAktif.map((u) => u.nama_ujian || ""),
-        (s, i) => nilaiUjian[ujianAktif[i]?.id]?.[s.id]?.nilai,
+        ujianHeaders.map((h) => h.label),
+        (s, i) => nilaiUjian[ujianHeaders[i]?.ujianId]?.[s.id]?.[ujianHeaders[i]?.field],
       );
 
       const buffer = await workbook.xlsx.writeBuffer();
@@ -1776,7 +1798,8 @@ export default function ICTPenilaianMapelPage() {
             }
             continue;
           }
-          if (cur === undefined || cur === null || cur === -1) {
+          // Nilai berbeda -> timpa; nilai sama -> lewati.
+          if (value !== cur) {
             toSave[kField] = value;
           } else {
             result.skipped++;
@@ -1907,7 +1930,8 @@ export default function ICTPenilaianMapelPage() {
           const existing = nilaiMap[siswa.id]?.[lm.id];
           if (val === null) {
             if (existing?.recordId && existing.nilai === -1) return;
-          } else if (isFilledNilai(existing?.nilai)) {
+          } else if (existing?.nilai === val) {
+            // Nilai sama -> lewati; nilai berbeda -> timpa.
             result.skipped++;
             return;
           }
@@ -1960,21 +1984,33 @@ export default function ICTPenilaianMapelPage() {
       if (!ujianMap.has(key)) ujianMap.set(key, u);
     });
     const colUjian = [];
-    const usedUjianIds = new Set();
+    const usedKols = new Set();
     for (const c of columns) {
-      const ujian = ujianMap.get(normText(c.name));
+      // Header ujian ASAS dipecah dua: "<nama> (NYATA)" dan "<nama> (RAPOR)".
+      // Nama lain dianggap kolom nilai rapor biasa.
+      let namaKolom = normText(c.name);
+      let field = "nilai";
+      if (/\(nyata\)$/i.test(namaKolom)) {
+        namaKolom = namaKolom.replace(/\(nyata\)$/i, "").trim();
+        field = "nilai_nyata";
+      } else if (/\(rapor\)$/i.test(namaKolom)) {
+        namaKolom = namaKolom.replace(/\(rapor\)$/i, "").trim();
+        field = "nilai";
+      }
+      const ujian = ujianMap.get(namaKolom);
       if (!ujian) {
         result.errors.push(
           `Ujian "${c.name}" tidak ditemukan / belum aktif untuk kelas ini, kolom dilewati.`,
         );
         continue;
       }
-      if (usedUjianIds.has(ujian.id)) {
+      const kolKey = `${ujian.id}-${field}`;
+      if (usedKols.has(kolKey)) {
         result.errors.push(`Header "${c.name}" duplikat, kolom dilewati.`);
         continue;
       }
-      usedUjianIds.add(ujian.id);
-      colUjian.push({ col: c.col, ujian });
+      usedKols.add(kolKey);
+      colUjian.push({ col: c.col, ujian, field });
     }
     const nilaiMap = JSON.parse(JSON.stringify(nilaiUjian || {}));
     const tasks = [];
@@ -1991,7 +2027,7 @@ export default function ICTPenilaianMapelPage() {
         );
         continue;
       }
-      for (const { col, ujian } of colUjian) {
+      for (const { col, ujian, field } of colUjian) {
         let val = readCellNumber(row.getCell(col));
         if (val !== null && isNaN(val)) val = null;
         if (val !== null && (val < 0 || val > 100)) {
@@ -2000,37 +2036,47 @@ export default function ICTPenilaianMapelPage() {
           );
           val = null;
         }
-        const nilaiBaru = val === null ? -1 : val;
+        if (val === null) continue;
         tasks.push(async () => {
           const existing = nilaiMap[ujian.id]?.[siswa.id];
-          if (val === null) {
-            if (existing?.recordId && existing.nilai === -1) return;
-          } else if (isFilledNilai(existing?.nilai)) {
+          // Nilai sama -> lewati; nilai berbeda -> timpa (per kolom).
+          if (existing?.[field] === val) {
             result.skipped++;
             return;
           }
           try {
+            const payload = { [field]: val };
+            // Nilai rapor ASAS yang belum ada ikut menyalin nilai nyata.
+            if (field === "nilai_nyata" && !isFilledNilai(existing?.nilai)) {
+              payload.nilai = val;
+            }
             let saved;
             if (existing?.recordId) {
-              saved = await db.update("nilai_ujian", existing.recordId,
-                  { nilai: nilaiBaru },
-                  { requestKey: null },);
+              saved = await db.update(
+                "nilai_ujian",
+                existing.recordId,
+                payload,
+                { requestKey: null },
+              );
             } else {
-              saved = await db.create("nilai_ujian", {
+              saved = await db.create(
+                "nilai_ujian",
+                {
                   siswa_id: siswa.id,
                   pengaturan_ujian_id: ujian.id,
                   mapel_id: mapelId,
-                  nilai: nilaiBaru,
+                  ...payload,
                 },
-                { requestKey: null },);
+                { requestKey: null },
+              );
             }
             if (!nilaiMap[ujian.id]) nilaiMap[ujian.id] = {};
             nilaiMap[ujian.id][siswa.id] = {
+              ...(nilaiMap[ujian.id][siswa.id] || {}),
               recordId: saved.id,
-              nilai: nilaiBaru,
+              ...payload,
             };
-            if (val === null) result.empty++;
-            else result.saved++;
+            result.saved++;
           } catch (err) {
             result.errors.push(
               `Baris ${rowNum} "${ujian.nama_ujian}": ${err?.message || "gagal menyimpan"}`,
