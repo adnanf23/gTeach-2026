@@ -8,7 +8,7 @@ import {
 } from "@/actions/ict-ec2-logs.action";
 import { getServerLogSummary } from "@/actions/ict-server-logs.action";
 import { useVisibleInterval } from "@/lib/use-visible-interval";
-import { loadExcelJS } from "@/lib/lazy-libs";
+import { loadExcelJS, loadJsPDF, loadToPng } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
 import { namaFile } from "@/lib/nama-file";
 
@@ -300,7 +300,10 @@ export default function SummaryPage() {
   const [error, setError] = useState("");
   const [auto, setAuto] = useState(true);
   const [updatedAt, setUpdatedAt] = useState(null);
+  // false = tidak sedang ekspor; "xlsx" | "png" | "pdf" = ekspor yang berjalan.
   const [exporting, setExporting] = useState(false);
+  // Area yang ditangkap untuk PNG/PDF (tanpa toolbar tombol).
+  const ringkasanRef = useRef(null);
 
   const reqId = useRef(0);
 
@@ -339,11 +342,104 @@ export default function SummaryPage() {
   useVisibleInterval(load, REFRESH_MS, auto);
 
   const handleDownload = async () => {
-    setExporting(true);
+    setExporting("xlsx");
     try {
       await buildWorkbook({ data, status, pbSummary, journal, access, nginxErr });
     } catch (e) {
       setError(e.message || "Gagal membuat file Excel.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // Simpan tampilan ringkasan sebagai PNG. Elemen yang ditangkap adalah
+  // #ringkasan-server (tanpa tombol toolbar), dengan latar putih eksplisit
+  // supaya hasilnya tidak transparan.
+  const handleDownloadPng = async () => {
+    const node = ringkasanRef.current;
+    if (!node) return;
+    setExporting("png");
+    try {
+      const toPng = await loadToPng();
+      const dataUrl = await toPng(node, {
+        pixelRatio: 2,
+        backgroundColor: "#ffffff",
+        cacheBust: true,
+      });
+
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = namaFile("ringkasan-server", { ext: "png" });
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (e) {
+      setError(e.message || "Gagal membuat gambar PNG.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // Simpan sebagai PDF A4. Konten dipotong per tinggi halaman supaya tidak
+  // terentang/terdistorsi seperti kalau seluruh tinggi dipaksa ke satu halaman.
+  const handleDownloadPdf = async () => {
+    const node = ringkasanRef.current;
+    if (!node) return;
+    setExporting("pdf");
+    try {
+      const [toPng, jsPDF] = await Promise.all([loadToPng(), loadJsPDF()]);
+
+      const dataUrl = await toPng(node, {
+        pixelRatio: 2,
+        backgroundColor: "#ffffff",
+        cacheBust: true,
+      });
+
+      const img = new Image();
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = dataUrl;
+      });
+
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+        compress: true,
+      });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const margin = 8;
+      const contentW = pageW - margin * 2;
+      const contentH = pageH - margin * 2;
+      // Tinggi gambar (mm) bila diskalakan selebar area cetak.
+      const imgH = (img.height / img.width) * contentW;
+
+      let remaining = imgH;
+      let offset = 0;
+      while (remaining > 0.01) {
+        const sliceH = Math.min(contentH, remaining);
+        pdf.addImage(
+          dataUrl,
+          "PNG",
+          margin,
+          margin - offset,
+          contentW,
+          imgH,
+          undefined,
+          "FAST",
+          // Potong bagian di luar area cetak halaman ini.
+          { top: offset, bottom: Math.max(0, imgH - offset - sliceH) },
+        );
+        remaining -= sliceH;
+        offset += sliceH;
+        if (remaining > 0.01) pdf.addPage("a4", "portrait");
+      }
+
+      pdf.save(namaFile("ringkasan-server", { ext: "pdf" }));
+    } catch (e) {
+      setError(e.message || "Gagal membuat PDF.");
     } finally {
       setExporting(false);
     }
@@ -384,11 +480,27 @@ export default function SummaryPage() {
           </button>
           <button
             type="button"
+            onClick={handleDownloadPng}
+            disabled={Boolean(exporting) || !data}
+            className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {exporting === "png" ? "PNG…" : "PNG"}
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            disabled={Boolean(exporting) || !data}
+            className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {exporting === "pdf" ? "PDF…" : "PDF"}
+          </button>
+          <button
+            type="button"
             onClick={handleDownload}
-            disabled={exporting || !data}
+            disabled={Boolean(exporting) || !data}
             className="cursor-pointer rounded-lg bg-gray-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {exporting ? "Menyiapkan…" : "Download Excel"}
+            {exporting === "xlsx" ? "Menyiapkan…" : "Excel"}
           </button>
         </div>
       </header>
@@ -408,7 +520,7 @@ export default function SummaryPage() {
       )}
 
       {data && (
-        <>
+        <div ref={ringkasanRef} className="space-y-5 bg-white">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <MetricCard
               label="CPU"
@@ -622,7 +734,7 @@ export default function SummaryPage() {
             monitor agent dan dari log PocketBase. File Excel berisi 6 sheet
             sesuai bagian di atas.
           </p>
-        </>
+        </div>
       )}
     </div>
   );

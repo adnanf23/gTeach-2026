@@ -2,10 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { pb } from "@/lib/pocketbase";
-import {
-  getSystemLogCounts,
-  getLogCounts,
-} from "@/actions/ict-system-logs.action";
+import { getLogComparison } from "@/actions/ict-system-logs.action";
 import { cacheIncomingLog, seedCache } from "@/lib/system-log-cache";
 
 // =========================================================
@@ -426,99 +423,72 @@ export default function LogStatistikPage() {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // true kalau sebagian bucket gagal dihitung (server sedang sibuk).
+  const [partial, setPartial] = useState(false);
   const [generatedAt, setGeneratedAt] = useState(null);
 
   const reqId = useRef(0);
 
   // ── Ambil data perbandingan ──────────────────────────────────────────────
+  // Satu permintaan untuk seluruh bucket. Sebelumnya halaman mengirim 24
+  // (minggu) / 70 (bulan) query hitungan terpisah ke PocketBase — di server
+  // produksi itu memicu OOM dan "Something went wrong".
   const fetchData = useCallback(
-    async (nextMode, { refreshSummary = true } = {}) => {
+    async (nextMode) => {
       const id = ++reqId.current;
       const built = buildComparison(nextMode);
       setLoading(true);
       setError(null);
 
-      const iso = (d) => d.toISOString();
-      const ranges = [
-        ...built.pairs.flatMap((p) => [
-          { key: `cur:${p.key}`, start: iso(p.curStart), end: iso(p.curEnd) },
-          {
-            key: `prev:${p.key}`,
-            start: iso(p.prevStart),
-            end: iso(p.prevEnd),
-          },
-        ]),
-        {
-          key: "total:cur",
-          start: iso(built.curRange.start),
-          end: iso(built.curRange.end),
-        },
-        {
-          key: "total:prev",
-          start: iso(built.prevRange.start),
-          end: iso(built.prevRange.end),
-        },
-        ...TYPE_META.flatMap((t) => [
-          {
-            key: `typecur:${t.key}`,
-            start: iso(built.curRange.start),
-            end: iso(built.curRange.end),
-            type: t.key,
-          },
-          {
-            key: `typeprev:${t.key}`,
-            start: iso(built.prevRange.start),
-            end: iso(built.prevRange.end),
-            type: t.key,
-          },
-        ]),
-      ];
+      // Kirim waktu LOKAL apa adanya (bukan toISOString). buildComparison
+      // memakai tanggal lokal (Senin 00:00 dst). toISOString menggeser ke UTC
+      // (+7 jam di WIB) sehingga batas hari bisa meleset satu hari dan label
+      // periode menjadi salah (mis. "7/12 – 7/12").
+      const toLocal = (d) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+          d.getDate(),
+        ).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(
+          d.getMinutes(),
+        ).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}.000Z`;
+      const iso = toLocal;
 
       try {
-        const [countRes, allRes] = await Promise.all([
-          getLogCounts(ranges),
-          refreshSummary ? getSystemLogCounts() : { totalAll: null },
-        ]);
+        const res = await getLogComparison({
+          curStart: iso(built.curRange.start),
+          curEnd: iso(built.curRange.end),
+          prevStart: iso(built.prevRange.start),
+          prevEnd: iso(built.prevRange.end),
+        });
 
         if (id !== reqId.current) return;
-        if (countRes.error) {
-          console.error("Gagal mengambil statistik log:", countRes.error);
-          setError(countRes.error);
+        if (res.error) {
+          console.error("Gagal mengambil statistik log:", res.error);
+          setError(res.error);
           return;
         }
 
-        const c = countRes.counts;
-        const pick = (prefix) =>
-          Object.fromEntries(
-            Object.entries(c)
-              .filter(([k]) => k.startsWith(prefix))
-              .map(([k, v]) => [k.slice(prefix.length), v]),
-          );
-
-        setReport(built);
-        setCounts((prev) => ({
-          cur: pick("cur:"),
-          prev: pick("prev:"),
-          typesCur: pick("typecur:"),
-          typesPrev: pick("typeprev:"),
-          totalCur: c["total:cur"] || 0,
-          totalPrev: c["total:prev"] || 0,
-          totalAll:
-            allRes && !allRes.error && allRes.totalAll !== null
-              ? allRes.totalAll
-              : prev.totalAll,
-        }));
-
-        // Simpan angka hasil query ke cache supaya log realtime berikutnya
-        // hanya menambah di atas nilai ini, tanpa query ulang.
-        seedCache({
-          totalAll:
-            allRes && !allRes.error && allRes.totalAll !== null
-              ? allRes.totalAll
-              : undefined,
-          typeCounts: pick("typecur:"),
+        // Petakan bucket kembali ke key milik halaman (d0, d1, ...).
+        const cur = {};
+        const prev = {};
+        built.pairs.forEach((p, i) => {
+          const b = res.buckets[i];
+          cur[p.key] = b?.cur || 0;
+          prev[p.key] = b?.prev || 0;
         });
 
+        setReport(built);
+        setCounts({
+          cur,
+          prev,
+          typesCur: res.typesCur || {},
+          typesPrev: res.typesPrev || {},
+          totalCur: res.totalCur || 0,
+          totalPrev: res.totalPrev || 0,
+          totalAll: res.totalCur || 0,
+        });
+
+        seedCache({ typeCounts: res.typesCur || {} });
+        setPartial(Boolean(res.partial));
         setGeneratedAt(new Date());
       } catch (e) {
         console.error("Gagal mengambil statistik log:", e);
@@ -758,6 +728,17 @@ export default function LogStatistikPage() {
           </span>
         </p>
       </div>
+
+      {partial && !error && (
+        <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-[12.5px] leading-relaxed text-amber-800 ring-1 ring-inset ring-amber-200">
+          <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            Sebagian angka gagal dihitung karena server log sedang sibuk
+            (PocketBase kemungkinan restart). Angka di bawah bisa lebih kecil
+            dari sebenarnya — muat ulang untuk hasil lengkap.
+          </span>
+        </div>
+      )}
 
       {error ? (
         <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">

@@ -21,3 +21,7 @@ export async function getSystemLogUser(userId) {
 export async function getLogCounts(ranges) {
   return ictSystemLogsService.getLogCounts(ranges);
 }
+
+export async function getLogComparison(params) {
+  return ictSystemLogsService.getLogComparison(params);
+}

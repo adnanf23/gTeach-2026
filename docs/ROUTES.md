@@ -98,7 +98,9 @@ Guru walikelas + guru pendamping.
 | `/guru-mapel/daftar-kelas/[id]` | Detail kelas |
 | `/guru-mapel/harian/absensi` | Absensi |
 | `/guru-mapel/harian/agenda` | Agenda mengajar |
-| `/guru-mapel/harian/penilaian` | Input nilai (**5340 ln, halaman terbesar**) |
+| `/guru-mapel/harian/penilaian` | Penilaian step 1 — pilih mapel |
+| `/guru-mapel/harian/penilaian/[plotingId]` | Penilaian step 2 — pilih kelas |
+| `/guru-mapel/harian/penilaian/[plotingId]/[kelasId]` | Penilaian step 3 — input nilai |
 | `/guru-mapel/profile` | Profil |
 
 ## wali-murid (`app/(dashboard)/wali-murid/`)

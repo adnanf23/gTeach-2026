@@ -57,9 +57,11 @@ Peta rute lengkap (77 `page.js`, per role, + ukuran tiap halaman): **`docs/ROUTE
 baca file itu saat butuh tahu path halaman; tidak perlu buka `page.js` satu-satu.
 
 Ringkas: `admin/*` (23 rute) dan `ict/*` (25 rute) sebagian besar duplikat (parity wajib
-dijaga); `walikelas/*` 16 rute; `guru-mapel/*` 7; `wali-murid/*` 3. Halaman terbesar:
-`guru-mapel/harian/penilaian` 5340 ln, `walikelas/nilai/penilaian/[id]` 4065,
-`ict/nilai-siswa/full-data/[kelasId]/[mapelId]` 3598, `admin/rapor/print` 2582.
+dijaga); `walikelas/*` 16 rute; `guru-mapel/*` 9; `wali-murid/*` 3. Halaman terbesar:
+`walikelas/nilai/penilaian/[id]` 4065, `ict/nilai-siswa/full-data/[kelasId]/[mapelId]` 3598,
+`admin/rapor/print` 2582. Penilaian guru mapel sudah dipecah 3 rute
+(`penilaian`, `penilaian/[plotingId]`, `penilaian/[plotingId]/[kelasId]`) yang berbagi satu
+komponen `PenilaianGuruMapelView.js` (step mapel → kelas → penilaian).
 
 ### components/
 | Path | Isi |

@@ -917,16 +917,20 @@ export default function PenilaianMapelPage() {
   async function handleSaveFormatif(siswaId, tpId, kField, rawValue) {
     const cellKey = `f-${siswaId}-${tpId}-${kField}`;
     const existing = nilaiFormatif[siswaId]?.[tpId];
-    const nilaiValue = rawValue === "" ? -1 : Number(rawValue);
+    const kosong =
+      rawValue === "" || rawValue === null || rawValue === undefined;
+    const nilaiValue = kosong ? -1 : Number(rawValue);
 
     if (
-      nilaiValue !== -1 &&
+      !kosong &&
       (Number.isNaN(nilaiValue) || nilaiValue < 0 || nilaiValue > 100)
     ) {
       setCellStatus((prev) => ({ ...prev, [cellKey]: "error" }));
       return;
     }
-    if (existing?.[kField] === nilaiValue) return;
+    // Dikosongkan tanpa record: tidak perlu membuat record bernilai -1.
+    if (!existing?.recordId && kosong) return;
+    if ((existing?.[kField] ?? -1) === nilaiValue) return;
 
     setCellStatus((prev) => ({ ...prev, [cellKey]: "saving" }));
     try {
@@ -1079,17 +1083,20 @@ export default function PenilaianMapelPage() {
   async function handleSaveSumatif(siswaId, lpId, rawValue) {
     const cellKey = `s-${siswaId}-${lpId}`;
     const existing = nilaiSumatif[siswaId]?.[lpId];
-    const nilaiValue = rawValue === "" ? null : Number(rawValue);
+    const kosong =
+      rawValue === "" || rawValue === null || rawValue === undefined;
+    const nilaiValue = kosong ? -1 : Number(rawValue);
 
     if (
-      nilaiValue !== null &&
+      !kosong &&
       (Number.isNaN(nilaiValue) || nilaiValue < 0 || nilaiValue > 100)
     ) {
       setCellStatus((prev) => ({ ...prev, [cellKey]: "error" }));
       return;
     }
-    if (nilaiValue === null) return;
-    if (existing?.nilai === nilaiValue) return;
+    // Dikosongkan tanpa record: tidak perlu membuat record bernilai -1.
+    if (!existing?.recordId && kosong) return;
+    if ((existing?.nilai ?? -1) === nilaiValue) return;
 
     setCellStatus((prev) => ({ ...prev, [cellKey]: "saving" }));
     try {
@@ -1158,17 +1165,20 @@ export default function PenilaianMapelPage() {
     if (!selectedUjianId) return;
     const cellKey = `u-${selectedUjianId}-${siswaId}-${field}`;
     const existing = nilaiUjian[selectedUjianId]?.[siswaId];
-    const nilaiValue = rawValue === "" ? null : Number(rawValue);
+    const kosong =
+      rawValue === "" || rawValue === null || rawValue === undefined;
+    const nilaiValue = kosong ? -1 : Number(rawValue);
 
     if (
-      nilaiValue !== null &&
+      !kosong &&
       (Number.isNaN(nilaiValue) || nilaiValue < 0 || nilaiValue > 100)
     ) {
       setCellStatus((prev) => ({ ...prev, [cellKey]: "error" }));
       return;
     }
-    if (nilaiValue === null) return;
-    if (existing?.[field] === nilaiValue) return;
+    // Dikosongkan tanpa record: tidak perlu membuat record bernilai -1.
+    if (!existing?.recordId && kosong) return;
+    if ((existing?.[field] ?? -1) === nilaiValue) return;
 
     // Nilai rapor otomatis menyalin nilai nyata saat pertama diisi. Saat nilai
     // nyata dikoreksi, nilai rapor hanya ikut turun kalau belum pernah di-up.
@@ -3103,6 +3113,8 @@ export default function PenilaianMapelPage() {
   if (selectedUjianId) {
     siswaList.forEach((s) => {
       ujianCellStatus[`u-${selectedUjianId}-${s.id}-nilai`] =
+        cellStatus[`u-${s.id}`];
+      ujianCellStatus[`u-${selectedUjianId}-${s.id}-nilai_nyata`] =
         cellStatus[`u-${s.id}`];
     });
   }

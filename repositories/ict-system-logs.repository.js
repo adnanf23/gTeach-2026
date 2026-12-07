@@ -34,6 +34,10 @@ export async function countLogs({ filter, fields }) {
   });
 }
 
+// Catatan: jangan menambah helper yang mengambil ribuan record untuk statistik.
+// Terukur di server produksi: 60.000 record butuh ~22 detik dan satu halaman
+// statistik pernah menggantung 83 detik. Gunakan countLogs per rentang.
+
 // Ambil satu user untuk melengkapi relasi (expand) log yang masuk lewat realtime.
 export async function findUserById(userId) {
   const pb = await getServerPb();

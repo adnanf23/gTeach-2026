@@ -956,9 +956,11 @@ export default function ICTPenilaianMapelPage() {
     }
   }
   // ================= SIMPAN UJIAN =================
-  async function handleSaveUjian(siswaId, rawValue) {
+  // `field` membedakan dua kolom pada ujian ASAS: "nilai_nyata" (angka asli,
+  // tidak dipakai hitungan rapor) dan "nilai" (nilai rapor).
+  async function handleSaveUjian(siswaId, rawValue, field = "nilai") {
     if (!selectedUjianId) return;
-    const cellKey = `u-${siswaId}`;
+    const cellKey = `u-${selectedUjianId}-${siswaId}-${field}`;
     const existing = nilaiUjian[selectedUjianId]?.[siswaId];
     const kosong =
       rawValue === "" || rawValue === null || rawValue === undefined;
@@ -973,29 +975,55 @@ export default function ICTPenilaianMapelPage() {
     }
 
     if (!existing?.recordId && kosong) return;
-    if ((existing?.nilai ?? -1) === nilaiValue) return;
+    if ((existing?.[field] ?? -1) === nilaiValue) return;
+
+    // Nilai rapor otomatis menyalin nilai nyata saat pertama diisi. Saat nilai
+    // nyata dikoreksi, nilai rapor hanya ikut turun kalau belum pernah di-up.
+    const payload = { [field]: nilaiValue };
+    const patch = { [field]: nilaiValue };
+    const nyataLama =
+      typeof existing?.nilai_nyata === "number" ? existing.nilai_nyata : null;
+    const raporLama =
+      typeof existing?.nilai === "number" ? existing.nilai : null;
+
+    if (field === "nilai_nyata") {
+      if (raporLama === null || raporLama === -1 || raporLama === nyataLama) {
+        payload.nilai = nilaiValue;
+        patch.nilai = nilaiValue;
+      }
+    } else if (nyataLama === null || nyataLama === -1) {
+      payload.nilai_nyata = nilaiValue;
+      patch.nilai_nyata = nilaiValue;
+    }
 
     setCellStatus((prev) => ({ ...prev, [cellKey]: "saving" }));
     try {
       let saved;
       if (existing?.recordId) {
-        saved = await db.update("nilai_ujian", existing.recordId,
-            { nilai: nilaiValue },
-            { requestKey: null },);
+        saved = await db.update("nilai_ujian", existing.recordId, payload, {
+          requestKey: null,
+        });
       } else {
-        saved = await db.create("nilai_ujian", {
+        saved = await db.create(
+          "nilai_ujian",
+          {
             siswa_id: siswaId,
             pengaturan_ujian_id: selectedUjianId,
             mapel_id: mapelId,
-            nilai: nilaiValue,
+            ...payload,
           },
-          { requestKey: null },);
+          { requestKey: null },
+        );
       }
       setNilaiUjian((prev) => ({
         ...prev,
         [selectedUjianId]: {
           ...prev[selectedUjianId],
-          [siswaId]: { recordId: saved.id, nilai: nilaiValue },
+          [siswaId]: {
+            ...(prev[selectedUjianId]?.[siswaId] || {}),
+            ...patch,
+            recordId: saved.id,
+          },
         },
       }));
       setCellStatus((prev) => ({ ...prev, [cellKey]: "saved" }));
@@ -2457,7 +2485,10 @@ export default function ICTPenilaianMapelPage() {
   const ujianCellStatus = { ...cellStatus };
   if (selectedUjianId) {
     siswaList.forEach((s) => {
-      ujianCellStatus[`u-${selectedUjianId}-${s.id}`] = cellStatus[`u-${s.id}`];
+      ujianCellStatus[`u-${selectedUjianId}-${s.id}-nilai`] =
+        cellStatus[`u-${s.id}`];
+      ujianCellStatus[`u-${selectedUjianId}-${s.id}-nilai_nyata`] =
+        cellStatus[`u-${s.id}`];
     });
   }
 
@@ -2970,8 +3001,8 @@ export default function ICTPenilaianMapelPage() {
                       ujianList={ujianTerpilih ? [ujianTerpilih] : []}
                       nilai={nilaiUjian}
                       cellStatus={ujianCellStatus}
-                      onSave={(siswaId, ujianId, rawValue) =>
-                        handleSaveUjian(siswaId, rawValue)
+                      onSave={(siswaId, ujianId, rawValue, field) =>
+                        handleSaveUjian(siswaId, rawValue, field)
                       }
                     />
                   </div>
