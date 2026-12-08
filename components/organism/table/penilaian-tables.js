@@ -133,6 +133,11 @@ export function NilaiInput({
         max={100}
         step="0.1"
         disabled={disabled}
+        // `key` berubah saat nilai berasal dari luar (mis. "Pulihkan" atau
+        // import) supaya input di-remount dan menampilkan nilai terbaru.
+        // Saat guru mengetik, parent baru memperbarui `value` setelah blur,
+        // sehingga remount tidak mengganggu ketikan.
+        key={empty ? "kosong" : String(value)}
         defaultValue={empty ? "" : value}
         placeholder="–"
         onFocus={(e) => e.target.select()}

@@ -195,7 +195,7 @@ const CARD =
   "rounded-3xl bg-white shadow-[0_4px_24px_rgba(79,70,229,0.06)] ring-1 ring-slate-100";
 
 const BTN =
-  "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-center text-xs font-semibold leading-tight transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50 sm:whitespace-nowrap";
 const BTN_PRIMARY = `${BTN} bg-indigo-600 text-white shadow-md shadow-indigo-200 hover:bg-indigo-700`;
 const BTN_OUTLINE = `${BTN} bg-slate-50 text-slate-700 ring-1 ring-slate-200 hover:bg-white hover:text-indigo-600`;
 const BTN_GHOST = `${BTN} text-slate-500 hover:bg-slate-100`;
@@ -203,9 +203,9 @@ const BTN_DANGER = `${BTN} bg-red-600 text-white shadow-md shadow-red-200 hover:
 
 // Group button: beberapa tombol menyatu dalam satu kapsul
 const GROUP =
-  "inline-flex items-center divide-x divide-slate-200 overflow-hidden rounded-xl bg-slate-50 ring-1 ring-slate-200";
+  "col-span-2 flex w-full items-stretch divide-x divide-slate-200 overflow-hidden rounded-xl bg-slate-50 ring-1 ring-slate-200 sm:inline-flex sm:w-auto";
 const GBTN =
-  "inline-flex h-9 items-center gap-1.5 px-3.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-white hover:text-indigo-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1 overflow-hidden whitespace-nowrap px-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-white hover:text-indigo-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:gap-1.5 sm:px-3.5 sm:text-xs";
 
 const INPUT =
   "h-9 rounded-xl bg-white px-3 text-sm text-slate-700 ring-1 ring-slate-200 transition focus:outline-none focus:ring-2 focus:ring-indigo-400";
@@ -380,11 +380,15 @@ function Modal({ onClose, size = "max-w-md", children }) {
 
 function ModalHeader({ title, subtitle, onClose, disabled }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+    <div className="flex flex-shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5 sm:py-4">
       <div className="min-w-0">
-        <h3 className="text-base font-bold text-slate-800">{title}</h3>
+        <h3 className="text-sm font-bold text-slate-800 sm:text-base">
+          {title}
+        </h3>
         {subtitle && (
-          <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
+          <p className="mt-0.5 text-[11.5px] text-slate-500 sm:text-xs">
+            {subtitle}
+          </p>
         )}
       </div>
       {onClose && (
@@ -404,9 +408,11 @@ function ModalHeader({ title, subtitle, onClose, disabled }) {
 
 function ModalFooter({ left, children }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-white px-5 py-3">
+    <div className="flex flex-shrink-0 flex-col gap-2 border-t border-slate-100 bg-white px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5">
       <div className="min-w-0 text-xs text-slate-500">{left}</div>
-      <div className="flex shrink-0 gap-2">{children}</div>
+      <div className="flex shrink-0 gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
+        {children}
+      </div>
     </div>
   );
 }
@@ -465,7 +471,11 @@ function SectionHeader({ title, description, children }) {
         )}
       </div>
       {children && (
-        <div className="flex flex-wrap items-center gap-2">{children}</div>
+        // Di HP tombol disusun grid 2 kolom supaya lebar & jaraknya seragam;
+        // di layar lebar kembali berjajar dalam satu baris.
+        <div className="grid grid-cols-2 gap-2 [&>*]:min-w-0 [&>*:last-child:nth-child(odd)]:col-span-2 sm:flex sm:flex-wrap sm:items-center">
+          {children}
+        </div>
       )}
     </div>
   );
@@ -3480,7 +3490,8 @@ export default function PenilaianMapelPage() {
                 {importInner}
                 <button onClick={openScanModal} className={GBTN}>
                   <Icon name="camera" />
-                  Upload scan
+                  <span className="sm:hidden">Scan</span>
+                  <span className="hidden sm:inline">Upload scan</span>
                 </button>
               </div>
 

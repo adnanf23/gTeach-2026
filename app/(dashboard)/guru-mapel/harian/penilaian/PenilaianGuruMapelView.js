@@ -264,9 +264,9 @@ async function runPool(tasks, limit = 6) {
 const CARD = "rounded-2xl border border-slate-200 bg-white shadow-sm";
 
 const BTN =
-  "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50";
-const BTN_PRIMARY = `${BTN} bg-indigo-600 text-white hover:bg-indigo-700`;
-const BTN_OUTLINE = `${BTN} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`;
+  "inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-center text-xs font-semibold leading-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50 sm:whitespace-nowrap";
+const BTN_PRIMARY = `${BTN} bg-indigo-600 text-white shadow-sm shadow-indigo-200 hover:bg-indigo-700`;
+const BTN_OUTLINE = `${BTN} bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-100`;
 const BTN_GHOST = `${BTN} text-slate-600 hover:bg-slate-100`;
 const BTN_DANGER = `${BTN} bg-red-600 text-white hover:bg-red-700`;
 
@@ -352,11 +352,11 @@ function Modal({ onClose, size = "max-w-md", children }) {
 
 function ModalHeader({ title, subtitle, onClose, disabled }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+    <div className="flex flex-shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5 sm:py-4">
       <div className="min-w-0">
-        <h3 className="text-base font-bold text-slate-800">{title}</h3>
+        <h3 className="text-sm font-bold text-slate-800 sm:text-base">{title}</h3>
         {subtitle && (
-          <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
+          <p className="mt-0.5 text-[11.5px] text-slate-500 sm:text-xs">{subtitle}</p>
         )}
       </div>
       {onClose && (
@@ -376,9 +376,9 @@ function ModalHeader({ title, subtitle, onClose, disabled }) {
 
 function ModalFooter({ left, children }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-5 py-3">
+    <div className="flex flex-shrink-0 flex-col gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5">
       <div className="min-w-0 text-xs text-slate-500">{left}</div>
-      <div className="flex shrink-0 gap-2">{children}</div>
+      <div className="flex shrink-0 gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">{children}</div>
     </div>
   );
 }
@@ -437,7 +437,11 @@ function SectionHeader({ title, description, children }) {
         )}
       </div>
       {children && (
-        <div className="flex flex-wrap items-center gap-2">{children}</div>
+        // Di HP tombol disusun grid 2 kolom supaya lebar & jaraknya seragam;
+        // di layar lebar kembali berjajar dalam satu baris.
+        <div className="grid grid-cols-2 gap-2 [&>*]:min-w-0 [&>*:last-child:nth-child(odd)]:col-span-2 sm:flex sm:flex-wrap sm:items-center sm:[&>*]:col-span-1">
+          {children}
+        </div>
       )}
     </div>
   );
@@ -653,6 +657,14 @@ export default function PenilaianGuruMapelView({
   const [importKelasProgress, setImportKelasProgress] = useState("");
   const [importKelasResult, setImportKelasResult] = useState(null);
   const importKelasRef = useRef(null);
+
+  // KONFIRMASI HAPUS: sel kosong di file padahal nilai DB ada. Aksi kosong (-1)
+  // ditunda sampai guru memilih, agar import create/update tidak tercampur.
+  // { items: [{tipe,koleksi,recordId,field,kolom_id,kolom_nama,siswa_id,
+  //            kelas_id,mapel_id,nilai_lama,recordMapId,siswaNama}],
+  //   onSelesai: fn(totalDikosongkan) }
+  const [pendingKosongImport, setPendingKosongImport] = useState(null);
+  const [memprosesKosong, setMemprosesKosong] = useState(false);
 
   // TEMPLATE & IMPORT (per kelas di step 3)
   const [showTemplateDialog, setShowTemplateDialog] = useState(false);
@@ -1180,6 +1192,101 @@ export default function PenilaianGuruMapelView({
     )
       .then(() => setRiwayatVersion((v) => v + 1))
       .catch(() => {});
+  }
+
+  // ================= KOSONGKAN NILAI (KONFIRMASI TERPISAH) =================
+  // Dipakai impor: sel kosong di file padahal nilai DB ada. Create/update
+  // dijalankan lebih dulu; pengosongan (-1) menunggu persetujuan guru.
+  async function eksekusiKosongkan(items) {
+    const okItems = [];
+    for (const it of items) {
+      try {
+        await db.update(it.koleksi, it.recordId, { [it.field]: -1 }, {
+          requestKey: null,
+        });
+        okItems.push(it);
+      } catch (err) {
+        console.error("Gagal mengosongkan nilai:", err?.response?.data || err);
+      }
+    }
+    if (okItems.length > 0) {
+      catatRiwayat(
+        okItems.map((it) => ({
+          tipe: it.tipe,
+          aksi: "ubah",
+          siswa_id: it.siswa_id,
+          kelas_id: it.kelas_id,
+          mapel_id: it.mapel_id,
+          kolom_id: it.kolom_id,
+          kolom_nama: it.kolom_nama,
+          field: it.field,
+          nilai_lama: it.nilai_lama,
+          nilai_baru: -1,
+          record_id: it.recordId,
+        })),
+      );
+    }
+    return okItems;
+  }
+
+  async function konfirmasiKosongImport() {
+    const p = pendingKosongImport;
+    if (!p) return;
+    setMemprosesKosong(true);
+    try {
+      const ok = await eksekusiKosongkan(p.items);
+      // Samakan state tampilan dengan DB tanpa perlu reload penuh.
+      ok.forEach((it) => {
+        if (it.tipe === "formatif") {
+          setNilaiFormatif((prev) => {
+            const rec = prev[it.siswa_id]?.[it.kolom_id];
+            if (!rec) return prev;
+            return {
+              ...prev,
+              [it.siswa_id]: {
+                ...prev[it.siswa_id],
+                [it.kolom_id]: { ...rec, [it.field]: -1 },
+              },
+            };
+          });
+        } else if (it.tipe === "sumatif") {
+          setNilaiSumatif((prev) => {
+            const rec = prev[it.siswa_id]?.[it.kolom_id];
+            if (!rec) return prev;
+            return {
+              ...prev,
+              [it.siswa_id]: {
+                ...prev[it.siswa_id],
+                [it.kolom_id]: { ...rec, nilai: -1 },
+              },
+            };
+          });
+        } else if (it.tipe === "ujian") {
+          setNilaiUjian((prev) => {
+            const rec = prev[it.kolom_id]?.[it.siswa_id];
+            if (!rec) return prev;
+            return {
+              ...prev,
+              [it.kolom_id]: {
+                ...prev[it.kolom_id],
+                [it.siswa_id]: { ...rec, [it.field]: -1 },
+              },
+            };
+          });
+        }
+      });
+      p.onSelesai?.(ok.length);
+      showToast(`${ok.length} nilai dikosongkan`, "success");
+    } finally {
+      setMemprosesKosong(false);
+      setPendingKosongImport(null);
+    }
+  }
+
+  function batalkanKosongImport() {
+    const p = pendingKosongImport;
+    setPendingKosongImport(null);
+    p?.onBatal?.();
   }
 
   // ================= TAMBAH TP =================
@@ -2339,6 +2446,8 @@ export default function PenilaianGuruMapelView({
       let savedCount = 0;
       let skippedCount = 0;
       const errors = [];
+      // Sel kosong yang menimpa nilai lama (formatif) → konfirmasi terpisah.
+      const kosongItems = [];
 
       const lastRow = sheet.actualRowCount || sheet.rowCount;
 
@@ -2374,9 +2483,15 @@ export default function PenilaianGuruMapelView({
         }
 
         const byTp = new Map();
+        const kosongByTp = new Map();
         for (const cm of colMap) {
           const val = readCellNumber(row.getCell(cm.col));
-          if (val === null || isNaN(val)) continue;
+          if (val === null || isNaN(val)) {
+            // Sel kosong: catat agar ditanyakan bila nilai lama ada.
+            if (!kosongByTp.has(cm.tpNo)) kosongByTp.set(cm.tpNo, []);
+            kosongByTp.get(cm.tpNo).push(cm.kField);
+            continue;
+          }
           if (val < 0 || val > 100) {
             errors.push(
               `Baris ${rowNum} ${cm.tpNo}-${cm.kField.toUpperCase()}: nilai ${val} di luar 0-100 (dilewati).`,
@@ -2387,7 +2502,10 @@ export default function PenilaianGuruMapelView({
           byTp.get(cm.tpNo).push({ kField: cm.kField, value: val });
         }
 
-        for (const [tpNo, values] of byTp.entries()) {
+        // TP yang hanya berisi sel kosong tetap diproses untuk konfirmasi.
+        const tpKeys = new Set([...byTp.keys(), ...kosongByTp.keys()]);
+        for (const tpNo of tpKeys) {
+          const values = byTp.get(tpNo) || [];
           let tp = tpMap.get(tpNo);
           if (!tp) {
             try {
@@ -2413,6 +2531,29 @@ export default function PenilaianGuruMapelView({
 
           if (!nilaiMap[siswa.id]) nilaiMap[siswa.id] = {};
           let existingRec = nilaiMap[siswa.id][tp.id];
+
+          // Sel kosong (TP ini) yang punya nilai lama → antre konfirmasi.
+          const kosongFields = kosongByTp.get(tpNo) || [];
+          if (kosongFields.length > 0 && existingRec?.recordId) {
+            for (const kField of kosongFields) {
+              const cur = existingRec[kField];
+              if (typeof cur === "number" && cur !== -1) {
+                kosongItems.push({
+                  tipe: "formatif",
+                  koleksi: "nilai_formatif",
+                  recordId: existingRec.recordId,
+                  field: kField,
+                  kolom_id: tp.id,
+                  kolom_nama: tpNo,
+                  siswa_id: siswa.id,
+                  siswaNama: siswa.nama_siswa,
+                  kelas_id: selectedKelas.id,
+                  mapel_id: selectedMapelId,
+                  nilai_lama: cur,
+                });
+              }
+            }
+          }
 
           const toSave = {};
           for (const { kField, value } of values) {
@@ -2494,6 +2635,12 @@ export default function PenilaianGuruMapelView({
         errors,
       });
       showToast(`${savedCount} nilai diimpor`, "success");
+
+      // Sel kosong pada formatif → konfirmasi terpisah (hanya bila tidak
+      // dipanggil dari handleImporGeneral yang menggabungkan antreannya).
+      if (workbookIn) return { kosongItems };
+      if (kosongItems.length > 0) setPendingKosongImport({ items: kosongItems });
+      return { kosongItems };
     } catch (err) {
       console.error("Gagal import:", err);
       showToast(
@@ -2813,11 +2960,15 @@ export default function PenilaianGuruMapelView({
         );
       }
 
+      // Kumpulkan sel kosong formatif untuk konfirmasi terpisah.
+      let formatifKosong = [];
       if (shFormatif) {
-        await handleImportFormatif(null, workbook);
+        const fmt = await handleImportFormatif(null, workbook);
+        formatifKosong = fmt?.kosongItems || [];
       }
 
       const baris = [];
+      const kosongItems = [...formatifKosong];
       let kosong = 0;
       let ditimpa = 0;
       for (const [tipe, sheet] of [
@@ -2828,17 +2979,24 @@ export default function PenilaianGuruMapelView({
         const ringkas = bacaSheetNilai(sheet, tipe);
         if (!ringkas) continue;
         baris.push(...ringkas.baris.map((b) => ({ ...b, tipe })));
+        kosongItems.push(...(ringkas.kosongItems || []));
         kosong += ringkas.kosong;
         ditimpa += ringkas.ditimpa;
       }
 
+      // Sel kosong (nilai lama ada) disimpan untuk konfirmasi terpisah yang
+      // muncul SETELAH create/update selesai, bukan bersamaan.
       if (baris.length > 0) {
         setPendingImportNilai({
           baris,
           kosong,
+          kosongItems,
           ditimpa,
           fileName: file.name,
         });
+      } else if (kosongItems.length > 0) {
+        // Tidak ada create/update, hanya pengosongan → langsung konfirmasi.
+        setPendingKosongImport({ items: kosongItems });
       } else if (!shFormatif) {
         showToast("Tidak ada nilai baru yang bisa diimpor", "error");
       }
@@ -2910,6 +3068,7 @@ export default function PenilaianGuruMapelView({
     if (kolomExcel.length === 0) return null;
 
     const baris = [];
+    const kosongItems = [];
     let kosong = 0;
     let ditimpa = 0;
     for (let r = 4; r <= sheet.rowCount; r++) {
@@ -2927,19 +3086,37 @@ export default function PenilaianGuruMapelView({
 
       kolomExcel.forEach(({ col, target }) => {
         const nilai = readCellNumber(row.getCell(col));
+        const field = target.field || "nilai";
+        const existingRec =
+          tipe === "ujian"
+            ? nilaiUjian[target.id]?.[siswa.id]
+            : nilaiSumatif[siswa.id]?.[target.id];
+        const sekarang = existingRec?.[field];
+        const sudahAda =
+          typeof sekarang === "number" && sekarang !== -1 && !isNaN(sekarang);
+
         if (nilai === null) {
           kosong++;
+          // Sel kosong padahal nilai lama ada → minta konfirmasi pengosongan.
+          if (sudahAda && existingRec?.recordId) {
+            kosongItems.push({
+              tipe,
+              koleksi: tipe === "ujian" ? "nilai_ujian" : "nilai_sumatif",
+              recordId: existingRec.recordId,
+              field,
+              kolom_id: target.id,
+              kolom_nama: target.nama,
+              siswa_id: siswa.id,
+              siswaNama: siswa.nama_siswa,
+              kelas_id: selectedKelas?.id || "",
+              mapel_id: selectedMapelId,
+              nilai_lama: sekarang,
+            });
+          }
           return;
         }
         if (nilai < 0 || nilai > 100) return;
 
-        const field = target.field || "nilai";
-        const sekarang =
-          tipe === "ujian"
-            ? nilaiUjian[target.id]?.[siswa.id]?.[field]
-            : nilaiSumatif[siswa.id]?.[target.id]?.nilai;
-        const sudahAda =
-          typeof sekarang === "number" && sekarang !== -1 && !isNaN(sekarang);
         // Nilai sama dengan yang sudah ada -> tidak perlu diimpor.
         if (sudahAda && sekarang === nilai) return;
         // Nilai berbeda dari nilai lama -> akan ditimpa.
@@ -2955,7 +3132,7 @@ export default function PenilaianGuruMapelView({
       });
     }
 
-    return { baris, kosong, ditimpa };
+    return { baris, kosong, kosongItems, ditimpa };
   }
 
   async function jalankanImportNilai() {
@@ -3074,6 +3251,11 @@ export default function PenilaianGuruMapelView({
       });
       setPendingImportNilai(null);
       showToast(`${tersimpan} nilai diimpor`, "success");
+
+      // Create/update selesai → kini minta konfirmasi pengosongan sel kosong.
+      if (pending.kosongItems?.length > 0) {
+        setPendingKosongImport({ items: pending.kosongItems });
+      }
     } finally {
       setImportingNilai(false);
     }
@@ -3529,6 +3711,8 @@ export default function PenilaianGuruMapelView({
       });
 
       const sheetSummaries = [];
+      // Aksi "kosongkan" (sel kosong, nilai DB ada) ditunda ke konfirmasi.
+      const pendingKosong = [];
 
       for (let i = 0; i < workbook.worksheets.length; i++) {
         const sheet = workbook.worksheets[i];
@@ -3576,6 +3760,7 @@ export default function PenilaianGuruMapelView({
             targetKelas,
             mapel,
             findSiswa,
+            pendingKosong,
           );
           sheetSummaries.push({
             sheetName,
@@ -3604,20 +3789,20 @@ export default function PenilaianGuruMapelView({
           (s.ujian?.saved || 0),
         0,
       );
-      const totalCleared = sheetSummaries.reduce(
-        (acc, s) =>
-          acc +
-          (s.formatif?.cleared || 0) +
-          (s.sumatif?.cleared || 0) +
-          (s.ujian?.cleared || 0),
-        0,
-      );
+      // Pengosongan belum dijalankan (menunggu konfirmasi), jadi hitung dari
+      // antrean yang akan ditanyakan, bukan dari cleared yang sudah dieksekusi.
+      const totalKosong = pendingKosong.length;
 
       setImportKelasResult({
         totalSaved,
-        totalCleared,
+        totalKosong,
         sheets: sheetSummaries,
       });
+
+      // Sel kosong yang menimpa nilai lama: minta konfirmasi terpisah.
+      if (pendingKosong.length > 0) {
+        setPendingKosongImport({ items: pendingKosong });
+      }
     } catch (error) {
       console.error("Gagal import per kelas:", error);
       alert("Gagal import: " + (error?.message || "File tidak valid"));
@@ -3630,7 +3815,13 @@ export default function PenilaianGuruMapelView({
   /* ==============================================================
      PROSES 1 SHEET = 1 KELAS × 1 MAPEL
      ============================================================== */
-  async function processKelasSheet(sheet, targetKelas, targetMapel, findSiswa) {
+  async function processKelasSheet(
+    sheet,
+    targetKelas,
+    targetMapel,
+    findSiswa,
+    pendingKosong = [],
+  ) {
     const result = {
       formatif: { saved: 0, skipped: 0, cleared: 0, created: 0, errors: [] },
       sumatif: { saved: 0, skipped: 0, cleared: 0, created: 0, errors: [] },
@@ -3802,7 +3993,6 @@ export default function PenilaianGuruMapelView({
 
     const lastRow = sheet.rowCount;
     const tasks = [];
-    const cleared = [];
 
     for (let r = dataStartRow; r <= lastRow; r++) {
       const row = sheet.getRow(r);
@@ -3834,6 +4024,8 @@ export default function PenilaianGuruMapelView({
         };
         let hasChange = false;
         let anyExcelFilled = false;
+        // Sel kosong = minta pengosongan; nilai lain di record tetap disimpan.
+        const kosongFields = [];
 
         for (const kField of ["k1", "k2", "k3", "k4"]) {
           const col = colByTpK.get(`${tpNo}|${kField}`);
@@ -3852,36 +4044,24 @@ export default function PenilaianGuruMapelView({
             } else {
               result.formatif.skipped++;
             }
-          } else {
-            if (curFilled) {
-              payload[kField] = -1;
-              hasChange = true;
-              result.formatif.cleared++;
-              cleared.push({
-                tipe: "formatif",
-                aksi: "ubah",
-                siswa_id: siswa.id,
-                kelas_id: targetKelas.id,
-                mapel_id: targetMapel.id,
-                kolom_id: tp.id,
-                kolom_nama: tpNo,
-                field: kField,
-                nilai_lama: curVal,
-                nilai_baru: -1,
-                record_id: existing?.recordId || "",
-              });
-            }
+          } else if (curFilled) {
+            // Ditunda: hanya dikosongkan bila guru menyetujui konfirmasi.
+            kosongFields.push(kField);
           }
         }
 
-        if (!hasChange) continue;
+        // Create/update baru (nilai terisi) atau ada record untuk dikosongkan.
+        if (!hasChange && !existing?.recordId) continue;
         if (!existing?.recordId && !anyExcelFilled) continue;
 
         const filledCaptured = anyExcelFilled;
         tasks.push(async () => {
           try {
             let saved;
-            if (existing?.recordId) {
+            if (!hasChange) {
+              // Record sudah ada, cukup catat untuk konfirmasi pengosongan.
+              saved = { id: existing.recordId };
+            } else if (existing?.recordId) {
               saved = await db.update(
                 "nilai_formatif",
                 existing.recordId,
@@ -3903,6 +4083,24 @@ export default function PenilaianGuruMapelView({
             if (!nfMap[siswa.id]) nfMap[siswa.id] = {};
             nfMap[siswa.id][tp.id] = { recordId: saved.id, ...payload };
             if (filledCaptured) result.formatif.saved++;
+            // Sel kosong → masukkan ke antrean konfirmasi pengosongan.
+            if (kosongFields.length > 0 && saved?.id) {
+              for (const field of kosongFields) {
+                pendingKosong.push({
+                  tipe: "formatif",
+                  koleksi: "nilai_formatif",
+                  recordId: saved.id,
+                  field,
+                  kolom_id: tp.id,
+                  kolom_nama: tpNo,
+                  siswa_id: siswa.id,
+                  siswaNama: siswa.nama_siswa,
+                  kelas_id: targetKelas.id,
+                  mapel_id: targetMapel.id,
+                  nilai_lama: existing?.[field] ?? null,
+                });
+              }
+            }
           } catch (err) {
             result.formatif.errors.push(
               `Baris ${r} ${tpNo}: ${err?.message || "gagal"}`,
@@ -3957,38 +4155,20 @@ export default function PenilaianGuruMapelView({
             }
           });
         } else {
+          // Sel kosong, nilai lama ada → tunda ke konfirmasi pengosongan.
           if (curFilled && existing?.recordId) {
-            cleared.push({
+            pendingKosong.push({
               tipe: "sumatif",
-              aksi: "ubah",
-              siswa_id: siswa.id,
-              kelas_id: targetKelas.id,
-              mapel_id: targetMapel.id,
+              koleksi: "nilai_sumatif",
+              recordId: existing.recordId,
+              field: "nilai",
               kolom_id: lm.id,
               kolom_nama: lm.nama || "",
-              field: "nilai",
+              siswa_id: siswa.id,
+              siswaNama: siswa.nama_siswa,
+              kelas_id: targetKelas.id,
+              mapel_id: targetMapel.id,
               nilai_lama: curVal,
-              nilai_baru: -1,
-              record_id: existing.recordId,
-            });
-            tasks.push(async () => {
-              try {
-                await db.update(
-                  "nilai_sumatif",
-                  existing.recordId,
-                  { nilai: -1 },
-                  { requestKey: null },
-                );
-                nsMap[siswa.id][lm.id] = {
-                  recordId: existing.recordId,
-                  nilai: -1,
-                };
-                result.sumatif.cleared++;
-              } catch (err) {
-                result.sumatif.errors.push(
-                  `Baris ${r} "${lm.nama}": ${err?.message || "gagal clear"}`,
-                );
-              }
             });
           }
         }
@@ -4056,25 +4236,20 @@ export default function PenilaianGuruMapelView({
             }
           });
         } else {
+          // Sel kosong, nilai lama ada → tunda ke konfirmasi pengosongan.
           if (curFilled && existing?.recordId) {
-            tasks.push(async () => {
-              try {
-                await db.update(
-                  "nilai_ujian",
-                  existing.recordId,
-                  { [field]: -1 },
-                  { requestKey: null },
-                );
-                nuMap[ujian.id][siswa.id] = {
-                  ...existing,
-                  [field]: -1,
-                };
-                result.ujian.cleared++;
-              } catch (err) {
-                result.ujian.errors.push(
-                  `Baris ${r} "${ujian.nama_ujian}": ${err?.message || "gagal clear"}`,
-                );
-              }
+            pendingKosong.push({
+              tipe: "ujian",
+              koleksi: "nilai_ujian",
+              recordId: existing.recordId,
+              field,
+              kolom_id: ujian.id,
+              kolom_nama: ujian.nama_ujian || "",
+              siswa_id: siswa.id,
+              siswaNama: siswa.nama_siswa,
+              kelas_id: targetKelas.id,
+              mapel_id: targetMapel.id,
+              nilai_lama: curVal,
             });
           }
         }
@@ -4082,7 +4257,6 @@ export default function PenilaianGuruMapelView({
     }
 
     await runPool(tasks, 6);
-    if (cleared.length > 0) catatRiwayat(cleared);
     return result;
   }
 
@@ -5960,6 +6134,125 @@ export default function PenilaianGuruMapelView({
         </Modal>
       )}
 
+      {/* KONFIRMASI HAPUS: SEL KOSONG MENIMPA NILAI LAMA */}
+      {pendingKosongImport && (
+        <div
+          className="fixed inset-0 z-[95] flex items-end justify-center bg-slate-900/50 backdrop-blur-sm sm:items-center sm:p-4"
+          onClick={() => !memprosesKosong && batalkanKosongImport()}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="konfirmasi-kosong-judul"
+            className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-shrink-0 items-start gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5 sm:py-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+                <Icon name="x" className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h3
+                  id="konfirmasi-kosong-judul"
+                  className="text-base font-bold text-slate-800"
+                >
+                  Nilai lama akan dikosongkan
+                </h3>
+                <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-widest text-red-500">
+                  Konfirmasi terpisah
+                </p>
+              </div>
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+              <p className="text-sm text-slate-600">
+                Sel di file kosong untuk nilai yang sudah ada di database.
+                Create/update nilai baru sudah disimpan. Pengosongan nilai lama
+                (-1) hanya dilakukan bila Anda menyetujui.
+              </p>
+              <ul className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs text-slate-600">
+                {(() => {
+                  const items = pendingKosongImport.items || [];
+                  const perTipe = items.reduce((acc, it) => {
+                    acc[it.tipe] = (acc[it.tipe] || 0) + 1;
+                    return acc;
+                  }, {});
+                  const labels = {
+                    formatif: "Formatif",
+                    sumatif: "Sumatif",
+                    ujian: "Ujian",
+                  };
+                  return [
+                    `Total sel kosong: ${items.length}`,
+                    ...Object.entries(perTipe).map(
+                      ([t, n]) => `${labels[t] || t}: ${n}`,
+                    ),
+                  ].map((baris, i) => <li key={i}>• {baris}</li>);
+                })()}
+              </ul>
+              <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-100">
+                <table className="w-full text-left text-[11px]">
+                  <thead className="bg-slate-50 text-[10px] uppercase tracking-widest text-slate-400">
+                    <tr>
+                      <th className="px-2 py-1.5">Siswa</th>
+                      <th className="px-2 py-1.5">Kolom</th>
+                      <th className="px-2 py-1.5 text-center">Nilai lama</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(pendingKosongImport.items || []).slice(0, 100).map(
+                      (it, i) => (
+                        <tr key={i} className="border-t border-slate-100">
+                          <td className="truncate px-2 py-1.5 text-slate-600">
+                            {it.siswaNama || it.siswa_id}
+                          </td>
+                          <td className="px-2 py-1.5 text-slate-600">
+                            {it.kolom_nama || "-"}
+                            {it.field && it.field !== "nilai" ? (
+                              <span className="ml-1 text-[9px] uppercase text-slate-400">
+                                {it.field === "nilai_nyata"
+                                  ? "nyata"
+                                  : it.field}
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="px-2 py-1.5 text-center tabular-nums text-slate-500">
+                            {typeof it.nilai_lama === "number"
+                              ? formatGrade(it.nilai_lama)
+                              : "—"}
+                          </td>
+                        </tr>
+                      ),
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="flex flex-shrink-0 flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-end sm:px-5">
+              <button
+                type="button"
+                onClick={batalkanKosongImport}
+                disabled={memprosesKosong}
+                className="inline-flex h-9 items-center justify-center rounded-lg px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+              >
+                Batal (nilai lama tetap)
+              </button>
+              <button
+                type="button"
+                onClick={konfirmasiKosongImport}
+                disabled={memprosesKosong}
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {memprosesKosong
+                  ? "Memproses..."
+                  : `Ya, kosongkan ${pendingKosongImport.items?.length || 0} nilai`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* MODAL HASIL IMPORT (PER KELAS) */}
       {importKelasResult && (
         <div
@@ -5979,11 +6272,12 @@ export default function PenilaianGuruMapelView({
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">
                   {importKelasResult.totalSaved} nilai tersimpan
-                  {importKelasResult.totalCleared > 0 && (
+                  {importKelasResult.totalKosong > 0 && (
                     <>
                       {" · "}
                       <span className="font-semibold text-amber-600">
-                        {importKelasResult.totalCleared} nilai dikosongkan (-1)
+                        {importKelasResult.totalKosong} sel kosong menunggu
+                        konfirmasi
                       </span>
                     </>
                   )}{" "}
@@ -6047,16 +6341,6 @@ export default function PenilaianGuruMapelView({
                         <span className="rounded-md bg-indigo-100 px-1.5 py-0.5 font-bold text-indigo-700">
                           U: {s.ujian?.saved || 0}
                         </span>
-                        {(s.formatif?.cleared ||
-                          s.sumatif?.cleared ||
-                          s.ujian?.cleared) > 0 && (
-                          <span className="rounded-md bg-amber-100 px-1.5 py-0.5 font-bold text-amber-700">
-                            Clear:{" "}
-                            {(s.formatif?.cleared || 0) +
-                              (s.sumatif?.cleared || 0) +
-                              (s.ujian?.cleared || 0)}
-                          </span>
-                        )}
                       </div>
                     )}
                     {s.status === "skipped" && (

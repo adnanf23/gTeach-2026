@@ -75,6 +75,21 @@ const bacaOpsi = (children) => {
   }));
 };
 
+// Aksen dropdown mengikuti dashboard: indigo untuk admin/guru,
+// hitam untuk halaman ICT.
+const TONES = {
+  brand: {
+    selected: "bg-indigo-600 font-semibold text-white",
+    hover: "bg-indigo-50 text-slate-800",
+    ring: "focus:ring-indigo-400",
+  },
+  neutral: {
+    selected: "bg-gray-900 font-semibold text-white",
+    hover: "bg-gray-100 text-gray-900",
+    ring: "focus:ring-gray-400",
+  },
+};
+
 export default function Select({
   value,
   onChange,
@@ -82,11 +97,15 @@ export default function Select({
   children,
   disabled,
   id,
+  name,
+  required,
+  tone = "brand",
   "aria-label": ariaLabel,
   placeholder = "Pilih…",
   searchable,
   ...rest
 }) {
+  const t = TONES[tone] || TONES.brand;
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [cursor, setCursor] = useState(-1);
@@ -128,18 +147,34 @@ export default function Select({
     const el = btnRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
+    const lebar = Math.min(r.width, window.innerWidth - 16);
+    // Jaga panel tetap di dalam layar (penting di layar kecil).
+    const kiri = Math.min(Math.max(r.left, 8), window.innerWidth - lebar - 8);
+
+    // Ruang yang benar-benar tersedia di bawah & di atas tombol. Panel dibuka
+    // ke arah yang punya ruang lebih banyak, lalu tingginya dibatasi supaya
+    // opsi terakhir selalu bisa dicapai (bukan terpotong tepi layar/modal).
+    const bawah = window.innerHeight - r.bottom - 12;
+    const atas = r.top - 12;
+    const bukaKeAtas = bawah < 180 && atas > bawah;
     setKotak({
-      kiri: r.left,
-      atas: r.bottom + 6,
-      lebar: r.width,
-      bawah: window.innerHeight - r.bottom,
+      kiri,
+      lebar,
+      atas: bukaKeAtas ? null : r.bottom + 6,
+      bawah: bukaKeAtas ? window.innerHeight - r.top + 6 : null,
+      maxTinggi: Math.max(140, Math.min(288, bukaKeAtas ? atas : bawah)),
     });
   }, []);
 
   useLayoutEffect(() => {
     if (!open) return;
     ukur();
-    const onMove = () => ukur();
+    // Scroll di dalam panel tidak boleh menggeser panel itu sendiri —
+    // hanya scroll halaman/induk yang perlu hitung ulang posisi.
+    const onMove = (e) => {
+      if (panelRef.current?.contains(e.target)) return;
+      ukur();
+    };
     window.addEventListener("scroll", onMove, true);
     window.addEventListener("resize", onMove);
     return () => {
@@ -174,8 +209,14 @@ export default function Select({
   const pilih = (o) => {
     if (!o || o.disabled) return;
     tutup();
+    btnRef.current?.classList.remove("ring-2", "ring-rose-400");
     if (String(o.value) !== String(value ?? "")) {
-      onChange?.({ target: { value: o.value } });
+      // Tiru event select native supaya handler form (e.target.name/value)
+      // tetap bekerja tanpa perubahan di halaman pemanggil.
+      onChange?.({
+        target: { name, value: o.value },
+        currentTarget: { name, value: o.value },
+      });
     }
   };
 
@@ -214,6 +255,36 @@ export default function Select({
     }
   };
 
+  // Select native tak terlihat: menjaga partisipasi form (name + required)
+  // tetap identik dengan <select> bawaan tanpa mengubah validasi di halaman.
+  const selectAsli = name ? (
+    <select
+      name={name}
+      value={String(value ?? "")}
+      onChange={(e) =>
+        onChange?.({
+          target: { name, value: e.target.value },
+          currentTarget: { name, value: e.target.value },
+        })
+      }
+      onInvalid={() => {
+        btnRef.current?.classList.add("ring-2", "ring-rose-400");
+        btnRef.current?.focus();
+      }}
+      required={required}
+      disabled={disabled}
+      tabIndex={-1}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
+    >
+      {opsi.map((o, i) => (
+        <option key={`${o.value}-${i}`} value={o.value} disabled={o.disabled}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  ) : null;
+
   const panel =
     open &&
     kotak &&
@@ -226,11 +297,14 @@ export default function Select({
         style={{
           position: "fixed",
           left: kotak.kiri,
-          top: kotak.atas,
+          ...(kotak.atas != null
+            ? { top: kotak.atas }
+            : { bottom: kotak.bawah }),
           width: kotak.lebar,
           maxWidth: "calc(100vw - 16px)",
+          maxHeight: kotak.maxTinggi,
         }}
-        className="z-[80] overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200"
+        className="z-[120] flex flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200"
       >
         {bisaCari && (
           <div className="border-b border-slate-100 p-2">
@@ -241,12 +315,12 @@ export default function Select({
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={onKeyDown}
               placeholder="Cari…"
-              className="h-9 w-full rounded-xl bg-slate-50 px-3 text-sm text-slate-700 ring-1 ring-slate-200 transition placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+              className={`h-9 w-full rounded-xl bg-slate-50 px-3 text-sm text-slate-700 ring-1 ring-slate-200 transition placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 ${t.ring}`}
             />
           </div>
         )}
 
-        <div className="max-h-[min(18rem,50vh)] overflow-y-auto py-1">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">
           {tampil.length === 0 ? (
             <div className="px-4 py-6 text-center text-xs text-slate-400">
               Tidak ada pilihan yang cocok.
@@ -266,11 +340,11 @@ export default function Select({
                   onClick={() => pilih(o)}
                   className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] transition-colors ${
                     aktif
-                      ? "bg-indigo-600 font-semibold text-white"
+                      ? t.selected
                       : o.disabled
                         ? "cursor-not-allowed text-slate-300"
                         : i === cursor
-                          ? "bg-indigo-50 text-slate-800"
+                          ? t.hover
                           : "text-slate-700"
                   }`}
                 >
@@ -287,6 +361,7 @@ export default function Select({
 
   return (
     <div ref={wrapRef} className="relative">
+      {selectAsli}
       <button
         ref={btnRef}
         type="button"

@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { pb } from "@/lib/pocketbase";
 import { createSystemLog } from "@/lib/logger";
+import ImpersonateBanner from "@/components/organism/impersonate/ImpersonateBanner";
 import "@/app/globals.css";
 
 const Icon = ({ d, size = 14, strokeWidth = 1.4 }) => (
@@ -634,6 +635,7 @@ export default function WalikelasLayout({ children }) {
 
       {/* ── MAIN CONTENT ── */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden print:overflow-visible">
+        <ImpersonateBanner />
         {/* Topbar DESKTOP */}
         <header className="no-print hidden lg:flex items-center gap-4 px-6 pt-5 pb-3 flex-shrink-0">
           <div className="min-w-0">

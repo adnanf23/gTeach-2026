@@ -19,6 +19,7 @@ import {
 } from "@/components/organism/dashboard Comp/component";
 import { useEffect, useState } from "react";
 import { namaFile } from "@/lib/nama-file";
+import MasukSebagaiModal from "@/components/organism/impersonate/MasukSebagaiModal";
 
 const DEFAULT_PASSWORD = "gTeach2026";
 
@@ -46,6 +47,7 @@ export default function DataGuru() {
   const [modalMode, setModalMode] = useState(false);
   const [detailTarget, setDetailTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [masukTarget, setMasukTarget] = useState(null);
 
   const [form, setForm] = useState({
     id: "",
@@ -560,7 +562,7 @@ export default function DataGuru() {
             />
           </div>
 
-          <Select
+          <Select native
             value={selectedTingkat}
             onChange={(e) => setSelectedTingkat(e.target.value)}
             className="w-full sm:w-40"
@@ -691,6 +693,25 @@ export default function DataGuru() {
                               <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                               <polyline points="15 3 21 3 21 9" />
                               <line x1="10" y1="14" x2="21" y2="3" />
+                            </svg>
+                          </ActionIconBtn>
+                          <ActionIconBtn
+                            onClick={() => setMasukTarget(item)}
+                            title="Masuk sebagai (login-as)"
+                            color="blue"
+                            label="Masuk"
+                          >
+                            <svg
+                              width="14"
+                              height="14"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              viewBox="0 0 24 24"
+                            >
+                              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                              <polyline points="10 17 15 12 10 7" />
+                              <line x1="15" y1="12" x2="3" y2="12" />
                             </svg>
                           </ActionIconBtn>
                           <div className="w-px h-4 bg-gray-200 mx-0.5" />
@@ -898,6 +919,12 @@ export default function DataGuru() {
           )}
         </div>
       </div>
+
+      <MasukSebagaiModal
+        open={Boolean(masukTarget)}
+        target={masukTarget}
+        onClose={() => setMasukTarget(null)}
+      />
     </div>
   );
 }

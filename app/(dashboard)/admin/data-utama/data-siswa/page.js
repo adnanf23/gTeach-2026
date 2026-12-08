@@ -405,7 +405,7 @@ export default function DataSiswaPage() {
             className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-[13px] text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 placeholder-gray-400 transition-all"
           />
         </div>
-        <Select
+        <Select native
           value={selectedTingkat}
           onChange={(e) => setSelectedTingkat(e.target.value)}
           className="w-full sm:w-44"
@@ -850,12 +850,16 @@ function DetailSiswaModal({ item, onClose, onEditSiswa, onDeleteSiswa }) {
   const tingkat = TINGKAT_CONFIG[String(item.expand?.kelas_id?.tingkat)];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-end p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-end sm:p-4">
       <div
         className="absolute inset-0 bg-black/10 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative w-full max-w-sm h-[90vh] bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="relative flex h-[92vh] w-full max-w-sm flex-col overflow-hidden rounded-t-2xl border border-gray-100 bg-white shadow-2xl sm:h-[90vh] sm:rounded-2xl"
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
           <span className="text-[13px] font-semibold text-gray-700">

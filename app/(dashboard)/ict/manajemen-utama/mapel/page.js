@@ -313,11 +313,13 @@ function Modal({ children, onClose, narrow }) {
         role="dialog"
         aria-modal="true"
         className={cn(
-          "max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl",
+          "flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl",
           narrow ? "sm:max-w-sm" : "sm:max-w-lg",
         )}
       >
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -1434,7 +1436,7 @@ export default function MataPelajaranPage() {
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                 <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
                   Siap diimport
@@ -1466,8 +1468,8 @@ export default function MataPelajaranPage() {
                 <p className="mb-1.5 text-xs font-medium text-slate-500">
                   Akan diimport ({importPreview.valid.length})
                 </p>
-                <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200">
-                  <table className="w-full text-left text-xs">
+                <div className="max-h-40 overflow-auto rounded-xl border border-slate-200">
+                  <table className="w-full min-w-[480px] text-left text-xs">
                     <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase tracking-wide text-slate-400">
                       <tr>
                         <th className="px-3 py-2 font-medium">#</th>

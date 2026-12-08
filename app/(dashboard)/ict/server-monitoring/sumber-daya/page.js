@@ -48,12 +48,16 @@ function toneOf(pct) {
 function Card({ title, aside, children, className = "" }) {
   return (
     <section
-      className={`rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${className}`}
+      className={`min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5 ${className}`}
     >
       {(title || aside) && (
-        <div className="mb-4 flex items-baseline justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 sm:mb-4">
           <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-          {aside && <span className="text-xs text-slate-400">{aside}</span>}
+          {aside && (
+            <span className="text-xs text-slate-400 [overflow-wrap:anywhere]">
+              {aside}
+            </span>
+          )}
         </div>
       )}
       {children}
@@ -61,38 +65,47 @@ function Card({ title, aside, children, className = "" }) {
   );
 }
 
-function Ring({ percent, size = 88, stroke = 8 }) {
+// Ukuran ring mengikuti wrapper (CSS), jadi bisa mengecil di HP.
+function Ring({ percent }) {
+  const SIZE = 88;
+  const STROKE = 8;
   const pct = clamp(percent);
   const tone = toneOf(pct);
-  const r = (size - stroke) / 2;
+  const r = (SIZE - STROKE) / 2;
   const c = 2 * Math.PI * r;
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
+    <div className="relative h-[72px] w-[72px] shrink-0 sm:h-[88px] sm:w-[88px]">
+      <svg
+        viewBox={`0 0 ${SIZE} ${SIZE}`}
+        className="h-full w-full -rotate-90"
+        aria-hidden="true"
+      >
         <circle
-          cx={size / 2}
-          cy={size / 2}
+          cx={SIZE / 2}
+          cy={SIZE / 2}
           r={r}
           fill="none"
           stroke="#f1f5f9"
-          strokeWidth={stroke}
+          strokeWidth={STROKE}
         />
         <circle
-          cx={size / 2}
-          cy={size / 2}
+          cx={SIZE / 2}
+          cy={SIZE / 2}
           r={r}
           fill="none"
           stroke={tone.hex}
-          strokeWidth={stroke}
+          strokeWidth={STROKE}
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - pct / 100)}
           className="transition-[stroke-dashoffset] duration-700 motion-reduce:transition-none"
         />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-lg font-semibold tabular-nums text-slate-900">
+      <span className="absolute inset-0 flex items-center justify-center text-base font-semibold tabular-nums text-slate-900 sm:text-lg">
         {pct.toFixed(0)}
-        <span className="text-[11px] font-medium text-slate-400">%</span>
+        <span className="text-[10px] font-medium text-slate-400 sm:text-[11px]">
+          %
+        </span>
       </span>
     </div>
   );
@@ -102,13 +115,13 @@ function Metric({ label, title, detail, percent }) {
   const tone = toneOf(clamp(percent));
   return (
     <Card>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3 sm:gap-4">
         <Ring percent={percent} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-semibold text-slate-900">{label}</p>
             <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${tone.soft}`}
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${tone.soft}`}
             >
               {tone.label}
             </span>
@@ -116,7 +129,9 @@ function Metric({ label, title, detail, percent }) {
           <p className="mt-1 truncate text-sm text-slate-600" title={title}>
             {title}
           </p>
-          <p className="mt-0.5 truncate text-xs text-slate-400">{detail}</p>
+          <p className="mt-0.5 truncate text-xs text-slate-400" title={detail}>
+            {detail}
+          </p>
         </div>
       </div>
     </Card>
@@ -125,9 +140,9 @@ function Metric({ label, title, detail, percent }) {
 
 function InfoRow({ label, value }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-slate-100 py-2.5 last:border-0">
+    <div className="flex flex-col gap-0.5 border-b border-slate-100 py-2.5 last:border-0 min-[420px]:flex-row min-[420px]:items-baseline min-[420px]:justify-between min-[420px]:gap-4">
       <dt className="shrink-0 text-xs text-slate-500">{label}</dt>
-      <dd className="min-w-0 break-words text-right text-[13px] font-medium text-slate-800">
+      <dd className="min-w-0 text-[13px] font-medium text-slate-800 [overflow-wrap:anywhere] min-[420px]:text-right">
         {value}
       </dd>
     </div>
@@ -143,9 +158,11 @@ function ServiceBadge({ name, active }) {
           : "bg-rose-50/70 ring-rose-100"
       }`}
     >
-      <span className="text-[13px] font-medium text-slate-800">{name}</span>
+      <span className="min-w-0 truncate text-[13px] font-medium text-slate-800">
+        {name}
+      </span>
       <span
-        className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+        className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold ${
           active ? "text-emerald-700" : "text-rose-700"
         }`}
       >
@@ -169,7 +186,7 @@ function UnitStateBadge({ active }) {
   const ok = active === "active";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${
         ok
           ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
           : active === "failed"
@@ -179,7 +196,11 @@ function UnitStateBadge({ active }) {
     >
       <span
         className={`h-1.5 w-1.5 rounded-full ${
-          ok ? "bg-emerald-500" : active === "failed" ? "bg-rose-500" : "bg-slate-400"
+          ok
+            ? "bg-emerald-500"
+            : active === "failed"
+              ? "bg-rose-500"
+              : "bg-slate-400"
         }`}
       />
       {active}
@@ -187,15 +208,80 @@ function UnitStateBadge({ active }) {
   );
 }
 
+function SslBadge({ ssl }) {
+  return (
+    <span
+      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${
+        ssl
+          ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+          : "bg-slate-100 text-slate-600 ring-slate-200"
+      }`}
+    >
+      {ssl ? "HTTPS" : "HTTP"}
+    </span>
+  );
+}
+
+function ListenChips({ listen }) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {(listen.length ? listen : ["–"]).map((p) => (
+        <span
+          key={p}
+          className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-600"
+        >
+          :{p}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function NginxTarget({ s }) {
+  if (s.proxyPass.length) {
+    return (
+      <div className="flex flex-col gap-1">
+        {s.proxyPass.map((p) => (
+          <span
+            key={p}
+            className="font-mono text-[11.5px] text-slate-700 [overflow-wrap:anywhere]"
+          >
+            {p}
+          </span>
+        ))}
+      </div>
+    );
+  }
+  if (s.returns.length) {
+    return (
+      <div className="flex flex-col gap-1">
+        {s.returns.map((r) => (
+          <span
+            key={r}
+            className="font-mono text-[11.5px] text-amber-700 [overflow-wrap:anywhere]"
+          >
+            return {r}
+          </span>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <span className="font-mono text-[11.5px] text-slate-500 [overflow-wrap:anywhere]">
+      {s.root || "static / –"}
+    </span>
+  );
+}
+
 function Skeleton() {
   return (
     <div className="space-y-4" aria-busy="true">
-      <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="h-32 animate-pulse rounded-2xl bg-slate-100 sm:h-24" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className="h-36 animate-pulse rounded-2xl bg-slate-100"
+            className="h-28 animate-pulse rounded-2xl bg-slate-100 sm:h-36"
           />
         ))}
       </div>
@@ -247,42 +333,44 @@ export default function SumberDayaPage() {
   // Default: hanya service yang berjalan + yang gagal. Service OS yang
   // memang tidak dipakai (inactive/not-found) disembunyikan agar tidak
   // membanjiri tabel.
-  const visibleUnits = showSystemUnits ? allUnits : [...runningUnits, ...failedUnits];
+  const visibleUnits = showSystemUnits
+    ? allUnits
+    : [...runningUnits, ...failedUnits];
   const nginxServers = data?.nginxServers || [];
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-5 pb-12 text-slate-900">
+    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-4 pb-12 text-slate-900 sm:space-y-5">
       {/* Toolbar */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="mt-0.5 truncate text-xs text-slate-500">
-            {updatedAt
-              ? `Diperbarui ${updatedAt.toLocaleTimeString("id-ID", { hour12: false })}`
-              : "Memuat data server…"}
-            {auto && !error ? ` · refresh tiap ${REFRESH_MS / 1000} detik` : ""}
-          </p>
-        </div>
+        <p className="min-w-0 text-xs leading-relaxed text-slate-500">
+          {updatedAt
+            ? `Diperbarui ${updatedAt.toLocaleTimeString("id-ID", { hour12: false })}`
+            : "Memuat data server…"}
+          {auto && !error ? ` · refresh tiap ${REFRESH_MS / 1000} detik` : ""}
+        </p>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
           <button
             type="button"
             onClick={() => setAuto((v) => !v)}
             aria-pressed={auto}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
+            className={`inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:min-h-0 ${
               auto
                 ? "border-slate-900 bg-slate-900 text-white hover:bg-slate-800"
                 : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
             }`}
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${auto ? "bg-emerald-400" : "bg-slate-300"}`}
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${auto ? "bg-emerald-400" : "bg-slate-300"}`}
             />
-            {auto ? "Auto-refresh aktif" : "Auto-refresh mati"}
+            <span className="truncate">
+              {auto ? "Auto-refresh aktif" : "Auto-refresh mati"}
+            </span>
           </button>
           <button
             type="button"
             onClick={load}
-            className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+            className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:min-h-0"
           >
             Muat ulang
           </button>
@@ -295,7 +383,7 @@ export default function SumberDayaPage() {
           className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-relaxed text-rose-700"
         >
           <p className="font-semibold">Data server tidak bisa dimuat</p>
-          <p className="mt-0.5 text-xs">{error}</p>
+          <p className="mt-0.5 text-xs [overflow-wrap:anywhere]">{error}</p>
         </div>
       )}
 
@@ -304,11 +392,11 @@ export default function SumberDayaPage() {
       {data && (
         <>
           {/* Ringkasan server */}
-          <div className="flex flex-col gap-4 rounded-2xl bg-slate-900 p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="flex flex-col gap-4 rounded-2xl bg-slate-900 p-4 text-white sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span
-                  className={`h-2.5 w-2.5 rounded-full ${
+                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${
                     error
                       ? "bg-rose-400"
                       : allUp
@@ -316,7 +404,7 @@ export default function SumberDayaPage() {
                         : "bg-amber-400"
                   }`}
                 />
-                <p className="text-sm font-medium text-slate-300">
+                <p className="text-[13px] font-medium text-slate-300 sm:text-sm">
                   {error
                     ? "Data terakhir (koneksi bermasalah)"
                     : allUp
@@ -324,7 +412,7 @@ export default function SumberDayaPage() {
                       : "Ada layanan yang mati"}
                 </p>
               </div>
-              <p className="mt-2 truncate text-2xl font-semibold tracking-tight">
+              <p className="mt-2 truncate text-xl font-semibold tracking-tight sm:text-2xl">
                 {data.host.hostname || "-"}
               </p>
               <p className="mt-1 truncate font-mono text-xs text-slate-400">
@@ -332,16 +420,16 @@ export default function SumberDayaPage() {
               </p>
             </div>
 
-            <dl className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm sm:text-right">
-              <div>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-white/10 pt-3 text-sm sm:flex sm:gap-x-8 sm:border-0 sm:pt-0 sm:text-right">
+              <div className="min-w-0">
                 <dt className="text-xs text-slate-400">Uptime</dt>
-                <dd className="mt-0.5 font-medium">
+                <dd className="mt-0.5 font-medium [overflow-wrap:anywhere]">
                   {data.host.uptimePretty || "-"}
                 </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-xs text-slate-400">Load average</dt>
-                <dd className="mt-0.5 font-medium tabular-nums">
+                <dd className="mt-0.5 font-medium tabular-nums [overflow-wrap:anywhere]">
                   {data.host.loadavg.map((n) => n.toFixed(2)).join(" / ")}
                 </dd>
               </div>
@@ -349,7 +437,7 @@ export default function SumberDayaPage() {
           </div>
 
           {/* Metrik utama */}
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             <Metric
               label="CPU"
               percent={data.cpu.usage}
@@ -362,7 +450,7 @@ export default function SumberDayaPage() {
               title={`${fmtBytes(data.memory.used)} dari ${fmtBytes(data.memory.total)}`}
               detail={`Tersedia ${fmtBytes(data.memory.available)}`}
             />
-            <div className="md:col-span-2 xl:col-span-1">
+            <div className="min-w-0 sm:col-span-2 xl:col-span-1">
               <Metric
                 label="Penyimpanan"
                 percent={data.disk.usedPercent}
@@ -378,7 +466,7 @@ export default function SumberDayaPage() {
               title="Pemakaian per core"
               aside={`${data.cpu.perCore.length} core`}
             >
-              <div className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-x-8 gap-y-3 min-[480px]:grid-cols-2 lg:grid-cols-3">
                 {data.cpu.perCore.map((pct, i) => {
                   const v = clamp(pct);
                   const tone = toneOf(v);
@@ -387,7 +475,7 @@ export default function SumberDayaPage() {
                       <span className="w-12 shrink-0 text-xs text-slate-500">
                         Core {i}
                       </span>
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100">
                         <div
                           className={`h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none ${tone.bar}`}
                           style={{ width: `${v}%` }}
@@ -404,18 +492,18 @@ export default function SumberDayaPage() {
           )}
 
           {/* Server & proses */}
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
             <Card
               title="Server & layanan"
-              aside={ec2.detected ? `EC2 ${ec2.instanceType || ""}`.trim() : null}
+              aside={
+                ec2.detected ? `EC2 ${ec2.instanceType || ""}`.trim() : null
+              }
             >
               <dl>
                 <InfoRow label="Hostname" value={data.host.hostname || "-"} />
                 <InfoRow
                   label="Alamat"
-                  value={
-                    ec2.publicIp || status?.host || "-"
-                  }
+                  value={ec2.publicIp || status?.host || "-"}
                 />
                 <InfoRow label="Sistem" value={data.host.kernel || "-"} />
                 <InfoRow label="Uptime" value={data.host.uptimePretty || "-"} />
@@ -425,18 +513,9 @@ export default function SumberDayaPage() {
                 />
                 {ec2.detected && (
                   <>
-                    <InfoRow
-                      label="Instance"
-                      value={ec2.instanceId || "-"}
-                    />
-                    <InfoRow
-                      label="Tipe"
-                      value={ec2.instanceType || "-"}
-                    />
-                    <InfoRow
-                      label="IP privat"
-                      value={ec2.privateIp || "-"}
-                    />
+                    <InfoRow label="Instance" value={ec2.instanceId || "-"} />
+                    <InfoRow label="Tipe" value={ec2.instanceType || "-"} />
+                    <InfoRow label="IP privat" value={ec2.privateIp || "-"} />
                     <InfoRow
                       label="Region"
                       value={
@@ -455,7 +534,7 @@ export default function SumberDayaPage() {
                   produksi.
                 </p>
               )}
-              <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              <div className="mt-4 grid gap-2 min-[420px]:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 <ServiceBadge
                   name="PocketBase"
                   active={!!services.pocketbase}
@@ -502,22 +581,25 @@ export default function SumberDayaPage() {
             title="Daftar service"
             aside={`${runningUnits.length} berjalan · ${failedUnits.length} gagal`}
           >
-            <div className="mb-4 flex flex-wrap items-center gap-2">
+            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <button
                 type="button"
                 onClick={() => setShowSystemUnits((v) => !v)}
                 aria-pressed={showSystemUnits}
-                className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                className={`min-h-10 w-full cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold transition sm:min-h-0 sm:w-auto ${
                   showSystemUnits
                     ? "border-slate-900 bg-slate-900 text-white"
                     : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                 }`}
               >
-                {showSystemUnits ? "Sembunyikan service nonaktif" : `Tampilkan ${inactiveUnits.length} service nonaktif`}
+                {showSystemUnits
+                  ? "Sembunyikan service nonaktif"
+                  : `Tampilkan ${inactiveUnits.length} service nonaktif`}
               </button>
               {failedUnits.length > 0 && (
-                <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">
-                  {failedUnits.length} gagal: {failedUnits.map((u) => u.name).join(", ")}
+                <span className="max-w-full rounded-xl bg-rose-50 px-2.5 py-1 text-[11px] font-semibold leading-relaxed text-rose-700 ring-1 ring-inset ring-rose-200 [overflow-wrap:anywhere]">
+                  {failedUnits.length} gagal:{" "}
+                  {failedUnits.map((u) => u.name).join(", ")}
                 </span>
               )}
             </div>
@@ -528,42 +610,69 @@ export default function SumberDayaPage() {
                 monitor agent di server.
               </p>
             ) : (
-              <div className="-mx-1 overflow-x-auto">
-                <table className="w-full min-w-[520px] text-left text-[13px]">
-                  <thead>
-                    <tr className="border-b border-slate-100 text-xs text-slate-500">
-                      <th className="px-2 py-2 font-medium">Service</th>
-                      <th className="w-28 px-2 py-2 font-medium">Status</th>
-                      <th className="w-24 px-2 py-2 font-medium">Sub</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleUnits.map((u) => (
-                      <tr
-                        key={u.name}
-                        className="border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/70"
-                      >
-                        <td className="px-2 py-2.5">
-                          <p className="font-mono text-[12.5px] font-medium text-slate-800">
-                            {u.name}
-                          </p>
-                          {u.description && (
-                            <p className="mt-0.5 truncate text-[11px] text-slate-400">
-                              {u.description}
-                            </p>
-                          )}
-                        </td>
-                        <td className="px-2 py-2.5">
-                          <UnitStateBadge active={u.active} />
-                        </td>
-                        <td className="px-2 py-2.5 text-xs text-slate-500">
-                          {u.sub}
-                        </td>
+              <>
+                {/* Mobile: daftar kartu */}
+                <ul className="divide-y divide-slate-100 md:hidden">
+                  {visibleUnits.map((u) => (
+                    <li key={u.name} className="py-3 first:pt-0 last:pb-0">
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="min-w-0 font-mono text-[12.5px] font-medium text-slate-800 [overflow-wrap:anywhere]">
+                          {u.name}
+                        </p>
+                        <UnitStateBadge active={u.active} />
+                      </div>
+                      {u.description && (
+                        <p className="mt-1 text-[11px] leading-relaxed text-slate-400 [overflow-wrap:anywhere]">
+                          {u.description}
+                        </p>
+                      )}
+                      {u.sub && (
+                        <p className="mt-1 text-[11px] text-slate-500">
+                          Sub: {u.sub}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+
+                {/* Desktop: tabel */}
+                <div className="-mx-1 hidden overflow-x-auto md:block">
+                  <table className="w-full text-left text-[13px]">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-xs text-slate-500">
+                        <th className="px-2 py-2 font-medium">Service</th>
+                        <th className="w-28 px-2 py-2 font-medium">Status</th>
+                        <th className="w-24 px-2 py-2 font-medium">Sub</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {visibleUnits.map((u) => (
+                        <tr
+                          key={u.name}
+                          className="border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/70"
+                        >
+                          <td className="px-2 py-2.5">
+                            <p className="font-mono text-[12.5px] font-medium text-slate-800">
+                              {u.name}
+                            </p>
+                            {u.description && (
+                              <p className="mt-0.5 max-w-md truncate text-[11px] text-slate-400">
+                                {u.description}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-2 py-2.5">
+                            <UnitStateBadge active={u.active} />
+                          </td>
+                          <td className="px-2 py-2.5 text-xs text-slate-500">
+                            {u.sub}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </Card>
 
@@ -574,149 +683,174 @@ export default function SumberDayaPage() {
           >
             {nginxServers.length === 0 ? (
               <p className="py-6 text-center text-sm text-slate-400">
-                Konfigurasi nginx tidak terbaca. `nginx -T` butuh akses sudo tanpa
-                password.
+                Konfigurasi nginx tidak terbaca. `nginx -T` butuh akses sudo
+                tanpa password.
               </p>
             ) : (
-              <div className="-mx-1 overflow-x-auto">
-                <table className="w-full min-w-[620px] text-left text-[13px]">
-                  <thead>
-                    <tr className="border-b border-slate-100 text-xs text-slate-500">
-                      <th className="px-2 py-2 font-medium">Domain</th>
-                      <th className="w-28 px-2 py-2 font-medium">Listen</th>
-                      <th className="px-2 py-2 font-medium">Tujuan</th>
-                      <th className="w-20 px-2 py-2 font-medium">SSL</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {nginxServers.map((s, i) => (
-                      <tr
-                        key={`${s.file}-${s.serverName}-${i}`}
-                        className="border-b border-slate-50 align-top transition-colors last:border-0 hover:bg-slate-50/70"
-                      >
-                        <td className="px-2 py-2.5">
-                          <p className="font-mono text-[12.5px] font-medium text-slate-900">
+              <>
+                {/* Mobile: daftar kartu */}
+                <ul className="divide-y divide-slate-100 md:hidden">
+                  {nginxServers.map((s, i) => (
+                    <li
+                      key={`${s.file}-${s.serverName}-${i}`}
+                      className="space-y-2 py-3 first:pt-0 last:pb-0"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-mono text-[12.5px] font-medium text-slate-900 [overflow-wrap:anywhere]">
                             {s.serverName || "(default_server)"}
                           </p>
                           {s.aliases.length > 0 && (
-                            <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                            <p className="mt-0.5 font-mono text-[11px] text-slate-400 [overflow-wrap:anywhere]">
                               {s.aliases.join(" ")}
                             </p>
                           )}
-                          <p className="mt-1 truncate font-mono text-[10.5px] text-slate-300" title={s.file}>
-                            {s.file}
-                          </p>
-                        </td>
-                        <td className="px-2 py-2.5">
-                          <div className="flex flex-wrap gap-1">
-                            {(s.listen.length ? s.listen : ["–"]).map((p) => (
-                              <span
-                                key={p}
-                                className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-600"
-                              >
-                                :{p}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                        <td className="px-2 py-2.5">
-                          {s.proxyPass.length ? (
-                            <div className="flex flex-col gap-1">
-                              {s.proxyPass.map((p) => (
-                                <span
-                                  key={p}
-                                  className="break-all font-mono text-[11.5px] text-slate-700"
-                                >
-                                  {p}
-                                </span>
-                              ))}
-                            </div>
-                          ) : s.returns.length ? (
-                            <div className="flex flex-col gap-1">
-                              {s.returns.map((r) => (
-                                <span
-                                  key={r}
-                                  className="break-all font-mono text-[11.5px] text-amber-700"
-                                >
-                                  return {r}
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="break-all font-mono text-[11.5px] text-slate-500">
-                              {s.root || "static / –"}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-2 py-2.5">
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${
-                              s.ssl
-                                ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                                : "bg-slate-100 text-slate-600 ring-slate-200"
-                            }`}
-                          >
-                            {s.ssl ? "HTTPS" : "HTTP"}
-                          </span>
-                        </td>
+                        </div>
+                        <SslBadge ssl={s.ssl} />
+                      </div>
+                      <ListenChips listen={s.listen} />
+                      <div className="rounded-lg bg-slate-50 px-2.5 py-2">
+                        <p className="mb-1 text-[10.5px] font-medium uppercase tracking-wide text-slate-400">
+                          Tujuan
+                        </p>
+                        <NginxTarget s={s} />
+                      </div>
+                      <p className="font-mono text-[10.5px] text-slate-300 [overflow-wrap:anywhere]">
+                        {s.file}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+
+                {/* Desktop: tabel */}
+                <div className="-mx-1 hidden overflow-x-auto md:block">
+                  <table className="w-full text-left text-[13px]">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-xs text-slate-500">
+                        <th className="px-2 py-2 font-medium">Domain</th>
+                        <th className="w-28 px-2 py-2 font-medium">Listen</th>
+                        <th className="px-2 py-2 font-medium">Tujuan</th>
+                        <th className="w-20 px-2 py-2 font-medium">SSL</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {nginxServers.map((s, i) => (
+                        <tr
+                          key={`${s.file}-${s.serverName}-${i}`}
+                          className="border-b border-slate-50 align-top transition-colors last:border-0 hover:bg-slate-50/70"
+                        >
+                          <td className="px-2 py-2.5">
+                            <p className="font-mono text-[12.5px] font-medium text-slate-900 [overflow-wrap:anywhere]">
+                              {s.serverName || "(default_server)"}
+                            </p>
+                            {s.aliases.length > 0 && (
+                              <p className="mt-0.5 font-mono text-[11px] text-slate-400 [overflow-wrap:anywhere]">
+                                {s.aliases.join(" ")}
+                              </p>
+                            )}
+                            <p
+                              className="mt-1 max-w-[260px] truncate font-mono text-[10.5px] text-slate-300"
+                              title={s.file}
+                            >
+                              {s.file}
+                            </p>
+                          </td>
+                          <td className="px-2 py-2.5">
+                            <ListenChips listen={s.listen} />
+                          </td>
+                          <td className="px-2 py-2.5">
+                            <NginxTarget s={s} />
+                          </td>
+                          <td className="px-2 py-2.5">
+                            <SslBadge ssl={s.ssl} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </Card>
 
           {/* Port */}
           <Card title="Port terbuka" aside={`${data.ports.length} port listen`}>
-            <div className="-mx-1 overflow-x-auto">
-              <table className="w-full min-w-[420px] text-left text-[13px]">
-                <thead>
-                  <tr className="border-b border-slate-100 text-xs text-slate-500">
-                    <th className="w-24 px-2 py-2 font-medium">Port</th>
-                    <th className="w-40 px-2 py-2 font-medium">Proses</th>
-                    <th className="px-2 py-2 font-medium">Bind</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.ports.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={3}
-                        className="px-2 py-8 text-center text-slate-400"
-                      >
-                        Tidak ada port yang listen.
-                      </td>
-                    </tr>
-                  )}
+            {data.ports.length === 0 ? (
+              <p className="px-2 py-8 text-center text-sm text-slate-400">
+                Tidak ada port yang listen.
+              </p>
+            ) : (
+              <>
+                {/* Mobile: daftar kartu */}
+                <ul className="divide-y divide-slate-100 md:hidden">
                   {data.ports.map((p) => (
-                    <tr
+                    <li
                       key={`${p.port}-${p.pid}`}
-                      className="border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/70"
+                      className="py-3 first:pt-0 last:pb-0"
                     >
-                      <td className="px-2 py-2.5 font-mono font-semibold tabular-nums text-slate-900">
-                        {p.port}
-                      </td>
-                      <td className="truncate px-2 py-2.5 text-slate-600">
-                        {p.processName}
-                      </td>
-                      <td className="px-2 py-2.5">
-                        <div className="flex flex-wrap gap-1.5">
-                          {p.bindings.map((b) => (
-                            <span
-                              key={b}
-                              className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600"
-                            >
-                              {b || "*"}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                    </tr>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="font-mono text-sm font-semibold tabular-nums text-slate-900">
+                          {p.port}
+                        </span>
+                        <span className="min-w-0 truncate text-[13px] text-slate-600">
+                          {p.processName}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {p.bindings.map((b) => (
+                          <span
+                            key={b}
+                            className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600"
+                          >
+                            {b || "*"}
+                          </span>
+                        ))}
+                      </div>
+                    </li>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </ul>
+
+                {/* Desktop: tabel */}
+                <div className="-mx-1 hidden overflow-x-auto md:block">
+                  <table className="w-full text-left text-[13px]">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-xs text-slate-500">
+                        <th className="w-24 px-2 py-2 font-medium">Port</th>
+                        <th className="w-40 px-2 py-2 font-medium">Proses</th>
+                        <th className="px-2 py-2 font-medium">Bind</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.ports.map((p) => (
+                        <tr
+                          key={`${p.port}-${p.pid}`}
+                          className="border-b border-slate-50 transition-colors last:border-0 hover:bg-slate-50/70"
+                        >
+                          <td className="px-2 py-2.5 font-mono font-semibold tabular-nums text-slate-900">
+                            {p.port}
+                          </td>
+                          <td className="truncate px-2 py-2.5 text-slate-600">
+                            {p.processName}
+                          </td>
+                          <td className="px-2 py-2.5">
+                            <div className="flex flex-wrap gap-1.5">
+                              {p.bindings.map((b) => (
+                                <span
+                                  key={b}
+                                  className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-600"
+                                >
+                                  {b || "*"}
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
           </Card>
 
           <p className="text-xs leading-relaxed text-slate-400">

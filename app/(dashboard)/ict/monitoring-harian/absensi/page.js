@@ -9,6 +9,7 @@ import {
   getAbsensiExport,
 } from "@/actions/ict-monitoring-absensi.action";
 import { namaFile } from "@/lib/nama-file";
+import Select from "@/components/atoms/select/component";
 
 // ------------------------------------------------------------------
 // Helper tanggal & sistem absensi (hari libur, weekend, hari efektif)
@@ -969,7 +970,7 @@ function Modal({ children, onClose }) {
         className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl ring-1 ring-slate-200 sm:rounded-3xl sm:p-6">
+      <div className="relative max-h-[92vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl ring-1 ring-slate-200 sm:rounded-3xl sm:p-6">
         {children}
       </div>
     </div>
@@ -1061,10 +1062,11 @@ function ExportModal({
         )}
 
         <Field label="Kelas">
-          <select
+          <Select
             value={kelasId}
             onChange={(e) => setKelasId(e.target.value)}
             className={INPUT}
+            tone="neutral"
           >
             <option value="semua">Semua kelas</option>
             {kelasList.map((k) => (
@@ -1072,7 +1074,7 @@ function ExportModal({
                 {k.nama_kelas}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">

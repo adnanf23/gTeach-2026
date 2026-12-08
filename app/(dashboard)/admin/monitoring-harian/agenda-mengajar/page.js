@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { getCurrentUser } from "@/lib/pocketbase";
 import { namaFile } from "@/lib/nama-file";
+import Select from "@/components/atoms/select/component";
 
 // ------------------------------------------------------------------
 // Helper tanggal (hari libur, weekend, hari efektif)
@@ -784,13 +785,19 @@ function Modal({ children, onClose }) {
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div
         className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl ring-1 ring-slate-200">
-        {children}
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl ring-1 ring-slate-200 sm:rounded-3xl"
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6">
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -878,10 +885,11 @@ function ExportModal({ kelasList, defaultKelasId = "semua", onClose }) {
         )}
 
         <Field label="Kelas">
-          <select
+          <Select
             value={kelasId}
             onChange={(e) => setKelasId(e.target.value)}
             className={INPUT}
+            tone="brand"
           >
             <option value="semua">Semua kelas</option>
             {kelasList.map((k) => (
@@ -889,7 +897,7 @@ function ExportModal({ kelasList, defaultKelasId = "semua", onClose }) {
                 {k.nama_kelas}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
 
         <div className="grid gap-3 sm:grid-cols-2">

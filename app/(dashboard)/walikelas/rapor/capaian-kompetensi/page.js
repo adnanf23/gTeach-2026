@@ -10,6 +10,7 @@ import {
   getCapaianKompetensiData,
 } from "@/actions/walikelas-capaian-kompetensi.action";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import useMenuPosition from "@/lib/use-menu-position";
 import { getCurrentUser } from "@/lib/pocketbase";
 import { loadXLSX } from "@/lib/lazy-libs";
 import KonfirmasiImpor from "@/components/organism/rapor/KonfirmasiImpor";
@@ -131,6 +132,7 @@ export default function CapaianKompetensiPage() {
   // Menu Excel (Template / Import / Export)
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
+  const menuPos = useMenuPosition(menuOpen);
   useEffect(() => {
     if (!menuOpen) return;
     const onDown = (e) => {
@@ -741,6 +743,7 @@ export default function CapaianKompetensiPage() {
             <div ref={menuRef} className="relative">
               <button
                 type="button"
+                ref={menuPos.anchorRef}
                 onClick={() => setMenuOpen((o) => !o)}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
@@ -759,7 +762,22 @@ export default function CapaianKompetensiPage() {
               {menuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl bg-white p-1 shadow-[0_12px_32px_rgba(15,23,42,0.14)] ring-1 ring-slate-100"
+                  ref={menuPos.panelRef}
+                  style={
+                    menuPos.pos
+                      ? {
+                          position: "fixed",
+                          left: menuPos.pos.left,
+                          width: menuPos.pos.width,
+                          ...(menuPos.pos.top != null
+                            ? { top: menuPos.pos.top }
+                            : { bottom: menuPos.pos.bottom }),
+                          maxHeight: menuPos.pos.maxHeight,
+                          overflowY: "auto",
+                        }
+                      : undefined
+                  }
+                  className="z-[60] overflow-hidden rounded-xl bg-white p-1 shadow-[0_12px_32px_rgba(15,23,42,0.14)] ring-1 ring-slate-100"
                 >
                   <MenuItem
                     icon="download"
@@ -1616,11 +1634,13 @@ function Modal({ children, onClose, narrow, label, z = "z-50" }) {
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`relative max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl ring-1 ring-black/5 sm:rounded-2xl sm:p-6 ${
+        className={`relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl ring-1 ring-black/5 sm:rounded-2xl ${
           narrow ? "sm:max-w-sm" : "sm:max-w-lg"
         }`}
       >
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
+          {children}
+        </div>
       </div>
     </div>
   );

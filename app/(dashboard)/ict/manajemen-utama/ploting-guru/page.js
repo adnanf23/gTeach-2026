@@ -9,6 +9,7 @@ import {
   getIctNilaiHarianIdsByLingkup,
   getIctPlotingGuruUsage,
 } from "@/actions/ict-ploting-guru.action";
+import Select from "@/components/atoms/select/component";
 
 /* ═══════════════════════════════════════════════════════════════
    KONSTANTA & HELPER
@@ -577,7 +578,7 @@ export default function PlotingGuruPage() {
 
       <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:py-8">
         {/* Ringkasan */}
-        <div className="grid grid-cols-3 divide-x divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="grid grid-cols-1 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {stats.map((s) => (
             <div key={s.label} className="px-4 py-3.5 sm:px-5">
               <p className="text-xs text-slate-500">{s.label}</p>
@@ -900,9 +901,9 @@ export default function PlotingGuruPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="ploting-modal-title"
-            className="max-h-[92vh] w-full animate-[sheet-in_0.2s_ease-out] overflow-y-auto rounded-t-3xl bg-white shadow-2xl motion-reduce:animate-none sm:max-w-md sm:rounded-2xl"
+            className="flex max-h-[92vh] w-full animate-[sheet-in_0.2s_ease-out] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl motion-reduce:animate-none sm:max-w-md sm:rounded-2xl"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+            <div className="flex flex-shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-4 py-3.5 sm:px-5 sm:py-4">
               <div>
                 <h2
                   id="ploting-modal-title"
@@ -925,7 +926,7 @@ export default function PlotingGuruPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 px-5 py-4">
+            <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col"><div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
               <div>
                 <label
                   htmlFor="ploting-guru"
@@ -933,12 +934,14 @@ export default function PlotingGuruPage() {
                 >
                   Guru
                 </label>
-                <select
+                <Select
                   id="ploting-guru"
                   value={form.guruId}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, guruId: e.target.value }))
                   }
+                  placeholder="Pilih guru"
+                  tone="neutral"
                   className={fieldClass}
                 >
                   <option value="">Pilih guru</option>
@@ -948,7 +951,7 @@ export default function PlotingGuruPage() {
                       {g.is_aktif === false ? " · nonaktif" : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>
@@ -958,12 +961,14 @@ export default function PlotingGuruPage() {
                 >
                   Mata pelajaran
                 </label>
-                <select
+                <Select
                   id="ploting-mapel"
                   value={form.mapelId}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, mapelId: e.target.value }))
                   }
+                  placeholder="Pilih mata pelajaran"
+                  tone="neutral"
                   className={fieldClass}
                 >
                   <option value="">Pilih mata pelajaran</option>
@@ -972,7 +977,7 @@ export default function PlotingGuruPage() {
                       {m.nama_mapel} ({m.kode_mapel})
                     </option>
                   ))}
-                </select>
+                </Select>
                 {selectedMapel && mapelSubtitle(selectedMapel) && (
                   <p className="mt-1.5 text-xs text-slate-400">
                     {mapelSubtitle(selectedMapel)}
@@ -1066,7 +1071,8 @@ export default function PlotingGuruPage() {
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+              </div>
+              <div className="flex flex-shrink-0 items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
                 <button
                   type="button"
                   onClick={closeModal}

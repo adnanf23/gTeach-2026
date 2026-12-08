@@ -1,6 +1,7 @@
 "use client";
 
 import { db } from "@/lib/db";
+import SelectCustom from "@/components/atoms/select/component";
 import {
   getIctDataSiswa,
   getIctKelasList,
@@ -112,14 +113,20 @@ function Field({ label, children }) {
 function Modal({ isOpen, title, onClose, children }) {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div
         className="absolute inset-0 bg-gray-900/40 backdrop-blur-[2px]"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[15px] font-semibold text-gray-900">{title}</h2>
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+      >
+        <div className="flex flex-shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3.5 sm:px-5 sm:py-4">
+          <h2 className="min-w-0 truncate text-[15px] font-semibold text-gray-900">
+            {title}
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -139,7 +146,9 @@ function Modal({ isOpen, title, onClose, children }) {
             </svg>
           </button>
         </div>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 sm:px-5 sm:pb-4">
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -473,12 +482,16 @@ function DetailSiswaModal({ item, onClose, onEditSiswa, onDeleteSiswa }) {
   const tingkat = TINGKAT_CONFIG[String(item.expand?.kelas_id?.tingkat)];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-end p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-end sm:p-4">
       <div
         className="absolute inset-0 bg-gray-900/20 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative w-full max-w-sm h-[90vh] bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="relative flex h-[92vh] w-full max-w-sm flex-col overflow-hidden rounded-t-2xl border border-gray-100 bg-white shadow-2xl sm:h-[90vh] sm:rounded-2xl"
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
           <span className="text-[13px] font-semibold text-gray-700">
@@ -1401,12 +1414,12 @@ export default function DataSiswaPage() {
                   />
                 </Field>
                 <Field label="Kelas">
-                  <Select
+                  <SelectCustom
                     name="kelas_id"
                     value={form.kelas_id}
                     onChange={handleChange}
                     required
-                    className="w-full"
+                    className={"h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800"}
                   >
                     <option value="">Pilih Kelas</option>
                     {kelasList.map((k) => (
@@ -1414,20 +1427,20 @@ export default function DataSiswaPage() {
                         {k.nama_kelas}
                       </option>
                     ))}
-                  </Select>
+                  </SelectCustom>
                 </Field>
                 <Field label="Jenis Kelamin">
-                  <Select
+                  <SelectCustom
                     name="jenis_kelamin"
                     value={form.jenis_kelamin}
                     onChange={handleChange}
                     required
-                    className="w-full"
+                    className={"h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800"}
                   >
                     <option value="">Pilih Jenis Kelamin</option>
                     <option value="L">Laki-Laki</option>
                     <option value="P">Perempuan</option>
-                  </Select>
+                  </SelectCustom>
                 </Field>
               </div>
               <div className="flex justify-end gap-2 pt-4 border-t border-gray-100 mt-4">

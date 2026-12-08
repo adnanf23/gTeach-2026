@@ -29,7 +29,7 @@ export default function ButtonActionGroup({
 
   return (
     /* w-fit dan inline-flex memastikan lebar pembungkus hanya sebatas tombolnya saja */
-    <div className="inline-flex items-center gap-3 font-sans w-fit" ref={dropdownRef}>
+    <div className="inline-flex w-fit items-center gap-2 font-sans sm:gap-3" ref={dropdownRef}>
       {/* Input File Tersembunyi untuk Proses Import */}
       <input
         type="file"
@@ -70,7 +70,7 @@ export default function ButtonActionGroup({
 
         {/* Dropdown Menu List */}
         {isOpen && (
-          <div className="absolute -left-20 mt-2 w-52 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150 origin-top-left">
+          <div className="absolute right-0 z-50 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg animate-in fade-in slide-in-from-top-2 duration-150 origin-top-right">
             
             {/* Opsi: Import */}
             <button

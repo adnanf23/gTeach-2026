@@ -15,6 +15,7 @@
 // yang bisa dikelola akun ini.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import useMenuPosition from "@/lib/use-menu-position";
 import { getCurrentUser } from "@/lib/pocketbase";
 import { loadXLSX } from "@/lib/lazy-libs";
 import KonfirmasiImpor from "@/components/organism/rapor/KonfirmasiImpor";
@@ -504,15 +505,22 @@ function ExcelMenu({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const menuPos = useMenuPosition(open);
 
   useEffect(() => {
     if (!open) return;
     function onDown(ev) {
-      if (ref.current && !ref.current.contains(ev.target)) setOpen(false);
+      if (
+        ref.current &&
+        !ref.current.contains(ev.target) &&
+        !menuPos.panelRef.current?.contains(ev.target)
+      ) {
+        setOpen(false);
+      }
     }
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
-  }, [open]);
+  }, [open, menuPos.panelRef]);
 
   return (
     <div ref={ref} className="relative">
@@ -526,6 +534,7 @@ function ExcelMenu({
 
       <button
         type="button"
+        ref={menuPos.anchorRef}
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -544,7 +553,22 @@ function ExcelMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl bg-white p-1 shadow-[0_12px_32px_rgba(15,23,42,0.14)] ring-1 ring-gray-100"
+          ref={menuPos.panelRef}
+          style={
+            menuPos.pos
+              ? {
+                  position: "fixed",
+                  left: menuPos.pos.left,
+                  width: menuPos.pos.width,
+                  ...(menuPos.pos.top != null
+                    ? { top: menuPos.pos.top }
+                    : { bottom: menuPos.pos.bottom }),
+                  maxHeight: menuPos.pos.maxHeight,
+                  overflowY: "auto",
+                }
+              : undefined
+          }
+          className="z-[60] overflow-hidden rounded-xl bg-white p-1 shadow-[0_12px_32px_rgba(15,23,42,0.14)] ring-1 ring-gray-100"
         >
           <MenuItem
             icon="download"

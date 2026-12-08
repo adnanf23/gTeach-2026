@@ -30,11 +30,18 @@ export async function getCatatanSiswaBase() {
         return {
           id: u.id,
           jenis,
+          status_akses: u.status_akses,
           title: `${jenis.toUpperCase()} — ${ta?.tahun ?? "-"} · Smt ${semesterLabel(ta?.semester)}`,
         };
       });
 
-    return { ujianList, defaultUjianId: ujianList[0]?.id || "", error: null };
+    // Default = periode yang sedang dibuka; kalau tidak ada, periode terbaru.
+    const aktif = ujianList.find((u) => u.status_akses === "buka");
+    return {
+      ujianList,
+      defaultUjianId: aktif?.id || ujianList[0]?.id || "",
+      error: null,
+    };
   } catch (err) {
     console.error(err);
     return { ujianList: [], defaultUjianId: "", error: "Gagal memuat periode." };

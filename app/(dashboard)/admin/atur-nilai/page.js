@@ -1,6 +1,7 @@
 "use client";
 
 import { db } from "@/lib/db";
+import Select from "@/components/atoms/select/component";
 import { getCurrentUser } from "@/lib/pocketbase";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -369,30 +370,30 @@ export default function PengaturanPresentasePage() {
       {/* ================= MODAL TAMBAH / EDIT ================= */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={closeModal}
         >
           <div
-            className="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden animate-in"
+            className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl animate-in sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-              <h2 className="text-lg font-bold text-slate-800">
+            <div className="flex flex-shrink-0 items-center justify-between border-b border-gray-100 px-4 py-3.5 sm:px-6 sm:py-4">
+              <h2 className="min-w-0 truncate text-base font-bold text-slate-800 sm:text-lg">
                 {editingId ? "Edit Presentase" : "Tambah Presentase"}
               </h2>
               <button
                 onClick={closeModal}
                 aria-label="Tutup"
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
               >
                 <IconClose />
               </button>
             </div>
 
             {/* Body */}
-            <form onSubmit={handleSubmit}>
-              <div className="px-6 py-5 space-y-4">
+            <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
                 {message.text && message.type === "error" && (
                   <div className="rounded-lg p-3 text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
                     {message.text}
@@ -439,33 +440,33 @@ export default function PengaturanPresentasePage() {
                   <label className="block text-sm font-semibold text-gray-700 mb-1">
                     Kategori
                   </label>
-                  <select
+                  <Select
                     value={form.kategori}
                     onChange={(e) =>
                       setForm({ ...form, kategori: e.target.value })
                     }
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-slate-800"
                   >
                     <option value="nilai utama">Nilai Utama</option>
                     <option value="nilai tambahan">Nilai Tambahan</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
               {/* Footer */}
-              <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 border-t border-gray-100">
+              <div className="flex flex-shrink-0 items-center justify-end gap-3 border-t border-gray-100 bg-gray-50 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
                 <button
                   type="button"
                   onClick={closeModal}
                   disabled={isSaving}
-                  className="text-sm font-semibold text-gray-600 hover:text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+                  className="flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-800 disabled:opacity-50 sm:flex-none sm:py-2"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-bold px-6 py-2.5 rounded-lg shadow-sm"
+                  className="flex-1 rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 sm:flex-none"
                 >
                   {isSaving
                     ? "Menyimpan..."

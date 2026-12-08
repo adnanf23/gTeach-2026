@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import useMenuPosition from "@/lib/use-menu-position";
 import { loadExcelJS, loadJsPDF } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
 import {
@@ -353,6 +354,7 @@ export default function TahfizhPanel({
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const menuPos = useMenuPosition(exportOpen);
   const [importResult, setImportResult] = useState(null);
   const [pendingImpor, setPendingImpor] = useState(null);
   const [menyimpanImpor, setMenyimpanImpor] = useState(false);
@@ -1223,6 +1225,7 @@ export default function TahfizhPanel({
               <div className="relative">
                 <button
                   type="button"
+                  ref={menuPos.anchorRef}
                   onClick={() => setExportOpen((v) => !v)}
                   disabled={exporting}
                   className={`${BTN_LIGHT} w-full`}
@@ -1241,7 +1244,22 @@ export default function TahfizhPanel({
                     />
                     <div
                       role="menu"
-                      className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xl"
+                      ref={menuPos.panelRef}
+                      style={
+                        menuPos.pos
+                          ? {
+                              position: "fixed",
+                              left: menuPos.pos.left,
+                              width: menuPos.pos.width,
+                              ...(menuPos.pos.top != null
+                                ? { top: menuPos.pos.top }
+                                : { bottom: menuPos.pos.bottom }),
+                              maxHeight: menuPos.pos.maxHeight,
+                              overflowY: "auto",
+                            }
+                          : undefined
+                      }
+                      className="z-[60] overflow-hidden rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xl"
                     >
                       <button
                         type="button"

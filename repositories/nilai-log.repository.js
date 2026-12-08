@@ -5,8 +5,6 @@ import { getServerPb } from "@/lib/pocketbase.server";
 // Riwayat perubahan nilai formatif & sumatif. Hanya mencatat nilai yang
 // diubah atau dihapus — nilai baru tidak dicatat.
 
-const BATCH_SIZE = 200;
-
 function rel(value) {
   return Array.isArray(value) ? value[0] || "" : value || "";
 }
@@ -56,13 +54,19 @@ export async function findRiwayatPerubahan({
 export async function insertLogMany(rows) {
   if (rows.length === 0) return;
   const pb = await getServerPb();
-  for (let i = 0; i < rows.length; i += BATCH_SIZE) {
-    const batch = pb.createBatch();
-    for (const row of rows.slice(i, i + BATCH_SIZE)) {
-      batch.collection("nilai_log").create(row, { requestKey: null });
+  // PocketBase di server ini menolak batch request (403 "Batch requests are
+  // not allowed"), sehingga log dibuat satu per satu. Kegagalan satu baris
+  // tidak menggagalkan baris lain; error pertama dilempar di akhir agar
+  // pemanggil tetap tahu bila semuanya gagal.
+  let lastError = null;
+  for (const row of rows) {
+    try {
+      await pb.collection("nilai_log").create(row, { requestKey: null });
+    } catch (error) {
+      lastError = error;
     }
-    await batch.send();
   }
+  if (lastError) throw lastError;
 }
 
 export async function findLogById(id) {

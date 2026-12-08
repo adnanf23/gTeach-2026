@@ -294,7 +294,7 @@ function Modal({ children, onClose, label }) {
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl ring-1 ring-black/5 sm:max-w-xl sm:rounded-2xl sm:p-6"
+        className="relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl ring-1 ring-black/5 sm:max-w-xl sm:rounded-2xl"
       >
         <button
           type="button"
@@ -304,7 +304,9 @@ function Modal({ children, onClose, label }) {
         >
           <IconClose />
         </button>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -920,6 +922,7 @@ function Notice({ children, tone = "default" }) {
 
 export default function StatusKelengkapanRaporPage() {
   const [me, setMe] = useState(undefined);
+  const isAdmin = me?.role === "admin" || me?.role === "ict";
   const [tahun, setTahun] = useState(null);
   const [kelasList, setKelasList] = useState([]);
   const [kelasId, setKelasId] = useState("");
@@ -1237,7 +1240,9 @@ export default function StatusKelengkapanRaporPage() {
                   { value: "tahfizh", label: "Tahfizh" },
                 ]}
               />
-              {kelasList.length > 1 && (
+              {/* Pemilih kelas hanya untuk admin/ICT. Guru walas & pendamping
+                  otomatis memakai kelas yang terikat dengan akunnya. */}
+              {isAdmin && kelasList.length > 1 && (
                 <Select
                   label="Kelas"
                   className="w-full sm:w-56"

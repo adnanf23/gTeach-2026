@@ -1,6 +1,7 @@
 "use client";
 
 import { db } from "@/lib/db";
+import SelectCustom from "@/components/atoms/select/component";
 import {
   getIctDataKelas,
   countSiswaKelas,
@@ -94,14 +95,20 @@ function Field({ label, children }) {
 function Modal({ isOpen, title, onClose, children }) {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div
         className="absolute inset-0 bg-gray-900/40 backdrop-blur-[2px]"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[15px] font-semibold text-gray-900">{title}</h2>
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+      >
+        <div className="flex flex-shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3.5 sm:px-5 sm:py-4">
+          <h2 className="min-w-0 truncate text-[15px] font-semibold text-gray-900">
+            {title}
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -121,7 +128,9 @@ function Modal({ isOpen, title, onClose, children }) {
             </svg>
           </button>
         </div>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 sm:px-5 sm:pb-4">
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -290,11 +299,11 @@ function FormKelas({ initial, onSubmit, onCancel, loading, guruList }) {
         />
       </Field>
       <Field label="Tingkat">
-        <Select
+        <SelectCustom
           name="tingkat"
           value={form.tingkat}
           onChange={handleChange}
-          className="w-full"
+          className={"h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800"}
           required
         >
           <option value="">Pilih Tingkat</option>
@@ -303,14 +312,14 @@ function FormKelas({ initial, onSubmit, onCancel, loading, guruList }) {
               {config.label}
             </option>
           ))}
-        </Select>
+        </SelectCustom>
       </Field>
       <Field label="Wali Kelas">
-        <Select
+        <SelectCustom
           name="walikelas_id"
           value={form.walikelas_id}
           onChange={handleChange}
-          className="w-full"
+          className={"h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800"}
         >
           <option value="">Belum ditetapkan</option>
           {guruList.map((g) => (
@@ -318,14 +327,14 @@ function FormKelas({ initial, onSubmit, onCancel, loading, guruList }) {
               {g.nama_lengkap}
             </option>
           ))}
-        </Select>
+        </SelectCustom>
       </Field>
       <Field label="Guru Pendamping">
-        <Select
+        <SelectCustom
           name="pendamping_id"
           value={form.pendamping_id}
           onChange={handleChange}
-          className="w-full"
+          className={"h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800"}
         >
           <option value="">Belum ditetapkan</option>
           {guruList.map((g) => (
@@ -333,7 +342,7 @@ function FormKelas({ initial, onSubmit, onCancel, loading, guruList }) {
               {g.nama_lengkap}
             </option>
           ))}
-        </Select>
+        </SelectCustom>
       </Field>
       <div className="flex justify-end gap-2 pt-4 border-t border-gray-100 mt-4">
         <button

@@ -485,7 +485,7 @@ export default function KehadiranManualPage() {
         </div>
 
         {/* Ringkasan */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3 sm:gap-3">
           {FIELDS.map((f) => (
             <StatChip
               key={f.key}
@@ -664,7 +664,7 @@ export default function KehadiranManualPage() {
                     </div>
 
                     {/* Input angka */}
-                    <div className="grid grid-cols-4 items-end gap-2 sm:flex sm:shrink-0 sm:gap-3">
+                    <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:shrink-0 sm:gap-3">
                       {FIELDS.map((f) => (
                         <NumberField
                           key={f.key}

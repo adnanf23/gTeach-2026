@@ -236,8 +236,8 @@ export default function EkskulMasterPanel({ accent = "blue" } = {}) {
         </div>
       )}
 
-      <div className={`${CARD} overflow-hidden`}>
-        <table className="w-full border-collapse text-left">
+      <div className={`${CARD} overflow-x-auto`}>
+        <table className="w-full min-w-[420px] border-collapse text-left">
           <thead>
             <tr>
               <th className="w-12 border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-500">

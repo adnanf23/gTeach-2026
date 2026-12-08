@@ -836,13 +836,13 @@ export default function UploadTtdPage() {
       {/* ================= LIGHTBOX ================= */}
       {preview && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-4"
           onClick={() => setPreview(null)}
           role="dialog"
           aria-modal="true"
         >
           <div
-            className="relative w-full max-w-2xl rounded-2xl bg-white p-6"
+            className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-y-auto rounded-t-2xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <button

@@ -358,8 +358,8 @@ export default function EditProfilePage() {
       {/* Change Password Section */}
       <div className="mt-8">
         <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <h2 className="text-sm font-semibold text-slate-700">
                 Ubah Password
               </h2>
@@ -368,7 +368,7 @@ export default function EditProfilePage() {
             <button
               type="button"
               onClick={() => setShowPasswordForm(!showPasswordForm)}
-              className="rounded-lg px-4 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
+              className="flex-shrink-0 rounded-lg px-4 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
             >
               {showPasswordForm ? "Tutup" : "Ubah Password"}
             </button>

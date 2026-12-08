@@ -1168,7 +1168,7 @@ export default function PilihMapelPenilaian() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 self-start md:self-center">
+            <div className="grid w-full grid-cols-2 gap-2 self-start md:w-auto md:self-center md:flex md:flex-wrap md:items-center">
               {/* Hidden input import */}
               <input
                 ref={importInputRef}
@@ -1186,22 +1186,22 @@ export default function PilihMapelPenilaian() {
                 type="button"
                 onClick={() => importInputRef.current?.click()}
                 disabled={importing || mapel.length === 0}
-                className="bg-white/10 hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed backdrop-blur text-white text-xs font-bold px-4 py-2.5 rounded-lg whitespace-nowrap inline-flex items-center gap-2 border border-white/20 transition"
+                className="inline-flex min-w-0 items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-2.5 text-center text-xs font-bold leading-tight text-white backdrop-blur transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50 md:whitespace-nowrap md:px-4"
               >
                 {importing
                   ? importProgress || "Mengimpor..."
-                  : "⬆ Import Nilai (Semua Mapel)"}
+                  : "⬆ Import Nilai"}
               </button>
 
               <button
                 type="button"
                 onClick={handleExportPerMapel}
                 disabled={exporting || mapel.length === 0}
-                className="bg-white/10 hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed backdrop-blur text-white text-xs font-bold px-4 py-2.5 rounded-lg whitespace-nowrap inline-flex items-center gap-2 border border-white/20 transition"
+                className="inline-flex min-w-0 items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-2.5 text-center text-xs font-bold leading-tight text-white backdrop-blur transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50 md:whitespace-nowrap md:px-4"
               >
                 {exporting
                   ? exportProgress || "Mengexport..."
-                  : "⬇ Export Pengolahan Nilai"}
+                  : "⬇ Export Nilai"}
               </button>
             </div>
           </div>

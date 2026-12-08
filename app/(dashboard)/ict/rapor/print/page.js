@@ -1630,7 +1630,7 @@ export default function AdminRaporPage() {
       {phase === "ringkasan" && siap && (
         <section className="no-print space-y-3">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="grid grid-cols-3 gap-1.5 text-center min-[360px]:gap-2">
               <div className="rounded-xl bg-emerald-50 py-3">
                 <p className="text-xl font-bold text-emerald-800">
                   {hitung.terima}

@@ -46,10 +46,10 @@ export default function ConfirmDuaLangkah({
         role="dialog"
         aria-modal="true"
         aria-labelledby="konfirmasi-judul"
-        className="w-full max-w-md overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+        className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-4">
+        <div className="flex flex-shrink-0 items-start gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5 sm:py-4">
           <div
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
               langkah === 1
@@ -72,7 +72,7 @@ export default function ConfirmDuaLangkah({
           </div>
         </div>
 
-        <div className="space-y-3 px-5 py-4">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
           <p className="text-sm text-slate-600">
             {langkah === 1 ? pesan : "Yakin melanjutkan? Periksa ringkasan berikut sekali lagi."}
           </p>
@@ -85,12 +85,12 @@ export default function ConfirmDuaLangkah({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
+        <div className="flex flex-shrink-0 items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
           <button
             type="button"
             onClick={tutup}
             disabled={sedangProses}
-            className="inline-flex h-9 items-center justify-center rounded-lg px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+            className="inline-flex h-9 flex-1 items-center justify-center rounded-lg px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50 sm:flex-none"
           >
             Batal
           </button>
@@ -98,7 +98,7 @@ export default function ConfirmDuaLangkah({
             <button
               type="button"
               onClick={() => setLangkah(2)}
-              className={`inline-flex h-9 items-center justify-center rounded-lg px-4 text-xs font-semibold text-white ${tones[tone] || tones.blue}`}
+              className={`inline-flex h-9 flex-1 items-center justify-center rounded-lg px-4 text-xs font-semibold text-white sm:flex-none ${tones[tone] || tones.blue}`}
             >
               {tombolLabel}
             </button>
@@ -107,7 +107,7 @@ export default function ConfirmDuaLangkah({
               type="button"
               onClick={akhirkan}
               disabled={sedangProses}
-              className={`inline-flex h-9 items-center justify-center rounded-lg px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${tones[tone] || tones.blue}`}
+              className={`inline-flex h-9 flex-1 items-center justify-center rounded-lg px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none ${tones[tone] || tones.blue}`}
             >
               {sedangProses ? "Memproses..." : "Ya, lanjutkan"}
             </button>

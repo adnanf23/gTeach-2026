@@ -1,6 +1,7 @@
 "use client";
 
 import { db } from "@/lib/db";
+import DropdownSelect from "@/components/atoms/select/component";
 import { useEffect, useState, useRef } from "react";
 
 // ─── Utilities ────────────────────────────────────────────────────────────────
@@ -101,7 +102,24 @@ export function Input({ className, ...props }) {
   );
 }
 
-export function Select({ className, children, ...props }) {
+// Select kustom (bukan <select> bawaan). Prop `native` disediakan untuk
+// filter toolbar di luar popup yang memang butuh perilaku asli browser.
+export function Select({ native = false, className, ...props }) {
+  if (native) return <NativeSelect className={className} {...props} />;
+  return (
+    <DropdownSelect
+      className={cn(
+        "w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-[13px] text-gray-900",
+        "transition-all",
+        className,
+      )}
+      tone="neutral"
+      {...props}
+    />
+  );
+}
+
+function NativeSelect({ className, children, ...props }) {
   return (
     <select
       className={cn(

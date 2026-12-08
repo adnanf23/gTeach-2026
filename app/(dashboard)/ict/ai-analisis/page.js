@@ -16,7 +16,7 @@ function GradientLoadingBox() {
         style={{ background: GRADIENT }}
         aria-hidden
       />
-      <div className="relative rounded-[13px] bg-white p-8">
+      <div className="relative rounded-[13px] bg-white p-4 sm:p-8">
         <p className="mb-6 text-sm font-medium text-gray-700">
           Menyusun laporan bulanan…
         </p>
@@ -92,7 +92,7 @@ function Laporan({ data, onRegenerate }) {
   });
 
   return (
-    <article className="w-full max-w-4xl rounded-2xl border border-gray-200 bg-white p-8 shadow-sm print:border-0 print:shadow-none">
+    <article className="w-full max-w-4xl rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-8 print:border-0 print:shadow-none">
       <div className="mb-6 flex items-center justify-end gap-2 print:hidden">
         <button
           onClick={onRegenerate}

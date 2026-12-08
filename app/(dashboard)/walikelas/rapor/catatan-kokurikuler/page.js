@@ -10,6 +10,7 @@ import {
   getCatatanKokurikulerData,
 } from "@/actions/walikelas-catatan-kokurikuler.action";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import useMenuPosition from "@/lib/use-menu-position";
 import { getCurrentUser } from "@/lib/pocketbase";
 import { loadXLSX } from "@/lib/lazy-libs";
 import KonfirmasiImpor from "@/components/organism/rapor/KonfirmasiImpor";
@@ -132,7 +133,6 @@ export default function CatatanKokurikulerPage() {
   const [errorBase, setErrorBase] = useState("");
 
   const [search, setSearch] = useState("");
-  const [filterKelas, setFilterKelas] = useState("semua");
   const [filterSiswa, setFilterSiswa] = useState("semua");
   const [filterUjian, setFilterUjian] = useState("semua");
   const [sortBy, setSortBy] = useState("terbaru");
@@ -162,6 +162,7 @@ export default function CatatanKokurikulerPage() {
   // Menu Excel (Template / Import / Export)
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
+  const menuPos = useMenuPosition(menuOpen);
   useEffect(() => {
     if (!menuOpen) return;
     const onDown = (e) => {
@@ -233,21 +234,19 @@ export default function CatatanKokurikulerPage() {
   }, [loadData]);
 
   // ------------------------------------------------------------------
-  // Daftar siswa untuk dropdown (ikut filter kelas)
+  // Daftar siswa untuk dropdown. Data sudah dibatasi ke kelas guru oleh
+  // server action, jadi tidak perlu filter kelas lagi di sini.
   // ------------------------------------------------------------------
-  const siswaForFilter = useMemo(() => {
-    if (filterKelas === "semua") return siswaList;
-    return siswaList.filter((s) => s.kelas_id === filterKelas);
-  }, [siswaList, filterKelas]);
+  const siswaForFilter = siswaList;
 
   useEffect(() => {
     if (
       filterSiswa !== "semua" &&
-      !siswaForFilter.some((s) => s.id === filterSiswa)
+      !siswaList.some((s) => s.id === filterSiswa)
     ) {
       setFilterSiswa("semua");
     }
-  }, [filterKelas, filterSiswa, siswaForFilter]);
+  }, [filterSiswa, siswaList]);
 
   // ------------------------------------------------------------------
   // Filtering + sorting
@@ -255,9 +254,6 @@ export default function CatatanKokurikulerPage() {
   const filteredList = useMemo(() => {
     let data = list;
 
-    if (filterKelas !== "semua") {
-      data = data.filter((c) => c.kelas_id === filterKelas);
-    }
     if (filterSiswa !== "semua") {
       data = data.filter((c) => c.siswa_id === filterSiswa);
     }
@@ -299,25 +295,19 @@ export default function CatatanKokurikulerPage() {
       );
     }
     return sorted;
-  }, [list, search, filterKelas, filterSiswa, filterUjian, sortBy]);
+  }, [list, search, filterSiswa, filterUjian, sortBy]);
 
   const hasFilter =
     search.trim() !== "" ||
-    filterKelas !== "semua" ||
     filterSiswa !== "semua" ||
     filterUjian !== "semua";
 
   const resetFilter = () => {
     setSearch("");
-    setFilterKelas("semua");
     setFilterSiswa("semua");
     setFilterUjian("semua");
   };
 
-  const kelasChipName =
-    filterKelas !== "semua"
-      ? guruKelasList.find((k) => k.id === filterKelas)?.nama_kelas
-      : "";
   const siswaChipName =
     filterSiswa !== "semua"
       ? siswaList.find((s) => s.id === filterSiswa)?.nama_siswa
@@ -326,6 +316,13 @@ export default function CatatanKokurikulerPage() {
     filterUjian !== "semua"
       ? ujianOptions.find((u) => u.id === filterUjian)?.title
       : "";
+
+  // Periode tujuan import: ikut filter yang sedang aktif. Kalau filter
+  // "Semua periode", pakai periode default (ujian yang sedang dibuka).
+  const ujianImportId =
+    filterUjian !== "semua" ? filterUjian : defaultUjianId || "";
+  const ujianImportLabel =
+    ujianOptions.find((u) => u.id === ujianImportId)?.title || "";
 
   const detailItem = useMemo(
     () => (detailId ? list.find((c) => c.id === detailId) || null : null),
@@ -477,6 +474,10 @@ export default function CatatanKokurikulerPage() {
       setToast("Tidak ada siswa di kelas yang kamu ampu.");
       return;
     }
+    if (!ujianImportId) {
+      setToast("Periode rapor belum tersedia. Hubungi admin/ICT.");
+      return;
+    }
     fileInputRef.current?.click();
   };
 
@@ -576,7 +577,7 @@ export default function CatatanKokurikulerPage() {
           continue;
         }
 
-        const ujianId = defaultUjianId || "";
+        const ujianId = ujianImportId;
         const lama =
           list.find(
             (c) =>
@@ -835,6 +836,7 @@ export default function CatatanKokurikulerPage() {
             <div ref={menuRef} className="relative">
               <button
                 type="button"
+                ref={menuPos.anchorRef}
                 onClick={() => setMenuOpen((o) => !o)}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
@@ -853,7 +855,22 @@ export default function CatatanKokurikulerPage() {
               {menuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl bg-white p-1 shadow-[0_12px_32px_rgba(15,23,42,0.14)] ring-1 ring-slate-100"
+                  ref={menuPos.panelRef}
+                  style={
+                    menuPos.pos
+                      ? {
+                          position: "fixed",
+                          left: menuPos.pos.left,
+                          width: menuPos.pos.width,
+                          ...(menuPos.pos.top != null
+                            ? { top: menuPos.pos.top }
+                            : { bottom: menuPos.pos.bottom }),
+                          maxHeight: menuPos.pos.maxHeight,
+                          overflowY: "auto",
+                        }
+                      : undefined
+                  }
+                  className="z-[60] overflow-hidden rounded-xl bg-white p-1 shadow-[0_12px_32px_rgba(15,23,42,0.14)] ring-1 ring-slate-100"
                 >
                   <MenuItem
                     icon="download"
@@ -868,7 +885,11 @@ export default function CatatanKokurikulerPage() {
                   <MenuItem
                     icon="upload"
                     label="Import dari Excel"
-                    hint="Isi kolom catatan di template"
+                    hint={
+                      ujianImportLabel
+                        ? `Ke ${ujianImportLabel}`
+                        : "Isi kolom catatan di template"
+                    }
                     disabled={importing || noSiswa}
                     onClick={() => {
                       setMenuOpen(false);
@@ -927,7 +948,7 @@ export default function CatatanKokurikulerPage() {
         </div>
 
         {/* Filter */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <SelectBox icon="calendar">
             <Select
               value={filterUjian}
@@ -939,22 +960,6 @@ export default function CatatanKokurikulerPage() {
               {ujianOptions.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.title}
-                </option>
-              ))}
-            </Select>
-          </SelectBox>
-
-          <SelectBox icon="users">
-            <Select
-              value={filterKelas}
-              onChange={(e) => setFilterKelas(e.target.value)}
-              aria-label="Filter kelas"
-              className={SELECT_CLS}
-            >
-              <option value="semua">Semua kelas</option>
-              {guruKelasList.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.nama_kelas}
                 </option>
               ))}
             </Select>
@@ -985,12 +990,6 @@ export default function CatatanKokurikulerPage() {
               <FilterChip
                 label={ujianChipName}
                 onRemove={() => setFilterUjian("semua")}
-              />
-            )}
-            {kelasChipName && (
-              <FilterChip
-                label={kelasChipName}
-                onRemove={() => setFilterKelas("semua")}
               />
             )}
             {siswaChipName && (
@@ -1364,7 +1363,7 @@ export default function CatatanKokurikulerPage() {
       {pendingImpor && (
         <KonfirmasiImpor
           judul="Konfirmasi impor catatan kokurikuler"
-          subjudul="Data di bawah akan disimpan ke rapor. Sel catatan yang kosong di file tidak menghapus data lama."
+          subjudul={`Data di bawah akan disimpan ke rapor ${ujianImportLabel || "(periode belum dipilih)"}. Sel catatan yang kosong di file tidak menghapus data lama.`}
           baris={pendingImpor.baris}
           errors={pendingImpor.errors}
           memproses={menyimpanImpor}
@@ -1656,11 +1655,13 @@ function Modal({ children, onClose, narrow, label, z = "z-50" }) {
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`relative max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl ring-1 ring-black/5 sm:rounded-2xl sm:p-6 ${
+        className={`relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl ring-1 ring-black/5 sm:rounded-2xl ${
           narrow ? "sm:max-w-sm" : "sm:max-w-lg"
         }`}
       >
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
+          {children}
+        </div>
       </div>
     </div>
   );

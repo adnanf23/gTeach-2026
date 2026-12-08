@@ -782,7 +782,7 @@ export default function CatatanKasusPage() {
           </button>
 
           {/* Ringkasan */}
-          <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
+          <div className="grid grid-cols-3 gap-1.5 border-t border-slate-100 pt-3 min-[360px]:gap-2">
             <div className="text-center">
               <p className="text-lg font-bold text-slate-800">
                 {stats.totalKasus}

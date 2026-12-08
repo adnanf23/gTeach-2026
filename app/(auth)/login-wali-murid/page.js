@@ -322,7 +322,7 @@ const LoginWaliMuridPage = () => {
           aria-labelledby="blocked-title"
         >
           <div
-            className="relative w-full max-w-sm bg-white rounded-3xl shadow-[0_25px_60px_rgba(15,23,42,0.25)] p-7 text-center animate-[popIn_0.25s_ease-out]"
+            className="relative max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-5 text-center shadow-[0_25px_60px_rgba(15,23,42,0.25)] animate-[popIn_0.25s_ease-out] sm:p-7"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Icon */}
