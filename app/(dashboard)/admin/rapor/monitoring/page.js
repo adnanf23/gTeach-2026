@@ -22,9 +22,9 @@ const TONE = {
     label: "Siap cetak",
   },
   partial: {
-    bar: "bg-blue-500",
-    pill: "bg-blue-50 text-blue-700 ring-blue-600/20",
-    soft: "bg-blue-50 text-blue-600",
+    bar: "bg-indigo-500",
+    pill: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
+    soft: "bg-indigo-50 text-indigo-600",
     label: "Belum lengkap",
   },
   empty: {
@@ -451,7 +451,7 @@ function SelectField({
 function Notice({ children, tone = "default" }) {
   const tones = {
     default: "border-slate-300 text-slate-500",
-    warn: "border-blue-200 bg-blue-50/60 text-blue-800",
+    warn: "border-indigo-200 bg-indigo-50/60 text-indigo-800",
   };
   return (
     <div
@@ -489,7 +489,7 @@ function TahfizhRow({ r, showTahun, open, onToggle }) {
   ];
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white">
+    <div className="rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]">
       <button
         type="button"
         onClick={onToggle}
@@ -614,7 +614,7 @@ function KelasRow({ r, open, onToggle, showTahun }) {
   const CAT_MAX = 12;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white">
+    <div className="rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]">
       <button
         type="button"
         onClick={onToggle}
@@ -670,7 +670,7 @@ function KelasRow({ r, open, onToggle, showTahun }) {
           >
             {mapelIssues.map((m) => (
               <li key={m.id} className="text-sm">
-                <p className="font-medium text-blue-600">{m.mapel}</p>
+                <p className="font-medium text-indigo-600">{m.mapel}</p>
                 <p
                   className={`text-xs ${m.noPlot && !m.isFallback ? "text-rose-600" : "text-slate-500"}`}
                 >
@@ -880,7 +880,11 @@ export default function MonitoringKesiapanRaporAdminPage() {
             sort: "nama_siswa",
             fields: "id,nama_siswa,kelas_id",
           }),
-          full("ploting_guru", { filter: byKelas, expand: "guru_id,mapel_id" }),
+          full("ploting_guru", {
+            filter: byKelas,
+            expand: "guru_id,mapel_id",
+            fields: "id,kelas_id,mapel_id,guru_id",
+          }),
           full("tujuan_pembelajaran", {
             filter: byKelas,
             fields: "id,no_tp,mapel_id,kelas_id",
@@ -1058,9 +1062,16 @@ export default function MonitoringKesiapanRaporAdminPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <p className="mt-1.5 text-sm text-slate-500">
+      <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 px-6 py-6 text-white shadow-[0_12px_30px_rgba(79,70,229,0.28)] sm:px-9 sm:py-8">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/5" />
+        <div className="relative z-10 min-w-0">
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-indigo-200">
+            Rapor
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+            Monitoring Kesiapan Rapor
+          </h1>
+          <p className="mt-1.5 text-sm text-indigo-100">
             {scope === "all"
               ? "Semua tahun ajaran"
               : tahun
@@ -1068,6 +1079,10 @@ export default function MonitoringKesiapanRaporAdminPage() {
                 : "Pantau kelengkapan penilaian, capaian kompetensi, dan catatan siswa."}
           </p>
         </div>
+      </div>
+
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0" />
 
         {isAdmin && (
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end">
@@ -1162,29 +1177,49 @@ export default function MonitoringKesiapanRaporAdminPage() {
         <div
           className={`space-y-6 transition-opacity ${refreshing ? "opacity-60" : ""}`}
         >
-          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {cards.map((c) => (
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {cards.map((c, idx) => (
               <div
                 key={c.label}
-                className="rounded-2xl border border-slate-200 bg-white p-4"
+                className={`rounded-3xl p-5 sm:p-6 ${
+                  idx === 0
+                    ? "bg-gradient-to-br from-indigo-600 to-indigo-500 text-white shadow-[0_10px_24px_rgba(79,70,229,0.28)]"
+                    : "bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]"
+                }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-slate-600">
-                    {c.label}
-                  </span>
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full ${TONE[c.state].bar}`}
-                  />
+                <div className="flex items-start justify-between gap-2">
+                  <div
+                    className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
+                      idx === 0
+                        ? "bg-white text-indigo-600"
+                        : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full ${TONE[c.state].bar}`}
+                    />
+                  </div>
                 </div>
-                <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900">
+                <p
+                  className={`mt-5 text-[13px] ${idx === 0 ? "text-indigo-100" : "text-slate-500"}`}
+                >
+                  {c.label}
+                </p>
+                <p
+                  className={`mt-0.5 text-3xl font-bold tabular-nums ${idx === 0 ? "text-white" : "text-slate-800"}`}
+                >
                   {c.value}
                 </p>
-                <p className="text-xs text-slate-500">{c.sub}</p>
+                <p
+                  className={`text-xs ${idx === 0 ? "text-indigo-100" : "text-slate-500"}`}
+                >
+                  {c.sub}
+                </p>
               </div>
             ))}
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          <section className="rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)] p-4 sm:p-5">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-sm font-medium text-slate-600">
                 Rata-rata kelengkapan seluruh kelas

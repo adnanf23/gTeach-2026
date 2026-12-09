@@ -3,5 +3,5 @@
 import { EkskulCatatanPanel } from "@/components/organism/ekskul/EkskulPanel";
 
 export default function Page() {
-  return <EkskulCatatanPanel accent="blue" />;
+  return <EkskulCatatanPanel accent="indigo" />;
 }

@@ -41,7 +41,7 @@ export default function ImpersonateBanner() {
   }
 
   return (
-    <div className="pointer-events-none sticky top-0 z-[100] flex justify-center px-3 pt-2">
+    <div className="no-print pointer-events-none sticky top-0 z-[100] flex justify-center px-3 pt-2">
       <div className="pointer-events-auto flex max-w-full items-center gap-2 rounded-full bg-gradient-to-br from-indigo-600 to-indigo-500 px-3 py-1.5 text-[11px] font-semibold text-white shadow-[0_6px_18px_rgba(180,120,0,0.28)] ring-1 ring-indigo-400/5">
         <span className="truncate">
           Masuk sebagai <b>{sesi.targetNama || "guru"}</b>

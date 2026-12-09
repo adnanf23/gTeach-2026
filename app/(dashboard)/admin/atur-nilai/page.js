@@ -228,7 +228,7 @@ export default function PengaturanPresentasePage() {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" />
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-indigo-600" />
           <p className="mt-3 text-sm text-slate-500">Memuat data...</p>
         </div>
       </div>
@@ -248,14 +248,24 @@ export default function PengaturanPresentasePage() {
 
   return (
     <section className="py-8 lg:p-10 max-w-4xl mx-auto px-4 space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h1 className="text-2xl font-extrabold text-slate-800">
-          Pengaturan Presentase Penilaian
-        </h1>
+      <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 px-6 py-6 text-white shadow-[0_12px_30px_rgba(79,70,229,0.28)] sm:px-8 sm:py-7">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/5" />
+        <div className="relative z-10">
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-indigo-200">
+            Nilai
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+            Pengaturan Presentase Penilaian
+          </h1>
+          <p className="mt-1.5 text-sm text-indigo-100">Atur bobot presentase formatif, sumatif, UTS, dan UAS.</p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-end gap-4 flex-wrap">
         <div className="flex items-center gap-3">
           <button
             onClick={openAddModal}
-            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-4 py-2.5 rounded-lg shadow-sm"
+            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold px-4 py-2.5 rounded-lg shadow-sm"
           >
             <IconPlus />
             Tambah Presentase
@@ -277,15 +287,15 @@ export default function PengaturanPresentasePage() {
       )}
 
       {/* Tabel Daftar Presentase */}
-      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
         {data.length === 0 ? (
-          <div className="p-8 text-center text-gray-400 font-medium text-sm">
+          <div className="p-8 text-center text-slate-400 font-medium text-sm">
             Belum ada data presentase. Tambahkan sekarang.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider">
+              <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
                 <tr>
                   <th className="text-left px-4 py-3 font-bold">Nama</th>
                   <th className="text-center px-4 py-3 font-bold">Angka (%)</th>
@@ -297,16 +307,16 @@ export default function PengaturanPresentasePage() {
                 {data.map((item, idx) => (
                   <tr
                     key={item.id}
-                    className={idx % 2 === 0 ? "bg-white" : "bg-gray-50"}
+                    className={idx % 2 === 0 ? "bg-white" : "bg-slate-50"}
                   >
-                    <td className="px-4 py-3 font-medium text-gray-800">
+                    <td className="px-4 py-3 font-medium text-slate-800">
                       {item.nama_presentase}
                     </td>
-                    <td className="px-4 py-3 text-center font-semibold text-blue-600">
+                    <td className="px-4 py-3 text-center font-semibold text-indigo-600">
                       {item.angka_presentase}%
                     </td>
-                    <td className="px-4 py-3 text-center text-gray-600">
-                      <span className="inline-block px-2 py-0.5 rounded-full bg-gray-100 text-xs">
+                    <td className="px-4 py-3 text-center text-slate-600">
+                      <span className="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-xs">
                         {item.kategori || "-"}
                       </span>
                     </td>
@@ -316,7 +326,7 @@ export default function PengaturanPresentasePage() {
                           onClick={() => openEditModal(item)}
                           title="Edit"
                           aria-label="Edit"
-                          className="p-2 rounded-lg text-blue-600 hover:bg-blue-50 hover:text-blue-800 transition"
+                          className="p-2 rounded-lg text-indigo-600 hover:bg-indigo-50 hover:text-indigo-800 transition"
                         >
                           <IconEdit />
                         </button>
@@ -339,22 +349,22 @@ export default function PengaturanPresentasePage() {
       </div>
 
       {/* Petunjuk */}
-      <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-800">
+      <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4 text-sm text-indigo-800">
         <p className="font-semibold">💡 Catatan:</p>
-        <ul className="list-disc list-inside mt-1 space-y-0.5 text-blue-700">
+        <ul className="list-disc list-inside mt-1 space-y-0.5 text-indigo-700">
           <li>
             Nama presentase harus <strong>persis</strong> dengan yang digunakan
             di kode: <br />
-            <code className="bg-blue-100 px-1 rounded">Formatif</code>,{" "}
-            <code className="bg-blue-100 px-1 rounded">Sumatif</code>,{" "}
-            <code className="bg-blue-100 px-1 rounded">
+            <code className="bg-indigo-100 px-1 rounded">Formatif</code>,{" "}
+            <code className="bg-indigo-100 px-1 rounded">Sumatif</code>,{" "}
+            <code className="bg-indigo-100 px-1 rounded">
               Ujian Tengah Semester
             </code>
             ,{" "}
-            <code className="bg-blue-100 px-1 rounded">
+            <code className="bg-indigo-100 px-1 rounded">
               Ujian Akhir Semester
             </code>
-            , <code className="bg-blue-100 px-1 rounded">Kehadiran</code>.
+            , <code className="bg-indigo-100 px-1 rounded">Kehadiran</code>.
           </li>
           <li>
             Jumlah total presentase tidak harus 100% (bisa kurang/lebih, sesuai
@@ -378,7 +388,7 @@ export default function PengaturanPresentasePage() {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex flex-shrink-0 items-center justify-between border-b border-gray-100 px-4 py-3.5 sm:px-6 sm:py-4">
+            <div className="flex flex-shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3.5 sm:px-6 sm:py-4">
               <h2 className="min-w-0 truncate text-base font-bold text-slate-800 sm:text-lg">
                 {editingId ? "Edit Presentase" : "Tambah Presentase"}
               </h2>
@@ -401,7 +411,7 @@ export default function PengaturanPresentasePage() {
                 )}
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
                     Nama Presentase <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -411,14 +421,14 @@ export default function PengaturanPresentasePage() {
                       setForm({ ...form, nama_presentase: e.target.value })
                     }
                     placeholder="Contoh: Formatif"
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
                     required
                     autoFocus
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
                     Angka (%) <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -431,13 +441,13 @@ export default function PengaturanPresentasePage() {
                       setForm({ ...form, angka_presentase: e.target.value })
                     }
                     placeholder="20"
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
                     Kategori
                   </label>
                   <Select
@@ -445,7 +455,7 @@ export default function PengaturanPresentasePage() {
                     onChange={(e) =>
                       setForm({ ...form, kategori: e.target.value })
                     }
-                    className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-slate-800"
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800"
                   >
                     <option value="nilai utama">Nilai Utama</option>
                     <option value="nilai tambahan">Nilai Tambahan</option>
@@ -454,19 +464,19 @@ export default function PengaturanPresentasePage() {
               </div>
 
               {/* Footer */}
-              <div className="flex flex-shrink-0 items-center justify-end gap-3 border-t border-gray-100 bg-gray-50 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
+              <div className="flex flex-shrink-0 items-center justify-end gap-3 border-t border-slate-100 bg-slate-50 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
                 <button
                   type="button"
                   onClick={closeModal}
                   disabled={isSaving}
-                  className="flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-800 disabled:opacity-50 sm:flex-none sm:py-2"
+                  className="flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50 sm:flex-none sm:py-2"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="flex-1 rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 sm:flex-none"
+                  className="flex-1 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50 sm:flex-none"
                 >
                   {isSaving
                     ? "Menyimpan..."

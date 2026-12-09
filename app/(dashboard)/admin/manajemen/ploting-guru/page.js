@@ -163,7 +163,7 @@ function Toast({ toast, onClose }) {
     <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
       <div
         role="alert"
-        className="pointer-events-auto flex w-full max-w-sm animate-[toast-in_0.25s_ease-out] items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl shadow-slate-900/10 motion-reduce:animate-none"
+        className="pointer-events-auto flex w-full max-w-sm animate-[toast-in_0.25s_ease-out] items-start gap-3 rounded-3xl bg-white p-3.5 shadow-xl shadow-slate-900/10 motion-reduce:animate-none"
       >
         <span
           className={`mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-white ${
@@ -656,8 +656,21 @@ export default function PlotingGuruPageAdmin() {
       <Toast toast={message} onClose={closeToast} />
 
       <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:py-8">
+      <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 px-6 py-6 text-white shadow-[0_12px_30px_rgba(79,70,229,0.28)] sm:px-8 sm:py-7">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/5" />
+        <div className="relative z-10">
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-indigo-200">
+            Manajemen
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+            Ploting Guru
+          </h1>
+          <p className="mt-1.5 text-sm text-indigo-100">Atur penempatan guru ke kelas dan mata pelajaran.</p>
+        </div>
+      </div>
+
         {/* Ringkasan */}
-        <div className="grid grid-cols-1 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="grid grid-cols-1 divide-y divide-slate-100 overflow-hidden rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {stats.map((s) => (
             <div key={s.label} className="px-4 py-3.5 sm:px-5">
               <p className="text-xs text-slate-500">{s.label}</p>
@@ -722,7 +735,7 @@ export default function PlotingGuruPageAdmin() {
             {Array.from({ length: 3 }).map((_, i) => (
               <div
                 key={i}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                className="overflow-hidden rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]"
               >
                 <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
                   <div className="h-9 w-9 animate-pulse rounded-full bg-slate-100" />
@@ -774,7 +787,7 @@ export default function PlotingGuruPageAdmin() {
               return (
                 <section
                   key={group.key}
-                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                  className="overflow-hidden rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]"
                 >
                   {/* Header guru */}
                   <header className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/60 px-4 py-3">

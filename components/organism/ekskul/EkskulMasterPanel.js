@@ -21,6 +21,11 @@ const ACCENT = {
     focus: "focus:border-[#3b6ef5] focus:ring-[#3b6ef5]/20",
     text: "text-[#3b6ef5]",
   },
+  indigo: {
+    btn: "bg-[#4f46e5] hover:bg-[#4338ca] focus-visible:ring-[#4f46e5]",
+    focus: "focus:border-[#4f46e5] focus:ring-[#4f46e5]/20",
+    text: "text-[#4f46e5]",
+  },
   dark: {
     btn: "bg-gray-900 hover:bg-black focus-visible:ring-gray-900",
     focus: "focus:border-gray-900 focus:ring-gray-900/20",

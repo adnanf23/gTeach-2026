@@ -123,7 +123,7 @@ function hariIndo() {
 function Card({ title, subtitle, action, children, className = "" }) {
   return (
     <section
-      className={`rounded-2xl border border-slate-200 bg-white ${className}`}
+      className={`rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)] ${className}`}
     >
       {title && (
         <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
@@ -141,17 +141,31 @@ function Card({ title, subtitle, action, children, className = "" }) {
   );
 }
 
-function StatCard({ label, value, total, accent = "bg-slate-300" }) {
+function StatCard({ label, value, total, accent = "bg-slate-300", primary = false }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5">
+    <div
+      className={`rounded-3xl p-5 sm:p-6 ${
+        primary
+          ? "bg-gradient-to-br from-indigo-600 to-indigo-500 text-white shadow-[0_10px_24px_rgba(79,70,229,0.28)]"
+          : "bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]"
+      }`}
+    >
       <div className="flex items-center gap-2">
-        <span className={`h-2 w-2 rounded-full ${accent}`} />
-        <p className="text-xs font-medium text-slate-500">{label}</p>
+        <span className={`h-2 w-2 rounded-full ${primary ? "bg-white" : accent}`} />
+        <p
+          className={`text-xs font-medium ${primary ? "text-indigo-100" : "text-slate-500"}`}
+        >
+          {label}
+        </p>
       </div>
-      <p className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
+      <p
+        className={`mt-3 text-3xl font-bold tracking-tight ${primary ? "text-white" : "text-slate-900"}`}
+      >
         {value}
         {total !== undefined && (
-          <span className="ml-1.5 text-sm font-medium text-slate-400">
+          <span
+            className={`ml-1.5 text-sm font-medium ${primary ? "text-indigo-100" : "text-slate-400"}`}
+          >
             / {total}
           </span>
         )}
@@ -744,8 +758,9 @@ export default function OverviewAdminPage() {
         </header>
 
         {/* Ringkasan angka */}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard
+            primary
             label="Total Siswa"
             value={totalSiswa}
             accent="bg-indigo-500"

@@ -190,14 +190,7 @@ const sortUjian = (list) =>
     return kb.localeCompare(ka);
   });
 
-const judulRapor = (ujian, semester) => {
-  const jenis = String(ujian?.jenis_ujian || "").toLowerCase();
-  const nama =
-    jenis === JENIS_UAS
-      ? "ASESMEN SUMATIF AKHIR SEMESTER (ASAS)"
-      : "ASESMEN HARIAN BERSAMA (AHB)";
-  return `${nama} ${Number(semester) === 2 ? "GENAP" : "GANJIL"}`;
-};
+const judulRapor = () => "(RAPOR)";
 
 const tungguGambar = (root) =>
   Promise.all(
@@ -244,8 +237,11 @@ function useFitScale(contentWidthPx = 812, active = true) {
       }
       if (!avail) return;
       const s = Math.min(1, avail / contentWidthPx);
-      setScale(s);
-      setHeight(inner.scrollHeight * s);
+      const h = inner.scrollHeight * s;
+      // Hindari re-render bila nilainya sama (ResizeObserver sering memicu
+      // berkali-kali dengan hasil identik saat mencetak banyak rapor).
+      setScale((prev) => (prev === s ? prev : s));
+      setHeight((prev) => (prev === h ? prev : h));
     };
 
     update();
@@ -293,15 +289,28 @@ function useBottomInset(active) {
           n = n.parentElement;
         }
       }
-      setInset(found);
+      setInset((prev) => (prev === found ? prev : found));
     };
 
-    measure();
-    const t = setTimeout(measure, 400);
-    window.addEventListener("resize", measure);
+    // Ukur sekali via rAF (agar layout sudah final) + sekali lagi setelah
+    // font/gambar termuat. Throttle resize ke frame berikutnya: getComputedStyle
+    // di dalam loop mahal bila dipanggil pada setiap event resize.
+    let raf = 0;
+    const terjadwal = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        measure();
+      });
+    };
+
+    terjadwal();
+    const t = setTimeout(terjadwal, 400);
+    window.addEventListener("resize", terjadwal);
     return () => {
       clearTimeout(t);
-      window.removeEventListener("resize", measure);
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("resize", terjadwal);
     };
   }, [active]);
 
@@ -512,14 +521,8 @@ async function buildRapor(
   const ta = ujian.expand?.tahun_ajaran_id;
   const sid = siswa.id;
 
-  const [absenRes, ekskulRes, catatanRes, kokurikulerRes, kehadiranRes] =
+  const [ekskulRes, catatanRes, kokurikulerRes, kehadiranRes] =
     await Promise.all([
-      ta?.Mulai && ta?.Akhir
-        ? db.getFullList("absensi", {
-            filter: `siswa_id = "${sid}" && tanggal >= "${ta.Mulai}" && tanggal <= "${ta.Akhir}"`,
-            requestKey: null,
-          })
-        : Promise.resolve([]),
       db.getFullList("ekskul_siswa", {
         filter: `siswa_id = "${sid}"${ta?.id ? ` && tahun_ajaran_id = "${ta.id}"` : ""}`,
         expand: "ekskul_id",
@@ -536,7 +539,7 @@ async function buildRapor(
         requestKey: null,
       }),
       db.getFullList("kehadiran_manual", {
-        filter: `siswa_id = "${sid}" && kelas_id = "${kelas.id}"`,
+        filter: `siswa_id = "${sid}" && kelas_id = "${kelas.id}" && ujian_id = "${ujian.id}"`,
         requestKey: null,
       }),
     ]);
@@ -559,12 +562,10 @@ async function buildRapor(
     })
     .sort((a, b) => a.urutan - b.urutan || a.mapel.localeCompare(b.mapel));
 
-  const hitungAbsen = (s) => absenRes.filter((a) => a.status === s).length;
-
   const km = kehadiranRes[0] || null;
-  const sakit = km ? Number(km.sakit ?? 0) : hitungAbsen("sakit");
-  const izin = km ? Number(km.izin ?? 0) : hitungAbsen("izin");
-  const alpa = km ? Number(km.hadir ?? 0) : hitungAbsen("alpha");
+  const sakit = Number(km?.sakit ?? 0);
+  const izin = Number(km?.izin ?? 0);
+  const alpa = Number(km?.hadir ?? 0);
 
   const catatanTeks = catatanRes.length
     ? catatanRes
@@ -843,8 +844,8 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
             {ekskulRows.map((e, i) => (
               <tr key={i} className="row-ekskul">
                 <td className="center">{i + 1}</td>
-                <td className="td-center">{e.nama || "-"}</td>
-                <td className="td-center">{e.keterangan || "-"}</td>
+                <td className="td-left">{e.nama || "-"}</td>
+                <td className="keterangan">{e.keterangan || "-"}</td>
               </tr>
             ))}
           </tbody>
@@ -969,7 +970,7 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
 
 /* ───────────── komponen UI (custom, tanpa elemen bawaan browser) ───────────── */
 const BTN_PRIMARY =
-  "bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700 text-white shadow-lg shadow-blue-300/50 transition hover:from-blue-500 hover:via-blue-500 hover:to-blue-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:active:scale-100";
+  "bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 text-white shadow-lg shadow-indigo-300/50 transition hover:from-indigo-500 hover:via-indigo-500 hover:to-indigo-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:active:scale-100";
 
 const BTN_GLASS =
   "inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-xs font-bold text-white ring-1 ring-inset ring-white/20 backdrop-blur-sm transition hover:bg-white/25 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
@@ -1017,7 +1018,7 @@ const Icon = ({ name, className = "h-4 w-4" }) => {
 
 const Avatar = ({ nama, size = "h-10 w-10 text-sm" }) => (
   <span
-    className={`flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 font-bold text-white shadow-sm ${size}`}
+    className={`flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 font-bold text-white shadow-sm ${size}`}
   >
     {inisial(nama)}
   </span>
@@ -1028,24 +1029,24 @@ const Shimmer = () => (
 );
 
 const Hero = ({ eyebrow, title, subtitle, chips, children }) => (
-  <div className="no-print relative mb-4 overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700 p-6 text-white shadow-lg md:p-8">
+  <div className="no-print relative mb-4 overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 p-6 text-white shadow-lg md:p-8">
     <div className="pointer-events-none absolute -right-10 -bottom-20 h-80 w-80 rounded-full bg-white/5" />
     <div className="pointer-events-none absolute -left-16 -top-24 h-64 w-64 rounded-full bg-white/[0.04]" />
     <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0 space-y-1">
-        <span className="block text-xs font-semibold uppercase tracking-widest text-blue-200">
+        <span className="block text-xs font-semibold uppercase tracking-widest text-indigo-200">
           {eyebrow}
         </span>
         <h1 className="text-2xl font-extrabold tracking-wide md:text-3xl">
           {title}
         </h1>
-        <p className="text-sm text-blue-100">{subtitle}</p>
+        <p className="text-sm text-indigo-100">{subtitle}</p>
         {chips && chips.length > 0 && (
           <div className="flex flex-wrap gap-2 pt-2">
             {chips.map((c, i) => (
               <span
                 key={i}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-medium text-blue-50 ring-1 ring-inset ring-white/15"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-medium text-indigo-50 ring-1 ring-inset ring-white/15"
               >
                 {c}
               </span>
@@ -1092,7 +1093,7 @@ const StateCard = ({ tone = "muted", title, children }) => (
 
 const Spinner = ({ children }) => (
   <div className="no-print flex items-center justify-center gap-2.5 rounded-2xl border border-slate-200 bg-white py-12 text-[13px] text-slate-500 shadow-sm">
-    <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+    <div className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
     {children}
   </div>
 );
@@ -1172,13 +1173,13 @@ const Dropdown = ({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`group flex h-12 w-full items-center gap-3 rounded-xl border bg-white px-3.5 text-left text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30 disabled:cursor-not-allowed disabled:opacity-50 ${
+        className={`group flex h-12 w-full items-center gap-3 rounded-xl border bg-white px-3.5 text-left text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/30 disabled:cursor-not-allowed disabled:opacity-50 ${
           open
-            ? "border-blue-600 shadow-md shadow-blue-200/60"
-            : "border-slate-200 hover:border-blue-600"
+            ? "border-indigo-600 shadow-md shadow-indigo-200/60"
+            : "border-slate-200 hover:border-indigo-600"
         }`}
       >
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-blue-700 text-white">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-indigo-700 text-white">
           <Icon name={icon} className="h-3.5 w-3.5" />
         </span>
         <span
@@ -1191,7 +1192,7 @@ const Dropdown = ({
         <Icon
           name="chevronDown"
           className={`h-4 w-4 text-slate-400 transition-transform duration-300 ${
-            open ? "rotate-180 text-blue-600" : ""
+            open ? "rotate-180 text-indigo-600" : ""
           }`}
         />
       </button>
@@ -1199,7 +1200,7 @@ const Dropdown = ({
       {open && (
         <ul
           role="listbox"
-          className="absolute left-0 right-0 top-full z-40 mt-2 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-blue-200/60"
+          className="absolute left-0 right-0 top-full z-40 mt-2 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-indigo-200/60"
         >
           {options.length === 0 && (
             <li className="px-3 py-3 text-center text-[13px] text-slate-400">
@@ -1218,7 +1219,7 @@ const Dropdown = ({
                   }}
                   className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium transition ${
                     aktif
-                      ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white"
+                      ? "bg-gradient-to-r from-indigo-600 to-indigo-700 text-white"
                       : "text-slate-700 hover:bg-slate-100 active:bg-slate-200"
                   }`}
                 >
@@ -1240,15 +1241,15 @@ const ModeCard = ({ icon, title, desc, onClick, disabled }) => (
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-blue-600 hover:shadow-lg hover:shadow-blue-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+    className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-indigo-600 hover:shadow-lg hover:shadow-indigo-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
   >
-    <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+    <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
     <div className="relative z-10 flex items-start justify-between gap-3">
       <div className="min-w-0">
         <h3 className="text-base font-semibold text-slate-900 transition-colors duration-300 group-hover:text-white">
           {title}
         </h3>
-        <p className="mt-1.5 text-xs leading-relaxed text-slate-500 transition-colors duration-300 group-hover:text-blue-100">
+        <p className="mt-1.5 text-xs leading-relaxed text-slate-500 transition-colors duration-300 group-hover:text-indigo-100">
           {desc}
         </p>
       </div>
@@ -1279,10 +1280,10 @@ const StepPills = ({ phase }) => {
           key={s.id}
           className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
             i === aktif
-              ? "bg-white text-blue-600"
+              ? "bg-white text-indigo-600"
               : i < aktif
                 ? "bg-white/25 text-white"
-                : "bg-white/10 text-blue-200"
+                : "bg-white/10 text-indigo-200"
           }`}
         >
           {s.label}
@@ -1633,7 +1634,7 @@ export default function AdminRaporPage() {
 
   // Nama file PDF mengikuti document.title saat dialog print dibuka.
   const pakaiJudulCetak = () => {
-    document.title = namaFileRapor(kelas, new Date(), siswa?.nama_siswa);
+    document.title = namaFileRapor(kelas?.nama_kelas, new Date(), siswa?.nama_siswa);
     // Cadangan: fit dijalankan lagi tepat sebelum cetak karena .print-root
     // baru berukuran setelah tampil.
     fitSemuaHalaman(printRef.current);
@@ -1765,7 +1766,7 @@ export default function AdminRaporPage() {
     return (
       <>
         <style>{CSS}</style>
-        <div className="no-print mb-4 h-[132px] animate-pulse rounded-3xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700" />
+        <div className="no-print mb-4 h-[132px] animate-pulse rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500" />
         <LoadingGrid />
       </>
     );
@@ -1865,26 +1866,26 @@ export default function AdminRaporPage() {
                   key={k.id}
                   type="button"
                   onClick={() => gantiKelas(k.id)}
-                  className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-blue-600 hover:shadow-lg hover:shadow-blue-200 active:scale-[0.98]"
+                  className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-indigo-600 hover:shadow-lg hover:shadow-indigo-200 active:scale-[0.98]"
                 >
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                   <div className="relative z-10 flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="truncate text-base font-semibold text-slate-900 transition-colors duration-300 group-hover:text-white">
                         {k.nama_kelas}
                       </h3>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 transition-colors duration-300 group-hover:text-blue-100">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 transition-colors duration-300 group-hover:text-indigo-100">
                         <span className="flex items-center gap-1">
                           <Icon
                             name="user"
-                            className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-blue-200"
+                            className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-indigo-200"
                           />
                           Tingkat {k.tingkat ?? "-"}
                         </span>
                         <span className="flex min-w-0 items-center gap-1">
                           <Icon
                             name="users"
-                            className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-blue-200"
+                            className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-indigo-200"
                           />
                           <span className="truncate">
                             {k.expand?.walikelas_id?.nama_lengkap ||
@@ -1921,7 +1922,7 @@ export default function AdminRaporPage() {
 
       {/* ════════ progres PDF / persiapan cetak ════════ */}
       {proses && (
-        <div className="no-print mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="no-print mb-4 rounded-3xl bg-white p-4 shadow-[0_4px_14px_rgba(79,70,229,0.08)]">
           <div className="flex items-center justify-between gap-3">
             <p className="text-[13px] font-semibold text-slate-900">
               {proses.jenis === "pdf"
@@ -1937,7 +1938,7 @@ export default function AdminRaporPage() {
           </p>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-blue-400 via-blue-600 to-blue-700 transition-all"
+              className="h-full rounded-full bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 transition-all"
               style={{ width: `${persen}%` }}
             />
           </div>
@@ -2003,7 +2004,7 @@ export default function AdminRaporPage() {
             </div>
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-blue-400 via-blue-600 to-blue-700 transition-all duration-300"
+                className="h-full rounded-full bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 transition-all duration-300"
                 style={{ width: `${persenCek}%` }}
               />
             </div>
@@ -2100,7 +2101,7 @@ export default function AdminRaporPage() {
       {/* ════════ 3. STATUS → PRINT ════════ */}
       {phase === "ringkasan" && siap && (
         <section className="no-print space-y-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="rounded-3xl bg-white p-4 shadow-[0_4px_14px_rgba(79,70,229,0.08)]">
             <div className="grid grid-cols-3 gap-1.5 text-center min-[360px]:gap-2">
               <div className="rounded-xl bg-emerald-50 py-3">
                 <p className="text-xl font-bold text-emerald-800">
@@ -2136,7 +2137,7 @@ export default function AdminRaporPage() {
                 <button
                   onClick={lanjutCek}
                   disabled={sibuk}
-                  className="h-12 rounded-xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:border-blue-600 hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50"
+                  className="h-12 rounded-xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:border-indigo-600 hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50"
                 >
                   Lanjut cek
                 </button>
@@ -2164,7 +2165,7 @@ export default function AdminRaporPage() {
             )}
           </div>
 
-          <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]">
             {siswaList.map((s, i) => (
               <li key={s.id}>
                 <button
@@ -2184,7 +2185,7 @@ export default function AdminRaporPage() {
                     )}
                   </span>
                   <Badge status={status[s.id]} />
-                  <span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-slate-400 transition group-hover:text-blue-600">
+                  <span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-slate-400 transition group-hover:text-indigo-600">
                     {status[s.id] ? "Cek ulang" : "Cek"}
                     <Icon
                       name="chevronRight"
@@ -2300,15 +2301,15 @@ const CSS = `
       position: absolute;
       left: 8mm;
       right: 8mm;
-      bottom: 3mm;
+      bottom: 4mm;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding-top: 2px;
+      padding-top: 1.6mm;
       border-top: 0.4pt solid #000000;
       font-size: 8pt;
-      line-height: 1.2;
+      line-height: 1.3;
       color: #000000;
       -webkit-text-fill-color: #000000;
     }
@@ -2403,6 +2404,11 @@ const CSS = `
       padding-top: 0;
       padding-bottom: 3px;
     }
+    .rapor-table.ekskul-table td.keterangan {
+      text-align: justify;
+      text-justify: inter-word;
+      hyphens: auto;
+    }
 
     .rapor-table td.cap-cell {
       padding: 0;
@@ -2479,9 +2485,9 @@ const CSS = `
     /* ── Tanda tangan ── */
     /* ✅ Tanggapan orang tua: tinggi isi dibatasi 2 baris */
     .rapor-table.tanggapan-table .catatan {
-      padding: 4px 10px;
+      padding: 0 10px;
       min-height: 0;
-      height: 9mm;
+      height: 16mm;
     }
     .ttd {
       margin-top: 24px;
@@ -2549,6 +2555,21 @@ const CSS = `
     }
     .text-left { text-align: left; }
 
+    /* ✅ HALAMAN 2: dirapatkan sedikit di antar-blok supaya blok tanda tangan
+       (terutama Kepala Sekolah) punya ruang kosong yang cukup di atas garis
+       footer. Berlaku sama di layar & cetak. */
+    .page-2 {
+      padding-bottom: 14mm;
+    }
+    .page-2 > div[style*="height: 20px"] { height: 10px !important; }
+    .page-2 .rapor-table.gap-top { margin-top: 12px; }
+    .page-2 .rapor-table.absen { margin-top: 12px; }
+    .page-2 .rapor-table.catatan-table .catatan { padding: 8px 14px; }
+    .page-2 .ttd { margin-top: 14px; }
+    .page-2 .ttd-space { height: 46px; }
+    .page-2 .ttd-space-wali { height: 70px; }
+    .page-2 .ttd-kepsek { margin-top: 4px; padding-bottom: 3mm; }
+
     .rapor-table tr {
       break-inside: avoid;
       page-break-inside: avoid;
@@ -2574,7 +2595,7 @@ const CSS = `
         height: 312mm;
         min-height: 0;
         /* ruang untuk footer di dasar halaman */
-        padding: 0 0 7mm;
+        padding: 0 0 9mm;
         box-shadow: none !important;
         border-radius: 0;
         background: transparent;
@@ -2582,6 +2603,8 @@ const CSS = `
         break-inside: avoid;
         page-break-inside: avoid;
       }
+      /* halaman 2 butuh ruang lebih di atas footer */
+      .print-root .page.page-2 { padding-bottom: 14mm; }
 
       /* tiap .page mulai di kertas baru, kecuali yang paling pertama */
       .print-root .page + .page,
@@ -2598,6 +2621,8 @@ const CSS = `
         right: 0;
         bottom: 0;
         margin: 0;
+        padding-top: 1.6mm;
+        line-height: 1.3;
       }
 
       /* rapor tahfizh: tiap siswa mulai di kertas baru */
@@ -2612,6 +2637,10 @@ const CSS = `
       .print-root .rapor-sheet * {
         color: #000000 !important;
         -webkit-text-fill-color: #000000 !important;
+        background-color: transparent !important;
+      }
+      .print-root .rapor-table th,
+      .print-root .rapor-table td {
         background-color: transparent !important;
       }
       .print-root .ttd-img {

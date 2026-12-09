@@ -100,7 +100,19 @@ const fieldCls =
 const ghostBtnCls =
   "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gray-900/20 disabled:cursor-not-allowed disabled:opacity-50";
 
-export default function KomponenTahfizhManager() {
+const ACCENT = {
+  dark: {
+    dot: "bg-gray-900",
+    btn: "bg-gray-900 hover:bg-gray-800 focus-visible:ring-gray-900/30",
+  },
+  indigo: {
+    dot: "bg-indigo-600",
+    btn: "bg-indigo-600 hover:bg-indigo-700 focus-visible:ring-indigo-600/30",
+  },
+};
+
+export default function KomponenTahfizhManager({ accent = "dark" } = {}) {
+  const tone = ACCENT[accent] || ACCENT.dark;
   const [taList, setTaList] = useState([]);
   const [taId, setTaId] = useState("");
   const [tingkat, setTingkat] = useState("1");
@@ -289,7 +301,7 @@ export default function KomponenTahfizhManager() {
       {/* Header */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gray-900 text-white shadow-sm">
+          <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${tone.dot} text-white shadow-sm`}>
             <IconBook className="h-5 w-5" />
           </div>
           <div>
@@ -462,7 +474,7 @@ export default function KomponenTahfizhManager() {
           <button
             type="submit"
             disabled={busy || !nama.trim() || !mapel?.id}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gray-900/30 disabled:cursor-not-allowed disabled:opacity-50"
+            className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-white shadow-sm transition ${tone.btn} focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-50`}
           >
             {busy ? <IconSpinner /> : <IconPlus />}
             Tambah ke tingkat {tingkat}

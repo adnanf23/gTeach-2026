@@ -297,25 +297,32 @@ export default function AkunWaliMuridPage() {
       <Toast toast={toast} />
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div>
-          <h1 className="text-[17px] font-semibold text-gray-800">
+      <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 px-6 py-6 text-white shadow-[0_12px_30px_rgba(79,70,229,0.28)] sm:px-8 sm:py-7">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/5" />
+        <div className="relative z-10">
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-indigo-200">
+            Data Utama
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
             Akun Wali Murid
           </h1>
-          <p className="text-[12px] text-gray-400 mt-0.5">
+          <p className="mt-1.5 text-sm text-indigo-100">
             Kelola akun login wali murid untuk akses rapor & absensi.
           </p>
         </div>
+      </div>
+
+      <div className="flex flex-col md:flex-row md:items-center md:justify-end gap-3">
         <div className="flex gap-2">
           <button
             onClick={fetchWali}
-            className="px-3 py-2 text-[13px] font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition"
+            className="px-3 py-2 text-[13px] font-medium text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition"
           >
             Refresh
           </button>
           <button
             onClick={openTambah}
-            className="px-4 py-2 text-[13px] font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition"
+            className="px-4 py-2 text-[13px] font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition"
           >
             + Tambah Akun
           </button>
@@ -336,10 +343,10 @@ export default function AkunWaliMuridPage() {
       )}
 
       {/* Search & Filter */}
-      <div className="flex flex-col sm:flex-row gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200/60">
+      <div className="flex flex-col sm:flex-row gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200/60">
         <div className="relative flex-1">
           <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -353,7 +360,7 @@ export default function AkunWaliMuridPage() {
             placeholder="Cari nama siswa, NIS, NISN, username, atau kelas..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-[13px] text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 placeholder-gray-400 transition-all"
+            className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-[13px] text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 placeholder-slate-400 transition-all"
           />
         </div>
         <Select native
@@ -371,11 +378,11 @@ export default function AkunWaliMuridPage() {
       </div>
 
       {/* Table */}
-      <div className="w-full bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+      <div className="w-full bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div className="w-full overflow-x-auto">
           <table className="w-full min-w-[920px] text-left border-collapse text-[13px]">
             <thead>
-              <tr className="bg-gray-50/80 border-b border-gray-200">
+              <tr className="bg-slate-50/80 border-b border-slate-200">
                 {[
                   "Nama Siswa",
                   "NIS",
@@ -390,7 +397,7 @@ export default function AkunWaliMuridPage() {
                   <th
                     key={h}
                     className={cn(
-                      "px-5 py-3.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider",
+                      "px-5 py-3.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider",
                       (h === "Status Akun" || h === "Aksi") && "text-center",
                     )}
                   >
@@ -399,15 +406,15 @@ export default function AkunWaliMuridPage() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {loadData ? (
                 <tr>
                   <td
                     colSpan={9}
-                    className="px-6 py-10 text-center text-gray-400"
+                    className="px-6 py-10 text-center text-slate-400"
                   >
                     <div className="flex items-center justify-center gap-2">
-                      <div className="w-4 h-4 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+                      <div className="w-4 h-4 border-2 border-slate-300 border-t-transparent rounded-full animate-spin" />
                       <span className="text-[13px]">Mengambil data...</span>
                     </div>
                   </td>
@@ -416,15 +423,15 @@ export default function AkunWaliMuridPage() {
                 <tr>
                   <td
                     colSpan={9}
-                    className="px-6 py-12 text-center text-gray-400"
+                    className="px-6 py-12 text-center text-slate-400"
                   >
                     <div className="text-2xl mb-2">🔐</div>
-                    <p className="font-medium text-gray-500 text-sm">
+                    <p className="font-medium text-slate-500 text-sm">
                       {dataWali.length === 0
                         ? "Belum ada akun wali murid"
                         : "Data tidak ditemukan"}
                     </p>
-                    <p className="text-xs text-gray-400 mt-0.5">
+                    <p className="text-xs text-slate-400 mt-0.5">
                       {dataWali.length === 0
                         ? 'Klik "Tambah Akun" untuk membuat akun baru'
                         : "Coba ubah filter atau kata kunci pencarian"}
@@ -441,15 +448,15 @@ export default function AkunWaliMuridPage() {
                   return (
                     <tr
                       key={item.id}
-                      className="hover:bg-blue-50/30 transition-colors"
+                      className="hover:bg-indigo-50/30 transition-colors"
                     >
                       {/* Nama Siswa */}
-                      <td className="px-5 py-3.5 text-gray-700">
+                      <td className="px-5 py-3.5 text-slate-700">
                         <div className="flex items-center gap-2">
                           <Avatar name={siswa?.nama_siswa || "?"} size="sm" />
                           <strong>
                             {siswa?.nama_siswa || (
-                              <span className="text-gray-400 italic font-normal">
+                              <span className="text-slate-400 italic font-normal">
                                 Siswa tidak ditemukan
                               </span>
                             )}
@@ -458,12 +465,12 @@ export default function AkunWaliMuridPage() {
                       </td>
 
                       {/* NIS */}
-                      <td className="px-5 py-3.5 text-gray-600">
+                      <td className="px-5 py-3.5 text-slate-600">
                         {siswa?.nis || "-"}
                       </td>
 
                       {/* NISN */}
-                      <td className="px-5 py-3.5 text-gray-600">
+                      <td className="px-5 py-3.5 text-slate-600">
                         {siswa?.nisn || "-"}
                       </td>
 
@@ -474,24 +481,24 @@ export default function AkunWaliMuridPage() {
                             {tingkatConf.label}
                           </Badge>
                         ) : (
-                          <span className="text-gray-400">-</span>
+                          <span className="text-slate-400">-</span>
                         )}
                       </td>
 
                       {/* Kelas */}
-                      <td className="px-5 py-3.5 text-gray-600">
+                      <td className="px-5 py-3.5 text-slate-600">
                         {kelas?.nama_kelas || "-"}
                       </td>
 
                       {/* Username */}
-                      <td className="px-5 py-3.5 text-gray-700 font-mono">
+                      <td className="px-5 py-3.5 text-slate-700 font-mono">
                         {item.username || "-"}
                       </td>
 
                       {/* Password (masked) */}
                       <td className="px-5 py-3.5">
                         <span
-                          className="font-mono text-gray-400 tracking-widest"
+                          className="font-mono text-slate-400 tracking-widest"
                           title="Password terenkripsi."
                         >
                           ••••••••
@@ -510,7 +517,7 @@ export default function AkunWaliMuridPage() {
                               "text-[11px] font-semibold",
                               item.verified
                                 ? "text-emerald-600"
-                                : "text-gray-400",
+                                : "text-slate-400",
                             )}
                           >
                             {item.verified ? "Verified" : "Unverified"}
@@ -610,12 +617,12 @@ export default function AkunWaliMuridPage() {
                 />
               </Field>
 
-              <div className="flex items-center justify-between py-2 px-3 rounded-lg border border-gray-100 bg-gray-50/60">
+              <div className="flex items-center justify-between py-2 px-3 rounded-lg border border-slate-100 bg-slate-50/60">
                 <div>
-                  <p className="text-[13px] font-medium text-gray-700">
+                  <p className="text-[13px] font-medium text-slate-700">
                     Status Verifikasi
                   </p>
-                  <p className="text-[11px] text-gray-400">
+                  <p className="text-[11px] text-slate-400">
                     Aktifkan agar akun dianggap terverifikasi
                   </p>
                 </div>
@@ -627,19 +634,19 @@ export default function AkunWaliMuridPage() {
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-gray-100 mt-4">
+              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 mt-4">
                 <button
                   type="button"
                   onClick={handleCloseModal}
                   disabled={loading}
-                  className="px-4 py-2 text-[13px] font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition disabled:opacity-50"
+                  className="px-4 py-2 text-[13px] font-medium text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition disabled:opacity-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-4 py-2 text-[13px] font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg flex items-center gap-2 transition shadow-sm disabled:bg-blue-400"
+                  className="px-4 py-2 text-[13px] font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg flex items-center gap-2 transition shadow-sm disabled:bg-indigo-400"
                 >
                   {loading ? "Menyimpan..." : "Simpan"}
                 </button>
@@ -649,7 +656,7 @@ export default function AkunWaliMuridPage() {
         </Modal>
 
         {/* Footer */}
-        <div className="bg-gray-50/50 border-t border-gray-100 px-5 py-3 text-[12px] text-gray-500 flex justify-between items-center">
+        <div className="bg-slate-50/50 border-t border-slate-100 px-5 py-3 text-[12px] text-slate-500 flex justify-between items-center">
           <span>
             Menampilkan <strong>{filteredData.length}</strong> dari{" "}
             <strong>{dataWali.length}</strong> akun wali murid
@@ -660,7 +667,7 @@ export default function AkunWaliMuridPage() {
                 setSearchQuery("");
                 setSelectedTingkat("semua");
               }}
-              className="text-[12px] text-blue-500 hover:text-blue-700 transition"
+              className="text-[12px] text-indigo-500 hover:text-indigo-700 transition"
             >
               Reset filter
             </button>
@@ -682,7 +689,7 @@ function ToggleSwitch({ checked, onChange, disabled }) {
       aria-pressed={checked}
       className={cn(
         "relative inline-flex items-center w-10 h-5 rounded-full transition-colors duration-200",
-        checked ? "bg-emerald-500" : "bg-gray-300",
+        checked ? "bg-emerald-500" : "bg-slate-300",
         disabled && "opacity-50 cursor-not-allowed",
       )}
     >

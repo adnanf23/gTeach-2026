@@ -3,5 +3,5 @@
 import EkskulMasterPanel from "@/components/organism/ekskul/EkskulMasterPanel";
 
 export default function Page() {
-  return <EkskulMasterPanel accent="blue" />;
+  return <EkskulMasterPanel accent="indigo" />;
 }

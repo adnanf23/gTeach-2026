@@ -171,8 +171,11 @@ function useFitScale(contentWidthPx = 812, active = true) {
       }
       if (!avail) return;
       const s = Math.min(1, avail / contentWidthPx);
-      setScale(s);
-      setHeight(inner.scrollHeight * s);
+      const h = inner.scrollHeight * s;
+      // Hindari re-render bila nilainya sama (ResizeObserver sering memicu
+      // berkali-kali dengan hasil identik saat mencetak banyak rapor).
+      setScale((prev) => (prev === s ? prev : s));
+      setHeight((prev) => (prev === h ? prev : h));
     };
 
     update();
@@ -220,15 +223,28 @@ function useBottomInset(active) {
           n = n.parentElement;
         }
       }
-      setInset(found);
+      setInset((prev) => (prev === found ? prev : found));
     };
 
-    measure();
-    const t = setTimeout(measure, 400);
-    window.addEventListener("resize", measure);
+    // Ukur sekali via rAF (agar layout sudah final) + sekali lagi setelah
+    // font/gambar termuat. Throttle resize ke frame berikutnya: getComputedStyle
+    // di dalam loop mahal bila dipanggil pada setiap event resize.
+    let raf = 0;
+    const terjadwal = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        measure();
+      });
+    };
+
+    terjadwal();
+    const t = setTimeout(terjadwal, 400);
+    window.addEventListener("resize", terjadwal);
     return () => {
       clearTimeout(t);
-      window.removeEventListener("resize", measure);
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("resize", terjadwal);
     };
   }, [active]);
 
@@ -408,8 +424,8 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
             {ekskulRows.map((e, i) => (
               <tr key={i} className="row-ekskul">
                 <td className="center">{i + 1}</td>
-                <td className="td-center">{e.nama || "-"}</td>
-                <td className="td-center">{e.keterangan || "-"}</td>
+                <td className="td-left">{e.nama || "-"}</td>
+                <td className="keterangan">{e.keterangan || "-"}</td>
               </tr>
             ))}
           </tbody>
@@ -1162,7 +1178,7 @@ export default function AdminRaporPage() {
 
   // Nama file PDF mengikuti document.title saat dialog print dibuka.
   const pakaiJudulCetak = () => {
-    document.title = namaFileRapor(kelas, new Date(), siswa?.nama_siswa);
+    document.title = namaFileRapor(kelas?.nama_kelas, new Date(), siswa?.nama_siswa);
     // Cadangan: fit dijalankan lagi tepat sebelum cetak karena .print-root
     // baru berukuran setelah tampil.
     fitSemuaHalaman(printRef.current);
@@ -1829,15 +1845,15 @@ const CSS = `
       position: absolute;
       left: 8mm;
       right: 8mm;
-      bottom: 3mm;
+      bottom: 4mm;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding-top: 2px;
+      padding-top: 1.6mm;
       border-top: 0.4pt solid #000000;
       font-size: 8pt;
-      line-height: 1.2;
+      line-height: 1.3;
       color: #000000;
       -webkit-text-fill-color: #000000;
     }
@@ -1932,6 +1948,11 @@ const CSS = `
       padding-top: 0;
       padding-bottom: 3px;
     }
+    .rapor-table.ekskul-table td.keterangan {
+      text-align: justify;
+      text-justify: inter-word;
+      hyphens: auto;
+    }
 
     .rapor-table td.cap-cell {
       padding: 0;
@@ -2008,9 +2029,9 @@ const CSS = `
     /* ── Tanda tangan ── */
     /* ✅ Tanggapan orang tua: tinggi isi dibatasi 2 baris */
     .rapor-table.tanggapan-table .catatan {
-      padding: 4px 10px;
+      padding: 0 10px;
       min-height: 0;
-      height: 9mm;
+      height: 16mm;
     }
     .ttd {
       margin-top: 24px;
@@ -2078,6 +2099,21 @@ const CSS = `
     }
     .text-left { text-align: left; }
 
+    /* ✅ HALAMAN 2: dirapatkan sedikit di antar-blok supaya blok tanda tangan
+       (terutama Kepala Sekolah) punya ruang kosong yang cukup di atas garis
+       footer. Berlaku sama di layar & cetak. */
+    .page-2 {
+      padding-bottom: 14mm;
+    }
+    .page-2 > div[style*="height: 20px"] { height: 10px !important; }
+    .page-2 .rapor-table.gap-top { margin-top: 12px; }
+    .page-2 .rapor-table.absen { margin-top: 12px; }
+    .page-2 .rapor-table.catatan-table .catatan { padding: 8px 14px; }
+    .page-2 .ttd { margin-top: 14px; }
+    .page-2 .ttd-space { height: 46px; }
+    .page-2 .ttd-space-wali { height: 70px; }
+    .page-2 .ttd-kepsek { margin-top: 4px; padding-bottom: 3mm; }
+
     .rapor-table tr {
       break-inside: avoid;
       page-break-inside: avoid;
@@ -2103,7 +2139,7 @@ const CSS = `
         height: 312mm;
         min-height: 0;
         /* ruang untuk footer di dasar halaman */
-        padding: 0 0 7mm;
+        padding: 0 0 9mm;
         box-shadow: none !important;
         border-radius: 0;
         background: transparent;
@@ -2111,6 +2147,8 @@ const CSS = `
         break-inside: avoid;
         page-break-inside: avoid;
       }
+      /* halaman 2 butuh ruang lebih di atas footer */
+      .print-root .page.page-2 { padding-bottom: 14mm; }
 
       /* tiap .page mulai di kertas baru, kecuali yang paling pertama */
       .print-root .page + .page,
@@ -2127,6 +2165,8 @@ const CSS = `
         right: 0;
         bottom: 0;
         margin: 0;
+        padding-top: 1.6mm;
+        line-height: 1.3;
       }
 
       /* rapor tahfizh: tiap siswa mulai di kertas baru */
@@ -2141,6 +2181,10 @@ const CSS = `
       .print-root .rapor-sheet * {
         color: #000000 !important;
         -webkit-text-fill-color: #000000 !important;
+        background-color: transparent !important;
+      }
+      .print-root .rapor-table th,
+      .print-root .rapor-table td {
         background-color: transparent !important;
       }
       .print-root .ttd-img {

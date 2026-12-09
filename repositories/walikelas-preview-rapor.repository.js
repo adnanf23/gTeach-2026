@@ -160,14 +160,6 @@ export async function findNilaiSumatifByKelas(kelasId, createdMax) {
 
 /* ───────────── lampiran rapor per siswa ───────────── */
 
-export async function findAbsensiBySiswaRange({ siswaId, mulai, akhir }) {
-  const pb = await getServerPb();
-  return pb.collection("absensi").getFullList({
-    filter: `siswa_id = "${siswaId}" && tanggal >= "${mulai}" && tanggal <= "${akhir}"`,
-    requestKey: null,
-  });
-}
-
 // Ploting ekskul siswa untuk satu semester. Catatannya per rapor, dipilih
 // pemanggil lewat `catatan_ujian[ujian.id]`.
 export async function findEkskulSiswa(siswaId, tahunAjaranId) {

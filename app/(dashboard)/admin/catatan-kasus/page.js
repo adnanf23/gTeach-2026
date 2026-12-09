@@ -265,7 +265,7 @@ function Toast({ toast, onClose }) {
     <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
       <div
         role="alert"
-        className="pointer-events-auto flex w-full max-w-sm animate-[toast-in_0.25s_ease-out] items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl shadow-blue-900/10 motion-reduce:animate-none"
+        className="pointer-events-auto flex w-full max-w-sm animate-[toast-in_0.25s_ease-out] items-start gap-3 rounded-3xl bg-white p-3.5 shadow-xl shadow-indigo-900/10 motion-reduce:animate-none"
       >
         <span
           className={`mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-white ${
@@ -298,7 +298,7 @@ function Segmented({ value, onChange, options, ariaLabel }) {
     <div
       role="group"
       aria-label={ariaLabel}
-      className="inline-flex flex-shrink-0 rounded-xl bg-blue-50 p-1 ring-1 ring-blue-100"
+      className="inline-flex flex-shrink-0 rounded-xl bg-indigo-50 p-1 ring-1 ring-indigo-100"
     >
       {options.map((o) => {
         const active = value === o.value;
@@ -310,8 +310,8 @@ function Segmented({ value, onChange, options, ariaLabel }) {
             onClick={() => onChange(o.value)}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
               active
-                ? "bg-white text-blue-700 shadow-sm"
-                : "text-slate-500 hover:text-blue-700"
+                ? "bg-white text-indigo-700 shadow-sm"
+                : "text-slate-500 hover:text-indigo-700"
             }`}
           >
             {o.label}
@@ -371,7 +371,7 @@ function StatsOverview({ records, loading }) {
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white"
+            className="h-32 animate-pulse rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]"
           />
         ))}
       </div>
@@ -381,16 +381,16 @@ function StatsOverview({ records, loading }) {
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       {/* Total — gradient biru */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700 p-5 text-white shadow-sm">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 p-5 text-white shadow-[0_10px_24px_rgba(79,70,229,0.28)] sm:p-6">
         <div className="pointer-events-none absolute -right-8 -bottom-10 h-40 w-40 rounded-full bg-white/5" />
         <div className="relative">
-          <p className="text-xs font-medium text-blue-100">
+          <p className="text-xs font-medium text-indigo-100">
             Total catatan kasus
           </p>
           <p className="mt-2 text-4xl font-semibold tabular-nums tracking-tight">
             {s.total}
           </p>
-          <p className="mt-3 text-xs text-blue-100">
+          <p className="mt-3 text-xs text-indigo-100">
             <span className="font-semibold text-white">{sudahPct}%</span> sudah
             tersinkron ke SIAS
           </p>
@@ -398,7 +398,7 @@ function StatsOverview({ records, loading }) {
       </div>
 
       {/* Status SIAS */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-3xl bg-white p-5 shadow-[0_4px_14px_rgba(79,70,229,0.08)] sm:p-6">
         <p className="text-xs font-medium text-slate-500">Status SIAS</p>
         <div className="mt-3 flex gap-4">
           <StatPair dot="bg-emerald-500" label="Sudah sync" value={s.sudah} />
@@ -413,7 +413,7 @@ function StatsOverview({ records, loading }) {
       </div>
 
       {/* Kategori kasus */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-3xl bg-white p-5 shadow-[0_4px_14px_rgba(79,70,229,0.08)] sm:p-6">
         <p className="text-xs font-medium text-slate-500">Kategori kasus</p>
         <div className="mt-3 flex gap-4">
           <StatPair dot="bg-amber-400" label="Ringan" value={s.ringan} />
@@ -480,12 +480,12 @@ function TrendChart({
     {
       label: mode === "yearly" ? "Bulan ada kasus" : "Hari ada kasus",
       value: hariAdaKasus,
-      tone: "text-blue-700",
+      tone: "text-indigo-700",
     },
   ];
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <div className="rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)] p-4 sm:p-5">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h3 className="text-sm font-semibold text-slate-900">
@@ -511,7 +511,7 @@ function TrendChart({
               value={year ?? new Date().getFullYear()}
               onChange={(e) => onYearChange(Number(e.target.value))}
               aria-label="Pilih tahun"
-              className="h-8 rounded-lg border border-blue-200 bg-white px-2 text-xs font-medium text-slate-700 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="h-8 rounded-lg border border-indigo-200 bg-white px-2 text-xs font-medium text-slate-700 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             >
               {availableYears.map((y) => (
                 <option key={y} value={y}>
@@ -534,19 +534,17 @@ function TrendChart({
         </div>
       </div>
 
-      <div className="mb-5 grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl bg-blue-50/60 p-3 sm:grid-cols-4">
-        {summary.map((item, i) => (
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {summary.map((item) => (
           <div
             key={item.label}
-            className={`min-w-0 ${
-              i > 0 ? "sm:border-l sm:border-blue-100 sm:pl-3" : ""
-            }`}
+            className="min-w-0 rounded-3xl bg-white p-4 shadow-[0_4px_14px_rgba(79,70,229,0.08)]"
           >
-            <p className="truncate text-[11px] font-medium text-slate-500">
+            <p className="truncate text-[12px] font-medium text-slate-500">
               {item.label}
             </p>
             <p
-              className={`mt-0.5 text-xl font-semibold tabular-nums leading-tight ${item.tone}`}
+              className={`mt-1 text-3xl font-bold tabular-nums leading-none ${item.tone}`}
             >
               {loading ? "–" : item.value}
             </p>
@@ -613,7 +611,7 @@ function TrendChart({
                   <p
                     className={`text-[10px] ${
                       d.isToday
-                        ? "font-bold text-blue-700"
+                        ? "font-bold text-indigo-700"
                         : "font-medium text-slate-500"
                     }`}
                   >
@@ -885,7 +883,7 @@ export default function AdminCatatanKasusPage() {
   if (!authChecked) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center gap-3 text-sm text-slate-500">
-        <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
+        <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
         Memeriksa sesi login...
       </div>
     );
@@ -921,16 +919,16 @@ export default function AdminCatatanKasusPage() {
 
       {/* HEADER — gradient biru ala nilai */}
       <div>
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700 p-6 text-white shadow-lg md:p-8">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 p-6 text-white shadow-lg md:p-8">
           <div className="pointer-events-none absolute -right-10 -bottom-20 h-80 w-80 rounded-full bg-white/5" />
           <div className="relative z-10 space-y-1">
-            <span className="block text-xs font-semibold uppercase tracking-widest text-blue-200">
+            <span className="block text-xs font-semibold uppercase tracking-widest text-indigo-200">
               Catatan Kasus
             </span>
             <h1 className="text-2xl font-extrabold uppercase tracking-wide md:text-3xl">
               Monitoring Catatan Kasus
             </h1>
-            <p className="text-sm text-blue-100">
+            <p className="text-sm text-indigo-100">
               Pantau catatan kasus semua kelas dan kelola status sinkronisasi ke
               SIAS.
             </p>
@@ -947,8 +945,8 @@ export default function AdminCatatanKasusPage() {
             onClick={() => setSelectedKelasId(null)}
             className={
               selectedKelas
-                ? "text-slate-400 transition hover:text-blue-700"
-                : "font-semibold text-blue-700"
+                ? "text-slate-400 transition hover:text-indigo-700"
+                : "font-semibold text-indigo-700"
             }
           >
             Semua kelas
@@ -956,7 +954,7 @@ export default function AdminCatatanKasusPage() {
           {selectedKelas && (
             <>
               <Icon name="chevronRight" className="h-3 w-3 text-slate-300" />
-              <span className="font-semibold text-blue-700">
+              <span className="font-semibold text-indigo-700">
                 {selectedKelas.nama_kelas}
               </span>
             </>
@@ -976,7 +974,7 @@ export default function AdminCatatanKasusPage() {
           />
 
           <div className="pt-1">
-            <h2 className="text-base font-semibold text-blue-700">
+            <h2 className="text-base font-semibold text-indigo-700">
               Pilih kelas
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
@@ -996,14 +994,14 @@ export default function AdminCatatanKasusPage() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari nama kelas..."
                 aria-label="Cari nama kelas"
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-800 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-800 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
               />
             </div>
             <select
               value={filterTingkat}
               onChange={(e) => setFilterTingkat(e.target.value)}
               aria-label="Filter tingkat"
-              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-48"
+              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 sm:w-48"
             >
               <option value="">Semua tingkat</option>
               {tingkatOptions.map((t) => (
@@ -1018,8 +1016,8 @@ export default function AdminCatatanKasusPage() {
               onClick={() => setOnlyBelumSync((v) => !v)}
               className={`inline-flex h-10 flex-shrink-0 items-center justify-center gap-2 rounded-xl border px-3.5 text-sm font-medium shadow-sm transition ${
                 onlyBelumSync
-                  ? "border-blue-600 bg-blue-600 text-white"
-                  : "border-slate-200 bg-white text-slate-600 hover:bg-blue-50 hover:text-blue-700"
+                  ? "border-indigo-600 bg-indigo-600 text-white"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
               }`}
             >
               Belum sync saja
@@ -1032,13 +1030,13 @@ export default function AdminCatatanKasusPage() {
               {[1, 2, 3, 4, 5, 6].map((i) => (
                 <div
                   key={i}
-                  className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white"
+                  className="h-32 animate-pulse rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]"
                 />
               ))}
             </div>
           ) : filteredKelas.length === 0 ? (
             <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-500">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-500">
                 <Icon name="search" className="h-6 w-6" />
               </span>
               <p className="mt-4 text-sm font-semibold text-slate-800">
@@ -1065,25 +1063,25 @@ export default function AdminCatatanKasusPage() {
                     key={kelas.id}
                     type="button"
                     onClick={() => setSelectedKelasId(kelas.id)}
-                    className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-blue-600 hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-200 active:scale-[0.98]"
+                    className="group relative overflow-hidden rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)] p-5 text-left transition-all duration-300 hover:border-indigo-600 hover:bg-indigo-600 hover:shadow-lg hover:shadow-indigo-200 active:scale-[0.98]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <h3 className="truncate text-base font-semibold text-slate-900 transition-colors duration-300 group-hover:text-white">
                           {kelas.nama_kelas}
                         </h3>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 transition-colors duration-300 group-hover:text-blue-100">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 transition-colors duration-300 group-hover:text-indigo-100">
                           <span className="flex items-center gap-1">
                             <Icon
                               name="user"
-                              className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-blue-200"
+                              className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-indigo-200"
                             />
                             Tingkat {kelas.tingkat}
                           </span>
                           <span className="flex items-center gap-1">
                             <Icon
                               name="users"
-                              className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-blue-200"
+                              className="h-3.5 w-3.5 text-slate-400 transition-colors duration-300 group-hover:text-indigo-200"
                             />
                             {siswaCountMap[kelas.id] || 0} siswa
                           </span>
@@ -1097,12 +1095,12 @@ export default function AdminCatatanKasusPage() {
 
                     <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3 transition-colors duration-300 group-hover:border-white/20">
                       {info.total === 0 ? (
-                        <span className="text-xs text-slate-400 transition-colors duration-300 group-hover:text-blue-100">
+                        <span className="text-xs text-slate-400 transition-colors duration-300 group-hover:text-indigo-100">
                           Belum ada kasus
                         </span>
                       ) : (
                         <>
-                          <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-medium text-white transition-colors duration-300 group-hover:bg-white group-hover:text-blue-700">
+                          <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[11px] font-medium text-white transition-colors duration-300 group-hover:bg-white group-hover:text-indigo-700">
                             {info.total} kasus
                           </span>
                           {info.berat > 0 && (
@@ -1136,13 +1134,13 @@ export default function AdminCatatanKasusPage() {
       {selectedKelas && (
         <>
           {/* Header kelas */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex flex-col gap-3 rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-xl bg-blue-600 px-2 text-sm font-semibold text-white shadow-sm">
+              <span className="flex h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-xl bg-indigo-600 px-2 text-sm font-semibold text-white shadow-sm">
                 {getKelasBadge(selectedKelas)}
               </span>
               <div className="min-w-0">
-                <h2 className="truncate text-lg font-bold text-blue-700">
+                <h2 className="truncate text-lg font-bold text-indigo-700">
                   {selectedKelas.nama_kelas}
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -1154,7 +1152,7 @@ export default function AdminCatatanKasusPage() {
             <button
               type="button"
               onClick={() => setSelectedKelasId(null)}
-              className="inline-flex h-10 flex-shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-blue-50 hover:text-blue-700 sm:self-center"
+              className="inline-flex h-10 flex-shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 sm:self-center"
             >
               <Icon name="swap" />
               Ganti kelas
@@ -1181,7 +1179,7 @@ export default function AdminCatatanKasusPage() {
                 onChange={(e) => setSearchCatatan(e.target.value)}
                 placeholder="Cari nama siswa..."
                 aria-label="Cari nama siswa"
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-800 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-800 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
               />
             </div>
             <div className="flex flex-wrap gap-2">
@@ -1222,13 +1220,13 @@ export default function AdminCatatanKasusPage() {
               {Array.from({ length: 3 }).map((_, i) => (
                 <div
                   key={i}
-                  className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white"
+                  className="h-28 animate-pulse rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]"
                 />
               ))}
             </div>
           ) : filteredCatatan.length === 0 ? (
             <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-500">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-500">
                 <Icon
                   name={catatanList.length === 0 ? "file" : "search"}
                   className="h-6 w-6"
@@ -1257,7 +1255,7 @@ export default function AdminCatatanKasusPage() {
                     className={`relative overflow-hidden rounded-2xl border bg-white py-4 pl-5 pr-4 shadow-sm transition ${
                       synced
                         ? "border-emerald-200"
-                        : "border-slate-200 hover:border-blue-300"
+                        : "border-slate-200 hover:border-indigo-300"
                     }`}
                   >
                     <span
@@ -1314,7 +1312,7 @@ export default function AdminCatatanKasusPage() {
                       </div>
 
                       {/* Switch sync SIAS */}
-                      <div className="flex flex-shrink-0 items-center gap-2.5 self-start rounded-xl bg-blue-50/70 px-3 py-2 ring-1 ring-blue-100 sm:self-start">
+                      <div className="flex flex-shrink-0 items-center gap-2.5 self-start rounded-xl bg-indigo-50/70 px-3 py-2 ring-1 ring-indigo-100 sm:self-start">
                         <div className="text-right leading-tight">
                           <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
                             Sync SIAS

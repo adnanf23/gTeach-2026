@@ -42,21 +42,21 @@
   --accent-ring: rgba(0, 0, 0, 0.15);
 }
 
-/* Aksen biru (dashboard admin). */
+/* Aksen indigo (dashboard admin, disamakan dengan walikelas). */
 .theme-blue {
-  --accent-50: #eff4ff;
-  --accent-100: #dbe6fe;
-  --accent-300: #93b4fb;
-  --accent-400: #6b93f8;
-  --accent-500: #3b6ef5;
-  --accent-600: #2f5ce0;
-  --accent-700: #2649b8;
-  --accent-900: #1b2f75;
-  --accent-shadow-xsoft: rgba(59, 110, 245, 0.06);
-  --accent-shadow-soft: rgba(59, 110, 245, 0.1);
-  --accent-shadow: rgba(59, 110, 245, 0.18);
-  --accent-shadow-strong: rgba(59, 110, 245, 0.3);
-  --accent-ring: rgba(59, 110, 245, 0.15);
+  --accent-50: #eef2ff;
+  --accent-100: #e0e7ff;
+  --accent-300: #a5b4fc;
+  --accent-400: #818cf8;
+  --accent-500: #6366f1;
+  --accent-600: #4f46e5;
+  --accent-700: #4338ca;
+  --accent-900: #312e81;
+  --accent-shadow-xsoft: rgba(79, 70, 229, 0.06);
+  --accent-shadow-soft: rgba(79, 70, 229, 0.1);
+  --accent-shadow: rgba(79, 70, 229, 0.18);
+  --accent-shadow-strong: rgba(79, 70, 229, 0.3);
+  --accent-ring: rgba(79, 70, 229, 0.15);
 }
 
 /* Panel kaca untuk aksen hitam. */
@@ -85,7 +85,8 @@
   background: linear-gradient(
     135deg,
     var(--accent-600) 0%,
-    var(--accent-900) 100%
+    var(--accent-500) 55%,
+    var(--accent-500) 100%
   );
 }
 

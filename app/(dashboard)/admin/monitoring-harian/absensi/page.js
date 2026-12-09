@@ -66,26 +66,26 @@ const STATUS_CONFIG = {
   hadir: {
     label: "Hadir",
     hex: "#1d4ed8",
-    dot: "bg-blue-700",
-    text: "text-blue-800",
-    bg: "bg-blue-50",
-    ring: "ring-blue-200",
+    dot: "bg-indigo-700",
+    text: "text-indigo-800",
+    bg: "bg-indigo-50",
+    ring: "ring-indigo-200",
   },
   sakit: {
     label: "Sakit",
     hex: "#60a5fa",
-    dot: "bg-blue-400",
-    text: "text-blue-700",
-    bg: "bg-blue-50",
-    ring: "ring-blue-200",
+    dot: "bg-indigo-400",
+    text: "text-indigo-700",
+    bg: "bg-indigo-50",
+    ring: "ring-indigo-200",
   },
   izin: {
     label: "Izin",
     hex: "#93c5fd",
-    dot: "bg-blue-300",
-    text: "text-blue-600",
-    bg: "bg-blue-50",
-    ring: "ring-blue-100",
+    dot: "bg-indigo-300",
+    text: "text-indigo-600",
+    bg: "bg-indigo-50",
+    ring: "ring-indigo-100",
   },
   alpha: {
     label: "Alpha",
@@ -100,10 +100,10 @@ const STATUS_ORDER = ["hadir", "sakit", "izin", "alpha"];
 const BELUM_CONFIG = {
   label: "Belum tercatat",
   hex: "#e5e7eb",
-  dot: "bg-gray-200",
-  text: "text-gray-500",
-  bg: "bg-gray-50",
-  ring: "ring-gray-200",
+  dot: "bg-slate-200",
+  text: "text-slate-500",
+  bg: "bg-slate-50",
+  ring: "ring-slate-200",
 };
 
 function todayStr() {
@@ -386,20 +386,20 @@ function Icon({ name, className = "h-4 w-4" }) {
 
 const TONES = {
   indigo: {
-    soft: "bg-blue-50",
-    text: "text-blue-700",
-    ring: "ring-blue-200",
-    dot: "bg-blue-600",
-    bar: "bg-blue-600",
-    border: "border-blue-200",
+    soft: "bg-indigo-50",
+    text: "text-indigo-700",
+    ring: "ring-indigo-200",
+    dot: "bg-indigo-600",
+    bar: "bg-indigo-600",
+    border: "border-indigo-200",
   },
   emerald: {
-    soft: "bg-blue-50",
-    text: "text-blue-600",
-    ring: "ring-blue-200",
-    dot: "bg-blue-500",
-    bar: "bg-blue-500",
-    border: "border-blue-200",
+    soft: "bg-indigo-50",
+    text: "text-indigo-600",
+    ring: "ring-indigo-200",
+    dot: "bg-indigo-500",
+    bar: "bg-indigo-500",
+    border: "border-indigo-200",
   },
   rose: {
     soft: "bg-rose-50",
@@ -410,12 +410,12 @@ const TONES = {
     border: "border-rose-200",
   },
   amber: {
-    soft: "bg-blue-50",
-    text: "text-blue-600",
-    ring: "ring-blue-200",
-    dot: "bg-blue-400",
-    bar: "bg-blue-400",
-    border: "border-blue-200",
+    soft: "bg-indigo-50",
+    text: "text-indigo-600",
+    ring: "ring-indigo-200",
+    dot: "bg-indigo-400",
+    bar: "bg-indigo-400",
+    border: "border-indigo-200",
   },
   slate: {
     soft: "bg-slate-100",
@@ -429,7 +429,7 @@ const TONES = {
 
 const CARD = "rounded-2xl bg-white ring-1 ring-slate-200/70";
 const INPUT =
-  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10";
+  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10";
 
 // Angka naik halus
 function useCountUp(target, duration = 600) {
@@ -571,7 +571,7 @@ function HeroHeader({
     "flex h-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 active:scale-95";
 
   return (
-    <header className="mb-6 overflow-hidden rounded-3xl bg-blue-700 p-5 text-white sm:mb-8 sm:p-7">
+    <header className="mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 p-5 text-white sm:mb-8 sm:p-7">
       {/* Baris 1: judul + user */}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
@@ -584,7 +584,7 @@ function HeroHeader({
           </p>
         </div>
         <div className="flex h-10 shrink-0 items-center gap-2 rounded-xl bg-white/15 p-1 sm:pr-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-xs font-semibold text-blue-700">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-xs font-semibold text-indigo-700">
             {initials(user?.nama_lengkap || "G")}
           </div>
           <span className="hidden max-w-[140px] truncate text-xs font-medium sm:inline">
@@ -636,7 +636,7 @@ function HeroHeader({
           {canExport && (
             <button
               onClick={onExport}
-              className="flex h-10 shrink-0 items-center gap-2 rounded-xl bg-white px-4 text-sm font-medium text-blue-700 transition hover:bg-blue-50 active:scale-95"
+              className="flex h-10 shrink-0 items-center gap-2 rounded-xl bg-white px-4 text-sm font-medium text-indigo-700 transition hover:bg-indigo-50 active:scale-95"
             >
               <Icon name="download" />
               Export
@@ -719,7 +719,7 @@ function KelasChips({ kelasArr, onPick, onMore, max = 20 }) {
 function LoadingState({ label }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-24 text-slate-400">
-      <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-slate-200 border-t-blue-600" />
+      <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-slate-200 border-t-indigo-600" />
       <p className="text-sm">{label}</p>
     </div>
   );
@@ -734,42 +734,66 @@ function StatCard({
   progress,
   onClick,
   suffix = "",
+  primary = false,
 }) {
   const t = TONES[tone];
   const Tag = onClick ? "button" : "div";
   return (
     <Tag
       onClick={onClick}
-      className={`${CARD} min-w-0 p-4 text-left sm:p-5 ${
+      className={`min-w-0 rounded-3xl p-5 text-left sm:p-6 ${
+        primary
+          ? "bg-gradient-to-br from-indigo-600 to-indigo-500 text-white shadow-[0_10px_24px_rgba(79,70,229,0.28)]"
+          : "bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]"
+      } ${
         onClick
-          ? "transition hover:-translate-y-0.5 hover:ring-blue-600/40 hover:shadow-md active:translate-y-0"
+          ? "transition hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
           : ""
       }`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-xs font-medium text-slate-500">
-          {label}
-        </p>
-        <span
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${t.soft} ${t.text}`}
+      <div className="flex items-start justify-between gap-2">
+        <div
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
+            primary ? "bg-white text-indigo-600" : "bg-slate-100 text-slate-500"
+          }`}
         >
           <Icon name={icon} />
-        </span>
+        </div>
+        {typeof progress === "number" && (
+          <span
+            className={`text-xs font-semibold ${primary ? "text-indigo-100" : "text-slate-400"}`}
+          >
+            {Math.round(Math.min(100, progress))}%
+          </span>
+        )}
       </div>
-      <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+      <p
+        className={`mt-5 truncate text-[13px] ${primary ? "text-indigo-100" : "text-slate-500"}`}
+      >
+        {label}
+      </p>
+      <p
+        className={`mt-0.5 text-3xl font-bold tabular-nums ${primary ? "text-white" : "text-slate-800"}`}
+      >
         {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
         {typeof value === "number" && suffix}
       </p>
       {typeof progress === "number" && (
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+        <div
+          className={`mt-3 h-1.5 w-full overflow-hidden rounded-full ${primary ? "bg-white/25" : "bg-slate-100"}`}
+        >
           <div
-            className={`h-full rounded-full ${t.bar} transition-all duration-700`}
+            className={`h-full rounded-full ${primary ? "bg-white" : t.bar} transition-all duration-700`}
             style={{ width: `${Math.min(100, progress)}%` }}
           />
         </div>
       )}
       {sub && (
-        <p className="mt-2 text-xs leading-snug text-slate-400">{sub}</p>
+        <p
+          className={`mt-2 text-xs leading-snug ${primary ? "text-indigo-100" : "text-slate-400"}`}
+        >
+          {sub}
+        </p>
       )}
     </Tag>
   );
@@ -801,7 +825,7 @@ function StatusListCard({
         </div>
         <button
           onClick={onLihatSemua}
-          className="shrink-0 text-xs font-medium text-blue-600 hover:underline"
+          className="shrink-0 text-xs font-medium text-indigo-600 hover:underline"
         >
           Lihat semua
         </button>
@@ -836,7 +860,7 @@ function StatusListCard({
                 </div>
                 <Icon
                   name="right"
-                  className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-600"
+                  className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-600"
                 />
               </button>
             </li>
@@ -863,8 +887,8 @@ function RankingCard({ data, avg, onPick, loading }) {
 
   const sorted = tab === "terbaik" ? data : [...data].reverse();
   const rows = showAll ? sorted : sorted.slice(0, 5);
-  const barClass = tab === "terbaik" ? "bg-blue-600" : "bg-rose-500";
-  const textClass = tab === "terbaik" ? "text-blue-700" : "text-rose-700";
+  const barClass = tab === "terbaik" ? "bg-indigo-600" : "bg-rose-500";
+  const textClass = tab === "terbaik" ? "text-indigo-700" : "text-rose-700";
 
   return (
     <section className={`${CARD} p-5 sm:p-6`}>
@@ -887,7 +911,7 @@ function RankingCard({ data, avg, onPick, loading }) {
               onClick={() => setTab(k)}
               className={`flex-1 rounded-lg px-4 py-1.5 text-xs font-medium transition sm:flex-none ${
                 tab === k
-                  ? "bg-blue-600 text-white shadow-sm"
+                  ? "bg-indigo-600 text-white shadow-sm"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -916,7 +940,7 @@ function RankingCard({ data, avg, onPick, loading }) {
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-bold ${
                         i < 3
-                          ? "bg-blue-600 text-white"
+                          ? "bg-indigo-600 text-white"
                           : "bg-slate-100 text-slate-500"
                       }`}
                     >
@@ -943,7 +967,7 @@ function RankingCard({ data, avg, onPick, loading }) {
       {sorted.length > 5 && (
         <button
           onClick={() => setShowAll((v) => !v)}
-          className="mt-4 w-full rounded-xl py-2.5 text-xs font-medium text-slate-500 transition hover:bg-slate-50 hover:text-blue-600"
+          className="mt-4 w-full rounded-xl py-2.5 text-xs font-medium text-slate-500 transition hover:bg-slate-50 hover:text-indigo-600"
         >
           {showAll
             ? "Tampilkan 5 teratas"
@@ -1094,7 +1118,7 @@ function ExportModal({
           </Field>
         </div>
 
-        <div className="flex items-start gap-2.5 rounded-xl bg-blue-50 px-3.5 py-3 text-xs leading-relaxed text-blue-800">
+        <div className="flex items-start gap-2.5 rounded-xl bg-indigo-50 px-3.5 py-3 text-xs leading-relaxed text-indigo-800">
           <Icon name="info" className="mt-0.5 h-4 w-4" />
           <p>
             File diunduh sebagai <b>.xlsx</b> dengan header dan formatting
@@ -1115,7 +1139,7 @@ function ExportModal({
             type="button"
             onClick={handleExport}
             disabled={exporting}
-            className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+            className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
           >
             {exporting && (
               <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -1193,7 +1217,7 @@ function StatusDonutCard({
         {activeStatus && (
           <button
             onClick={() => onSelect(null)}
-            className="flex items-center gap-1 rounded-full bg-blue-600 px-3 py-1 text-xs font-medium text-white transition hover:bg-blue-700"
+            className="flex items-center gap-1 rounded-full bg-indigo-600 px-3 py-1 text-xs font-medium text-white transition hover:bg-indigo-700"
           >
             Reset filter
             <Icon name="x" className="h-3 w-3" />
@@ -1238,7 +1262,7 @@ function StatusDonutCard({
                   onMouseLeave={() => setHover(null)}
                   className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition disabled:opacity-50 ${
                     active
-                      ? "bg-blue-600 text-white"
+                      ? "bg-indigo-600 text-white"
                       : "text-slate-700 hover:bg-slate-50"
                   }`}
                 >
@@ -1338,7 +1362,7 @@ function KelengkapanDonutCard({
               onMouseLeave={() => setHover(null)}
               className={`min-w-0 rounded-xl px-3 py-2.5 text-left transition disabled:opacity-50 ${
                 activeFilter === s.key
-                  ? "bg-blue-600 text-white"
+                  ? "bg-indigo-600 text-white"
                   : "bg-slate-50 text-slate-700 hover:bg-slate-100"
               }`}
             >
@@ -1409,7 +1433,7 @@ function Toolbar({
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-9 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-9 text-sm outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10"
             />
             {searchValue && (
               <button
@@ -1424,7 +1448,7 @@ function Toolbar({
           <select
             value={filterKelas}
             onChange={(e) => setFilterKelas(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 lg:w-48"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 lg:w-48"
           >
             <option value="semua">Semua kelas</option>
             {kelasList.map((k) => (
@@ -1444,7 +1468,7 @@ function Toolbar({
             onClick={() => setFilterStatus(s.key)}
             className={`min-w-0 flex-1 truncate rounded-lg px-2 py-2 text-xs font-medium transition sm:px-3 ${
               filterStatus === s.key
-                ? "bg-blue-600 text-white shadow-sm"
+                ? "bg-indigo-600 text-white shadow-sm"
                 : "text-slate-500 hover:text-slate-800"
             }`}
           >
@@ -1473,8 +1497,8 @@ function Toolbar({
                 onClick={() => setSiswaStatus(c.key)}
                 className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium ring-1 transition disabled:opacity-40 ${
                   active
-                    ? "bg-blue-600 text-white ring-blue-600"
-                    : "bg-white text-slate-600 ring-slate-200 hover:ring-blue-600/40"
+                    ? "bg-indigo-600 text-white ring-indigo-600"
+                    : "bg-white text-slate-600 ring-slate-200 hover:ring-indigo-600/40"
                 }`}
               >
                 {c.label}
@@ -1495,13 +1519,13 @@ function Toolbar({
       <div className="flex justify-end gap-1 border-t border-slate-100 pt-3">
         <button
           onClick={onExpandAll}
-          className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-blue-600"
+          className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600"
         >
           Buka semua
         </button>
         <button
           onClick={onCollapseAll}
-          className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-blue-600"
+          className="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-indigo-600"
         >
           Tutup semua
         </button>
@@ -1842,8 +1866,9 @@ function AbsensiContent({
       ) : null}
 
       {/* Statistik */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
+          primary
           label="Total Kelas"
           value={kelasList.length}
           sub={`${totalSiswa} siswa`}
@@ -2098,7 +2123,7 @@ function KelasAbsensiCard({
   return (
     <div
       className={`${CARD} overflow-hidden transition hover:shadow-md ${
-        expanded ? "ring-blue-600/30" : ""
+        expanded ? "ring-indigo-600/30" : ""
       }`}
     >
       <button

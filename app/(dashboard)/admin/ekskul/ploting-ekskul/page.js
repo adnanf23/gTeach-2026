@@ -3,5 +3,5 @@
 import { EkskulPlotingPanel } from "@/components/organism/ekskul/EkskulPanel";
 
 export default function Page() {
-  return <EkskulPlotingPanel accent="blue" />;
+  return <EkskulPlotingPanel accent="indigo" />;
 }

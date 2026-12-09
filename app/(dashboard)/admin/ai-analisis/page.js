@@ -17,17 +17,17 @@ function GradientLoadingBox() {
         aria-hidden
       />
       <div className="relative rounded-[13px] bg-white p-4 sm:p-8">
-        <p className="mb-6 text-sm font-medium text-gray-700">
+        <p className="mb-6 text-sm font-medium text-slate-700">
           Menyusun laporan bulanan…
         </p>
         <div className="animate-pulse space-y-3">
-          <div className="h-5 w-2/3 rounded bg-gray-200" />
-          <div className="h-3 w-full rounded bg-gray-100" />
-          <div className="h-3 w-11/12 rounded bg-gray-100" />
-          <div className="h-3 w-4/5 rounded bg-gray-100" />
-          <div className="mt-6 h-5 w-1/2 rounded bg-gray-200" />
-          <div className="h-3 w-full rounded bg-gray-100" />
-          <div className="h-3 w-3/4 rounded bg-gray-100" />
+          <div className="h-5 w-2/3 rounded bg-slate-200" />
+          <div className="h-3 w-full rounded bg-slate-100" />
+          <div className="h-3 w-11/12 rounded bg-slate-100" />
+          <div className="h-3 w-4/5 rounded bg-slate-100" />
+          <div className="mt-6 h-5 w-1/2 rounded bg-slate-200" />
+          <div className="h-3 w-full rounded bg-slate-100" />
+          <div className="h-3 w-3/4 rounded bg-slate-100" />
         </div>
       </div>
     </div>
@@ -37,7 +37,7 @@ function GradientLoadingBox() {
 function Section({ title, children }) {
   return (
     <section className="mt-8 break-inside-avoid">
-      <h2 className="mb-3 border-b border-gray-200 pb-2 text-lg font-semibold text-gray-900">
+      <h2 className="mb-3 border-b border-slate-200 pb-2 text-lg font-semibold text-slate-900">
         {title}
       </h2>
       {children}
@@ -47,9 +47,11 @@ function Section({ title, children }) {
 
 function Stat({ label, value }) {
   return (
-    <div className="rounded-lg border border-gray-200 p-4">
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-gray-900">{value}</p>
+    <div className="rounded-2xl bg-white p-4 shadow-[0_4px_14px_rgba(79,70,229,0.08)]">
+      <p className="text-[12px] font-medium text-slate-500">{label}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
+        {value}
+      </p>
     </div>
   );
 }
@@ -59,7 +61,7 @@ function Table({ head, rows }) {
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead>
-          <tr className="border-b border-gray-300 text-gray-600">
+          <tr className="border-b border-slate-300 text-slate-600">
             {head.map((h) => (
               <th key={h} className="px-3 py-2 font-medium">
                 {h}
@@ -69,7 +71,7 @@ function Table({ head, rows }) {
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i} className="border-b border-gray-100">
+            <tr key={i} className="border-b border-slate-100">
               {r.map((c, j) => (
                 <td key={j} className="px-3 py-2">
                   {c}
@@ -92,28 +94,28 @@ function Laporan({ data, onRegenerate }) {
   });
 
   return (
-    <article className="w-full max-w-4xl rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-8 print:border-0 print:shadow-none">
+    <article className="w-full max-w-4xl rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)] p-4 sm:p-8 print:border-0 print:shadow-none">
       <div className="mb-6 flex items-center justify-end gap-2 print:hidden">
         <button
           onClick={onRegenerate}
-          className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+          className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
         >
           Buat ulang
         </button>
         <button
           onClick={() => window.print()}
-          className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
+          className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm text-white hover:bg-indigo-700"
         >
           Cetak / PDF
         </button>
       </div>
 
-      <header className="border-b-2 border-gray-900 pb-4">
-        <h1 className="text-2xl font-bold text-gray-900">
+      <header className="border-b-2 border-slate-900 pb-4">
+        <h1 className="text-2xl font-bold text-slate-900">
           Laporan Bulanan Performa Sekolah
         </h1>
-        <p className="mt-1 text-gray-600">Periode {data.periode}</p>
-        <p className="text-sm text-gray-500">Dibuat pada {tanggal}</p>
+        <p className="mt-1 text-slate-600">Periode {data.periode}</p>
+        <p className="text-sm text-slate-500">Dibuat pada {tanggal}</p>
       </header>
 
       <Section title="1. Ringkasan Umum">
@@ -153,7 +155,7 @@ function Laporan({ data, onRegenerate }) {
 
       <Section title="4. Siswa dengan Rata-rata Nilai Tertinggi per Tingkat">
         {data.siswaTerbaik.length === 0 ? (
-          <p className="text-sm text-gray-500">Belum ada data nilai.</p>
+          <p className="text-sm text-slate-500">Belum ada data nilai.</p>
         ) : (
           <Table
             head={["Tingkat", "Nama siswa", "Kelas", "Rata-rata"]}
@@ -165,16 +167,16 @@ function Laporan({ data, onRegenerate }) {
             ])}
           />
         )}
-        <p className="mt-2 text-xs text-gray-500">
+        <p className="mt-2 text-xs text-slate-500">
           Dihitung dari rata-rata nilai formatif (K1–K4) yang sudah tercatat.
         </p>
       </Section>
 
       <Section title="5. Catatan & Kesimpulan">
         {data.catatan.length === 0 ? (
-          <p className="text-sm text-gray-500">Belum ada catatan.</p>
+          <p className="text-sm text-slate-500">Belum ada catatan.</p>
         ) : (
-          <ul className="list-disc space-y-1.5 pl-5 text-sm text-gray-800">
+          <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-800">
             {data.catatan.map((c, i) => (
               <li key={i}>{c}</li>
             ))}
@@ -214,13 +216,13 @@ export default function AiAnalisisPage() {
       {!loading && !showReport && (
         <div className="text-center">
           <h1 className="mb-2 text-2xl font-semibold">Laporan Bulanan AI</h1>
-          <p className="mb-6 text-sm text-gray-500">
+          <p className="mb-6 text-sm text-slate-500">
             Buat ringkasan kehadiran, konsistensi guru, dan nilai siswa bulan
             ini.
           </p>
           <button
             onClick={handleGenerate}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-white hover:bg-blue-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-white hover:bg-indigo-700"
           >
             <Icon name="info" /> Generate Laporan
           </button>

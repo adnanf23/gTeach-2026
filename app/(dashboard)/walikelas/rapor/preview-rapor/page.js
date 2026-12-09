@@ -26,6 +26,7 @@ import {
 } from "@/actions/walikelas-preview-rapor.action";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { fitSemuaHalaman, useRaporFit } from "@/lib/rapor-fit";
+import { namaFileRapor } from "@/lib/nama-file";
 import { createPortal } from "react-dom";
 import { getCurrentUser } from "@/lib/pocketbase";
 import {
@@ -227,7 +228,10 @@ const NilaiTable = ({ rows, startIndex = 0, rowH }) => (
 
 /* ───────────── preview rapor ───────────── */
 const RaporPreview = ({ siswa, rapor, innerRef, jenisUjian }) => {
-  const isAsas = String(jenisUjian || "").trim().toLowerCase() === "asas";
+  const isAsas =
+    String(jenisUjian || "")
+      .trim()
+      .toLowerCase() === "asas";
   const nilai = toArray(rapor.nilai);
   const ekskul = toArray(rapor.ekstrakurikuler);
   // Tabel ekskul selalu 2 baris sesuai acuan cetak: siswa dengan 1 ekskul
@@ -336,7 +340,9 @@ const RaporPreview = ({ siswa, rapor, innerRef, jenisUjian }) => {
           </table>
         )}
 
-        <table className={`rapor-table ekskul-table${isAsas ? " gap-top" : ""}`}>
+        <table
+          className={`rapor-table ekskul-table${isAsas ? " gap-top" : ""}`}
+        >
           <thead>
             <tr>
               <th style={{ width: "6%" }}>No</th>
@@ -348,8 +354,8 @@ const RaporPreview = ({ siswa, rapor, innerRef, jenisUjian }) => {
             {ekskulRows.map((e, i) => (
               <tr key={i} className="row-ekskul">
                 <td className="center">{i + 1}</td>
-                <td className="td-center">{e.nama || "-"}</td>
-                <td className="td-center">{e.keterangan || "-"}</td>
+                <td className="td-left">{e.nama || "-"}</td>
+                <td className="keterangan">{e.keterangan || "-"}</td>
               </tr>
             ))}
           </tbody>
@@ -796,7 +802,9 @@ export default function RaporWalikelasPage() {
         // Periode tanpa record pengaturan_rapor (mis. Tahfizh/ASAS) tetap
         // dianggap siap, dengan data null.
         setPengaturan(
-          res.ujianId ? { ujianId: res.ujianId, data: res.pengaturanRapor } : null,
+          res.ujianId
+            ? { ujianId: res.ujianId, data: res.pengaturanRapor }
+            : null,
         );
         setTahfizhCtx(null);
         // Nilai/capaian berubah (ganti ujian) -> rapor disusun ulang.
@@ -830,8 +838,7 @@ export default function RaporWalikelasPage() {
 
   /* ───── konteks tahfizh (per kelas + periode, bukan per siswa) ───── */
   const perluTahfizh =
-    ujian?.template_rapor === "tahfiz" ||
-    ujian?.template_rapor === "kombinasi";
+    ujian?.template_rapor === "tahfiz" || ujian?.template_rapor === "kombinasi";
 
   useEffect(() => {
     if (!perluTahfizh || !kelas?.id) {
@@ -1048,10 +1055,26 @@ export default function RaporWalikelasPage() {
     };
   }, [fit.wrapRef, adaRapor]);
 
+  // Kembalikan judul dokumen setelah dialog print ditutup (judul dipakai
+  // sebagai nama file PDF saat menyimpan).
+  useEffect(() => {
+    const judulAwal = document.title;
+    const pulihkan = () => {
+      document.title = judulAwal;
+    };
+    window.addEventListener("afterprint", pulihkan);
+    return () => window.removeEventListener("afterprint", pulihkan);
+  }, []);
+
   /* ───── unduh PDF ───── */
   const handleDownloadPdf = async () => {
     if (!siswa) return;
     setDownloading(true);
+    document.title = namaFileRapor(
+      kelas?.nama_kelas,
+      new Date(),
+      siswa?.nama_siswa,
+    );
     try {
       if (ujian?.template_rapor === "tahfiz") {
         window.print();
@@ -1510,20 +1533,20 @@ const CSS = `
     }
     .page + .page { margin-top: 0; }
 
-    /* ── Footer halaman (garis tipis + kelas / nomor halaman) ── */
+    /* ✅ Footer halaman: teks diberi jarak dari garis & dari tepi bawah */
     .page-footer {
       position: absolute;
       left: 8mm;
       right: 8mm;
-      bottom: 3mm;
+      bottom: 4mm;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding-top: 2px;
+      padding-top: 1.6mm;
       border-top: 0.4pt solid #000000;
       font-size: 8pt;
-      line-height: 1.2;
+      line-height: 1.3;
       color: #000000;
       -webkit-text-fill-color: #000000;
     }
@@ -1618,6 +1641,11 @@ const CSS = `
       padding-top: 0;
       padding-bottom: 3px;
     }
+    .rapor-table.ekskul-table td.keterangan {
+      text-align: justify;
+      text-justify: inter-word;
+      hyphens: auto;
+    }
 
     .rapor-table td.cap-cell {
       padding: 0;
@@ -1697,9 +1725,9 @@ const CSS = `
     /* ── Tanda tangan ── */
     /* ✅ Tanggapan orang tua: tinggi isi dibatasi 2 baris */
     .rapor-table.tanggapan-table .catatan {
-      padding: 4px 10px;
+      padding: 0 10px;
       min-height: 0;
-      height: 9mm;
+      height: 16mm;
     }
     .ttd {
       margin-top: 24px;
@@ -1726,14 +1754,11 @@ const CSS = `
       color: #000000;
       -webkit-text-fill-color: #000000;
     }
-    /* ✅ Label "Wali Kelas," di bawah tanggal — sejajar kiri dengan tanggal */
     .ttd-jabatan {
       margin-top: 6px;
       margin-bottom: 2px;
       text-align: center;
     }
-    /* Default: ruang TTD kecil (dipakai Orang Tua & Kepala Sekolah) */
-        /* Ruang TTD: gambar selalu rata tengah horizontal & vertikal */
     .ttd-space {
       height: 58px;
       display: flex;
@@ -1745,7 +1770,6 @@ const CSS = `
     .ttd-space-wali {
       height: 90px;
     }
-    /* Foto TTD: tanpa margin manual, dipusatkan oleh flex parent */
     .ttd-img {
       display: block;
       flex: none;
@@ -1762,7 +1786,6 @@ const CSS = `
       max-width: 290px;
       margin: 0;
     }
-    /* ✅ Foto TTD kepala sekolah — ukuran besar */
     .ttd-img-kepsek {
       max-height: 230px;
       max-width: 290px;
@@ -1776,6 +1799,21 @@ const CSS = `
       -webkit-text-fill-color: #000000;
     }
     .text-left { text-align: left; }
+
+    /* ✅ HALAMAN 2: dirapatkan sedikit di antar-blok supaya blok tanda tangan
+       (terutama Kepala Sekolah) punya ruang kosong yang cukup di atas garis
+       footer. Berlaku sama di layar & cetak. */
+    .page-2 {
+      padding-bottom: 14mm;
+    }
+    .page-2 > div[style*="height: 20px"] { height: 10px !important; }
+    .page-2 .rapor-table.gap-top { margin-top: 12px; }
+    .page-2 .rapor-table.absen { margin-top: 12px; }
+    .page-2 .rapor-table.catatan-table .catatan { padding: 8px 14px; }
+    .page-2 .ttd { margin-top: 14px; }
+    .page-2 .ttd-space { height: 46px; }
+    .page-2 .ttd-space-wali { height: 70px; }
+    .page-2 .ttd-kepsek { margin-top: 4px; padding-bottom: 3mm; }
 
     .rapor-table tr {
       break-inside: avoid;
@@ -1826,7 +1864,7 @@ const CSS = `
         height: 312mm;
         min-height: 0;
         /* ruang untuk footer di dasar halaman */
-        padding: 0 0 7mm;
+        padding: 0 0 9mm;
         box-shadow: none !important;
         border-radius: 0;
         background: transparent;
@@ -1834,19 +1872,25 @@ const CSS = `
         break-inside: avoid;
         page-break-inside: avoid;
       }
+      /* halaman 2 butuh ruang lebih di atas footer */
+      .page.page-2 { padding-bottom: 14mm; }
+
       .page + .page,
       .rapor-sheet + .rapor-sheet .page-1 {
         margin-top: 0;
         break-before: page;
         page-break-before: always;
       }
-      /* footer DI DALAM kotak halaman, menempel di dasar */
+      /* footer DI DALAM kotak halaman, menempel di dasar,
+         dengan jarak teks dari garis */
       .page-footer {
         position: absolute;
         left: 0;
         right: 0;
         bottom: 0;
         margin: 0;
+        padding-top: 1.6mm;
+        line-height: 1.3;
       }
       /* rapor tahfizh (template kombinasi) mulai di kertas baru */
       .rapor-sheet + .rt-root {

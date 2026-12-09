@@ -1438,21 +1438,27 @@ export default function UploadNilaiPage() {
 
   const tabCls = (aktif) =>
     `px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-      aktif ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
+      aktif ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-100"
     }`;
 
   const modeTPLP = mode === "tp" || mode === "lp";
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
-      <header>
-        <h1 className="text-2xl font-semibold text-slate-900">
-          Upload nilai & data
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Unduh template, isi manual, lalu upload kembali. Formatif (TP),
-          sumatif (LP), akun wali murid, dan data siswa diupload terpisah.
-        </p>
+      <header className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 px-6 py-6 text-white shadow-[0_12px_30px_rgba(79,70,229,0.28)] sm:px-9 sm:py-8">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/5" />
+        <div className="relative z-10">
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-indigo-200">
+            Uploader
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+            Upload nilai & data
+          </h1>
+          <p className="mt-1.5 text-sm text-indigo-100">
+            Unduh template, isi manual, lalu upload kembali. Formatif (TP),
+            sumatif (LP), akun wali murid, dan data siswa diupload terpisah.
+          </p>
+        </div>
       </header>
 
       <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
@@ -1612,7 +1618,7 @@ export default function UploadNilaiPage() {
                         <td className="px-3 py-2">{r.username || "-"}</td>
                         <td className="px-3 py-2">
                           {r.aksi === "update" ? (
-                            <span className="text-blue-700">Update</span>
+                            <span className="text-indigo-700">Update</span>
                           ) : r.aksi === "create" ? (
                             <span className="text-emerald-700">Buat baru</span>
                           ) : (
@@ -1763,7 +1769,7 @@ export default function UploadNilaiPage() {
                         <td className="px-3 py-2">{r.kelasNama || "-"}</td>
                         <td className="px-3 py-2">
                           {r.aksi === "update" ? (
-                            <span className="text-blue-700">Update</span>
+                            <span className="text-indigo-700">Update</span>
                           ) : r.aksi === "create" ? (
                             <span className="text-emerald-700">Siswa baru</span>
                           ) : r.aksi === "nochange" ? (
@@ -2026,9 +2032,9 @@ function Field({ label, children }) {
 
 function Stat({ label, nilai, warna = "text-slate-900" }) {
   return (
-    <div className="rounded-lg border border-slate-200 px-3 py-2">
-      <div className={`text-xl font-semibold ${warna}`}>{nilai}</div>
-      <div className="text-xs text-slate-500">{label}</div>
+    <div className="rounded-2xl bg-white p-4 shadow-[0_4px_14px_rgba(79,70,229,0.08)]">
+      <p className="text-[12px] font-medium text-slate-500">{label}</p>
+      <p className={`mt-1 text-2xl font-bold tabular-nums ${warna}`}>{nilai}</p>
     </div>
   );
 }

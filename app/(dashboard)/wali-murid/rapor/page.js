@@ -156,14 +156,7 @@ const sortUjian = (list) =>
     return kb.localeCompare(ka);
   });
 
-const judulRapor = (ujian, semester) => {
-  const jenis = String(ujian?.jenis_ujian || "").toLowerCase();
-  const nama =
-    jenis === JENIS_UAS
-      ? "ASESMEN SUMATIF AKHIR SEMESTER (ASAS)"
-      : "ASESMEN HARIAN BERSAMA (AHB)";
-  return `${nama} ${Number(semester) === 2 ? "GENAP" : "GANJIL"}`;
-};
+const judulRapor = () => "(RAPOR)";
 
 /* ───────────── hook: auto-fit kertas ke lebar container ───────────── */
 function useFitScale(contentWidthPx = 812, active = true) {
@@ -485,17 +478,11 @@ async function buildRapor(siswa, ujian, pengaturanRapor = null) {
       )
     : { mapelList: [], nilaiAkhir: {} };
 
-  const [capaianRes, absenRes, ekskulRes, catatanRes, kokurikulerRes, kehadiranRes] =
+  const [capaianRes, ekskulRes, catatanRes, kokurikulerRes, kehadiranRes] =
     await Promise.all([
       kelasId
         ? db.getFullList("capaian_kompetensi", {
             filter: `kelas_id = "${kelasId}" && ujian_id = "${ujian.id}"`,
-            requestKey: null,
-          })
-        : Promise.resolve([]),
-      ta?.Mulai && ta?.Akhir
-        ? db.getFullList("absensi", {
-            filter: `siswa_id = "${sid}" && tanggal >= "${ta.Mulai}" && tanggal <= "${ta.Akhir}"`,
             requestKey: null,
           })
         : Promise.resolve([]),
@@ -558,12 +545,10 @@ async function buildRapor(siswa, ujian, pengaturanRapor = null) {
     })
     .sort((a, b) => a.urutan - b.urutan || a.mapel.localeCompare(b.mapel));
 
-  const hitungAbsen = (s) => absenRes.filter((a) => a.status === s).length;
-
   const km = kehadiranRes[0] || null;
-  const sakit = km ? Number(km.sakit ?? 0) : hitungAbsen("sakit");
-  const izin = km ? Number(km.izin ?? 0) : hitungAbsen("izin");
-  const alpa = km ? Number(km.hadir ?? 0) : hitungAbsen("alpha");
+  const sakit = Number(km?.sakit ?? 0);
+  const izin = Number(km?.izin ?? 0);
+  const alpa = Number(km?.hadir ?? 0);
 
   const catatanTeks = catatanRes.length
     ? catatanRes
@@ -881,8 +866,8 @@ const RaporPreview = ({ siswa, rapor, jenisUjian }) => {
             {ekskulRows.map((e, i) => (
               <tr key={i} className="row-ekskul">
                 <td className="center">{i + 1}</td>
-                <td className="td-center">{e.nama || "-"}</td>
-                <td className="td-center">{e.keterangan || "-"}</td>
+                <td className="td-left">{e.nama || "-"}</td>
+                <td className="keterangan">{e.keterangan || "-"}</td>
               </tr>
             ))}
           </tbody>
@@ -1853,6 +1838,11 @@ const CSS = `
       line-height: 20px;
       padding-top: 0;
       padding-bottom: 3px;
+    }
+    .rapor-table.ekskul-table td.keterangan {
+      text-align: justify;
+      text-justify: inter-word;
+      hyphens: auto;
     }
 
     .rapor-table td.cap-cell {

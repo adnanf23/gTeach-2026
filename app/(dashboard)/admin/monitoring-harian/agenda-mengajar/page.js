@@ -64,9 +64,9 @@ const METODE_CONFIG = {
   },
   presentasi: {
     label: "Presentasi",
-    text: "text-blue-700",
-    bg: "bg-blue-50",
-    ring: "ring-blue-200",
+    text: "text-indigo-700",
+    bg: "bg-indigo-50",
+    ring: "ring-indigo-200",
   },
   "student centered": {
     label: "Student centered",
@@ -507,14 +507,14 @@ function PageHeader({
 }) {
   return (
     <header className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">
+      <div className="w-full min-w-0 rounded-[28px] bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 px-6 py-5 text-white shadow-[0_12px_30px_rgba(79,70,229,0.28)] sm:px-7 sm:py-6 lg:max-w-md">
+        <p className="text-[12px] font-semibold uppercase tracking-widest text-indigo-200">
           {eyebrow}
         </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+        <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
           {title}
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-indigo-100">
           {formatTanggalID(selectedDate)}
         </p>
       </div>
@@ -536,7 +536,7 @@ function PageHeader({
         {canExport && (
           <button
             onClick={onExport}
-            className="flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
+            className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
           >
             <Icon name="download" />
             Export
@@ -589,30 +589,52 @@ function LoadingState({ label }) {
   );
 }
 
-function StatCard({ label, value, sub, icon, tone = "slate", progress }) {
+function StatCard({ label, value, sub, icon, tone = "slate", progress, primary = false }) {
   const t = TONES[tone];
   return (
-    <div className={`${CARD} p-4 sm:p-5`}>
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-slate-500">{label}</p>
-        <span
-          className={`flex h-8 w-8 items-center justify-center rounded-xl ${t.soft} ${t.text}`}
+    <div
+      className={`rounded-3xl p-5 sm:p-6 ${
+        primary
+          ? "bg-gradient-to-br from-indigo-600 to-indigo-500 text-white shadow-[0_10px_24px_rgba(79,70,229,0.28)]"
+          : "bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]"
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div
+          className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
+            primary ? "bg-white text-indigo-600" : `bg-slate-100 text-slate-500`
+          }`}
         >
           <Icon name={icon} />
-        </span>
+        </div>
       </div>
-      <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+      <p
+        className={`mt-5 text-[13px] ${primary ? "text-indigo-100" : "text-slate-500"}`}
+      >
+        {label}
+      </p>
+      <p
+        className={`mt-0.5 text-3xl font-bold tabular-nums ${primary ? "text-white" : "text-slate-800"}`}
+      >
         {value}
       </p>
       {typeof progress === "number" && (
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+        <div
+          className={`mt-3 h-1.5 w-full overflow-hidden rounded-full ${primary ? "bg-white/25" : "bg-slate-100"}`}
+        >
           <div
-            className={`h-full rounded-full ${t.bar} transition-all`}
+            className={`h-full rounded-full ${primary ? "bg-white" : t.bar} transition-all`}
             style={{ width: `${Math.min(100, progress)}%` }}
           />
         </div>
       )}
-      {sub && <p className="mt-2 text-xs text-slate-400">{sub}</p>}
+      {sub && (
+        <p
+          className={`mt-2 text-xs ${primary ? "text-indigo-100" : "text-slate-400"}`}
+        >
+          {sub}
+        </p>
+      )}
     </div>
   );
 }
@@ -1384,6 +1406,7 @@ function AgendaContent({
       {/* Statistik */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
+          primary
           label="Total Kelas"
           value={kelasList.length}
           sub={`${kelasList.reduce((s, k) => s + (siswaPerKelas.get(k.id)?.length || 0), 0)} siswa`}

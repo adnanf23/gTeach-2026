@@ -83,14 +83,7 @@ const sortUjian = (list) =>
     return kb.localeCompare(ka);
   });
 
-const judulRapor = (ujian, semester) => {
-  const jenis = String(ujian?.jenis_ujian || "").toLowerCase();
-  const nama =
-    jenis === JENIS_UAS
-      ? "ASESMEN SUMATIF AKHIR SEMESTER (ASAS)"
-      : "ASESMEN HARIAN BERSAMA (AHB)";
-  return `${nama} ${Number(semester) === 2 ? "GENAP" : "GANJIL"}`;
-};
+const judulRapor = () => "(RAPOR)";
 
 /* ───────────── nilai akhir per mapel (SAMA DENGAN HALAMAN LEGER) ───────────── */
 function average(arr) {
@@ -259,15 +252,8 @@ async function buildRapor(
   const ta = ujian.expand?.tahun_ajaran_id;
   const sid = siswa.id;
 
-  const [absenRes, ekskulRes, catatanRes, kokurikulerRes, kehadiranRes] =
+  const [ekskulRes, catatanRes, kokurikulerRes, kehadiranRes] =
     await Promise.all([
-      ta?.Mulai && ta?.Akhir
-        ? previewRaporRepository.findAbsensiBySiswaRange({
-            siswaId: sid,
-            mulai: ta.Mulai,
-            akhir: ta.Akhir,
-          })
-        : Promise.resolve([]),
       previewRaporRepository.findEkskulSiswa(sid, tahunAjaranIdDariUjian(ujian)),
       previewRaporRepository.findCatatanBySiswaKelas({
         siswaId: sid,
@@ -304,12 +290,10 @@ async function buildRapor(
     })
     .sort((a, b) => a.urutan - b.urutan || a.mapel.localeCompare(b.mapel));
 
-  const hitungAbsen = (s) => absenRes.filter((a) => a.status === s).length;
-
   const km = kehadiranRes[0] || null;
-  const sakit = km ? Number(km.sakit ?? 0) : hitungAbsen("sakit");
-  const izin = km ? Number(km.izin ?? 0) : hitungAbsen("izin");
-  const alpa = km ? Number(km.hadir ?? 0) : hitungAbsen("alpha");
+  const sakit = Number(km?.sakit ?? 0);
+  const izin = Number(km?.izin ?? 0);
+  const alpa = Number(km?.hadir ?? 0);
 
   const catatanTeks = catatanRes.length
     ? catatanRes

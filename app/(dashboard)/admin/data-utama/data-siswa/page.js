@@ -373,6 +373,19 @@ export default function DataSiswaPage() {
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-5">
       <Toast toast={toast} />
+      <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 px-6 py-6 text-white shadow-[0_12px_30px_rgba(79,70,229,0.28)] sm:px-8 sm:py-7">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/5" />
+        <div className="relative z-10">
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-indigo-200">
+            Data Siswa
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+            Data siswa
+          </h1>
+          <p className="mt-1.5 text-sm text-indigo-100">Kelola data siswa, template impor, dan ekspor per kelas.</p>
+        </div>
+      </div>
+
 
       {/* Header toolbar */}
       {/* <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -385,10 +398,10 @@ export default function DataSiswaPage() {
       </div> */}
 
       {/* Search & Filter */}
-      <div className="flex flex-col sm:flex-row gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200/60">
+      <div className="flex flex-col sm:flex-row gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200/60">
         <div className="relative flex-1">
           <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -402,7 +415,7 @@ export default function DataSiswaPage() {
             placeholder="Cari nama, NIS, NISN, atau kelas..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-[13px] text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 placeholder-gray-400 transition-all"
+            className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-[13px] text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 placeholder-slate-400 transition-all"
           />
         </div>
         <Select native
@@ -420,11 +433,11 @@ export default function DataSiswaPage() {
       </div>
 
       {/* Table */}
-      <div className="w-full bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+      <div className="w-full bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div className="w-full overflow-x-auto">
           <table className="w-full min-w-[760px] text-left border-collapse text-[13px]">
             <thead>
-              <tr className="bg-gray-50/80 border-b border-gray-200">
+              <tr className="bg-slate-50/80 border-b border-slate-200">
                 {[
                   "Nama Siswa",
                   "NIS",
@@ -436,7 +449,7 @@ export default function DataSiswaPage() {
                   <th
                     key={h}
                     className={cn(
-                      "px-5 py-3.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider",
+                      "px-5 py-3.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider",
                       h === "Aksi" && "text-center",
                     )}
                   >
@@ -445,15 +458,15 @@ export default function DataSiswaPage() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {loadData ? (
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-6 py-10 text-center text-gray-400"
+                    className="px-6 py-10 text-center text-slate-400"
                   >
                     <div className="flex items-center justify-center gap-2">
-                      <div className="w-4 h-4 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+                      <div className="w-4 h-4 border-2 border-slate-300 border-t-transparent rounded-full animate-spin" />
                       <span className="text-[13px]">Mengambil data...</span>
                     </div>
                   </td>
@@ -462,13 +475,13 @@ export default function DataSiswaPage() {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-6 py-12 text-center text-gray-400"
+                    className="px-6 py-12 text-center text-slate-400"
                   >
                     <div className="text-2xl mb-2">📁</div>
-                    <p className="font-medium text-gray-500 text-sm">
+                    <p className="font-medium text-slate-500 text-sm">
                       Data tidak ditemukan
                     </p>
-                    <p className="text-xs text-gray-400 mt-0.5">
+                    <p className="text-xs text-slate-400 mt-0.5">
                       Coba ubah filter atau tambah siswa baru
                     </p>
                   </td>
@@ -477,15 +490,15 @@ export default function DataSiswaPage() {
                 filteredSiswa.map((item) => (
                   <tr
                     key={item.id}
-                    className="hover:bg-blue-50/30 transition-colors group"
+                    className="hover:bg-indigo-50/30 transition-colors group"
                   >
                     {/* Nama */}
-                    <td className="px-5 py-3.5 text-gray-600">
+                    <td className="px-5 py-3.5 text-slate-600">
                       <div className="flex items-center gap-2">
                         <Avatar name={item.nama_siswa || "?"} size="sm" />
                         <strong>
                           {item.nama_siswa || (
-                            <span className="text-gray-400 italic font-normal">
+                            <span className="text-slate-400 italic font-normal">
                               Belum ditetapkan
                             </span>
                           )}
@@ -494,17 +507,17 @@ export default function DataSiswaPage() {
                     </td>
 
                     {/* NIS */}
-                    <td className="px-5 py-3.5 text-gray-600">
+                    <td className="px-5 py-3.5 text-slate-600">
                       {item.nis || "-"}
                     </td>
 
                     {/* NISN */}
-                    <td className="px-5 py-3.5 text-gray-600">
+                    <td className="px-5 py-3.5 text-slate-600">
                       {item.nisn || "-"}
                     </td>
 
                     {/* Jenis Kelamin */}
-                    <td className="px-5 py-3.5 text-gray-600">
+                    <td className="px-5 py-3.5 text-slate-600">
                       {item.jenis_kelamin || "-"}
                     </td>
 
@@ -522,7 +535,7 @@ export default function DataSiswaPage() {
                     </td>
 
                     {/* Kelas */}
-                    <td className="px-5 py-3.5 text-gray-600">
+                    <td className="px-5 py-3.5 text-slate-600">
                       {item.expand?.kelas_id?.nama_kelas || "-"}
                     </td>
 
@@ -548,7 +561,7 @@ export default function DataSiswaPage() {
                             <line x1="10" y1="14" x2="21" y2="3" />
                           </svg>
                         </ActionIconBtn>
-                        <div className="w-px h-4 bg-gray-200 mx-0.5" />
+                        <div className="w-px h-4 bg-slate-200 mx-0.5" />
                         <ActionIconBtn
                           onClick={() => handleEdit(item)}
                           title="Edit"
@@ -677,19 +690,19 @@ export default function DataSiswaPage() {
                   <option value="P">Perempuan</option>
                 </Select>
               </Field>
-              <div className="flex justify-end gap-2 pt-4 border-t border-gray-100 mt-4">
+              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 mt-4">
                 <button
                   type="button"
                   onClick={handleCloseModal}
                   disabled={loading}
-                  className="px-4 py-2 text-[13px] font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition disabled:opacity-50"
+                  className="px-4 py-2 text-[13px] font-medium text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition disabled:opacity-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-4 py-2 text-[13px] font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg flex items-center gap-2 transition shadow-sm disabled:bg-blue-400"
+                  className="px-4 py-2 text-[13px] font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg flex items-center gap-2 transition shadow-sm disabled:bg-indigo-400"
                 >
                   {loading ? "Menyimpan..." : "Simpan"}
                 </button>
@@ -707,7 +720,7 @@ export default function DataSiswaPage() {
         />
 
         {/* Footer */}
-        <div className="bg-gray-50/50 border-t border-gray-100 px-5 py-3 text-[12px] text-gray-500 flex justify-between items-center">
+        <div className="bg-slate-50/50 border-t border-slate-100 px-5 py-3 text-[12px] text-slate-500 flex justify-between items-center">
           <span>
             Menampilkan <strong>{filteredSiswa.length}</strong> dari{" "}
             <strong>{dataSiswa.length}</strong> Siswa
@@ -718,7 +731,7 @@ export default function DataSiswaPage() {
                 setSelectedTingkat("semua");
                 setSearchQuery("");
               }}
-              className="text-[12px] text-blue-500 hover:text-blue-700 transition"
+              className="text-[12px] text-indigo-500 hover:text-indigo-700 transition"
             >
               Reset filter
             </button>
@@ -768,23 +781,23 @@ function ImportProgress({ state, progress }) {
                 style={{ transition: "stroke-dashoffset 0.25s ease" }}
               />
             </svg>
-            <div className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-blue-600">
+            <div className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-indigo-600">
               {percent}%
             </div>
           </div>
 
           <div className="text-center">
-            <p className="text-[13px] font-semibold text-gray-700">
+            <p className="text-[13px] font-semibold text-slate-700">
               Mengimport data...
             </p>
-            <p className="text-[12px] text-gray-400 mt-1">
+            <p className="text-[12px] text-slate-400 mt-1">
               {progress.current} dari {progress.total} baris diproses
             </p>
           </div>
 
-          <div className="w-full max-w-[220px] h-1.5 bg-gray-100 rounded-full overflow-hidden">
+          <div className="w-full max-w-[220px] h-1.5 bg-slate-100 rounded-full overflow-hidden">
             <div
-              className="h-full bg-blue-500 rounded-full transition-all duration-300 ease-out"
+              className="h-full bg-indigo-500 rounded-full transition-all duration-300 ease-out"
               style={{ width: `${percent}%` }}
             />
           </div>
@@ -812,10 +825,10 @@ function ImportProgress({ state, progress }) {
             </svg>
           </div>
           <div className="text-center">
-            <p className="text-[13px] font-semibold text-gray-700">
+            <p className="text-[13px] font-semibold text-slate-700">
               Import selesai!
             </p>
-            <p className="text-[12px] text-gray-400 mt-1">
+            <p className="text-[12px] text-slate-400 mt-1">
               {progress.total} baris berhasil diproses
             </p>
           </div>
@@ -858,16 +871,16 @@ function DetailSiswaModal({ item, onClose, onEditSiswa, onDeleteSiswa }) {
       <div
         role="dialog"
         aria-modal="true"
-        className="relative flex h-[92vh] w-full max-w-sm flex-col overflow-hidden rounded-t-2xl border border-gray-100 bg-white shadow-2xl sm:h-[90vh] sm:rounded-2xl"
+        className="relative flex h-[92vh] w-full max-w-sm flex-col overflow-hidden rounded-t-2xl border border-slate-100 bg-white shadow-2xl sm:h-[90vh] sm:rounded-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
-          <span className="text-[13px] font-semibold text-gray-700">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
+          <span className="text-[13px] font-semibold text-slate-700">
             Detail Siswa
           </span>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
           >
             <svg
               width="15"
@@ -886,7 +899,7 @@ function DetailSiswaModal({ item, onClose, onEditSiswa, onDeleteSiswa }) {
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
           {/* Avatar & nama */}
           <div className="flex flex-col items-center gap-3 py-4">
-            <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 text-xl font-bold">
+            <div className="w-16 h-16 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 text-xl font-bold">
               {item.nama_siswa
                 ?.split(" ")
                 .map((w) => w[0])
@@ -895,10 +908,10 @@ function DetailSiswaModal({ item, onClose, onEditSiswa, onDeleteSiswa }) {
                 .toUpperCase() || "?"}
             </div>
             <div className="text-center">
-              <p className="text-[15px] font-semibold text-gray-900">
+              <p className="text-[15px] font-semibold text-slate-900">
                 {item.nama_siswa || "-"}
               </p>
-              <p className="text-[12px] text-gray-400 mt-0.5">
+              <p className="text-[12px] text-slate-400 mt-0.5">
                 {item.expand?.kelas_id?.nama_kelas || "Kelas belum ditetapkan"}
               </p>
             </div>
@@ -907,7 +920,7 @@ function DetailSiswaModal({ item, onClose, onEditSiswa, onDeleteSiswa }) {
             )}
           </div>
 
-          <hr className="border-gray-100" />
+          <hr className="border-slate-100" />
 
           {/* Info rows */}
           {[
@@ -919,20 +932,20 @@ function DetailSiswaModal({ item, onClose, onEditSiswa, onDeleteSiswa }) {
             { label: "ID Record", value: item.id },
           ].map(({ label, value }) => (
             <div key={label} className="flex justify-between items-start gap-4">
-              <span className="text-[12px] text-gray-400 shrink-0">
+              <span className="text-[12px] text-slate-400 shrink-0">
                 {label}
               </span>
-              <span className="text-[13px] font-medium text-gray-800 text-right break-all">
+              <span className="text-[13px] font-medium text-slate-800 text-right break-all">
                 {value}
               </span>
             </div>
           ))}
 
-          <hr className="border-gray-100" />
+          <hr className="border-slate-100" />
 
           {/* Timestamps */}
           <div className="space-y-2">
-            <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
+            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">
               Timestamps
             </p>
             {[
@@ -940,8 +953,8 @@ function DetailSiswaModal({ item, onClose, onEditSiswa, onDeleteSiswa }) {
               { label: "Diperbarui", value: item.updated },
             ].map(({ label, value }) => (
               <div key={label} className="flex justify-between">
-                <span className="text-[12px] text-gray-400">{label}</span>
-                <span className="text-[12px] text-gray-600 font-mono">
+                <span className="text-[12px] text-slate-400">{label}</span>
+                <span className="text-[12px] text-slate-600 font-mono">
                   {value
                     ? new Date(value).toLocaleDateString("id-ID", {
                         day: "numeric",
@@ -956,7 +969,7 @@ function DetailSiswaModal({ item, onClose, onEditSiswa, onDeleteSiswa }) {
         </div>
 
         {/* Footer actions */}
-        <div className="px-5 py-4 border-t border-gray-100 shrink-0 flex gap-2">
+        <div className="px-5 py-4 border-t border-slate-100 shrink-0 flex gap-2">
           <button
             onClick={() => {
               onClose();

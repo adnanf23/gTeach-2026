@@ -214,8 +214,8 @@ export default function RaporPreview({ siswa, rapor, innerRef, jenisUjian }) {
             {ekskulRows.map((e, i) => (
               <tr key={i} className="row-ekskul">
                 <td className="center">{i + 1}</td>
-                <td className="td-center">{e.nama || "-"}</td>
-                <td className="td-center">{e.keterangan || "-"}</td>
+                <td className="td-left">{e.nama || "-"}</td>
+                <td className="keterangan">{e.keterangan || "-"}</td>
               </tr>
             ))}
           </tbody>
@@ -534,6 +534,11 @@ export const RAPOR_CSS = `
       line-height: 20px;
       padding-top: 0;
       padding-bottom: 3px;
+    }
+    .rapor-table.ekskul-table td.keterangan {
+      text-align: justify;
+      text-justify: inter-word;
+      hyphens: auto;
     }
 
     .rapor-table td.cap-cell {

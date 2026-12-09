@@ -313,7 +313,7 @@ function StatBox({ value, label, tone = "slate" }) {
   const tones = {
     emerald: "border-neutral-200 bg-neutral-100 text-neutral-800",
     amber: "border-amber-100 bg-amber-50 text-amber-700",
-    blue: "border-blue-100 bg-blue-50 text-blue-700",
+    blue: "border-indigo-100 bg-indigo-50 text-indigo-700",
     slate: "border-slate-100 bg-slate-50 text-slate-700",
   };
   return (
@@ -406,6 +406,13 @@ export default function ICTPenilaianMapelPage() {
     window.location.pathname.split("/")[1] === "admin"
       ? "/admin"
       : "/ict",
+  );
+  // Nama segmen nilai beda per dashboard: admin "all-nilai", ICT "full-data".
+  const [nilaiSegment] = useState(() =>
+    typeof window !== "undefined" &&
+    window.location.pathname.split("/")[1] === "admin"
+      ? "all-nilai"
+      : "full-data",
   );
   const params = useParams();
   const kelasId = params?.kelasId;
@@ -581,7 +588,7 @@ export default function ICTPenilaianMapelPage() {
   function pindahKeMapel(item) {
     setQuickOpen(false);
     setQuickSearch("");
-    router.push(`${basePath}/nilai-siswa/full-data/${kelasId}/${item.id}`);
+    router.push(`${basePath}/nilai-siswa/${nilaiSegment}/${kelasId}/${item.id}`);
   }
 
   const quickList = useMemo(() => {
@@ -2486,7 +2493,7 @@ export default function ICTPenilaianMapelPage() {
           Kelas atau mata pelajaran tidak ditemukan.
         </p>
         <button
-          onClick={() => router.push(`${basePath}/nilai-siswa/full-data`)}
+          onClick={() => router.push(`${basePath}/nilai-siswa/${nilaiSegment}`)}
           className={`${BTN_OUTLINE} mt-4`}
         >
           <Icon name="back" />
@@ -2584,14 +2591,14 @@ export default function ICTPenilaianMapelPage() {
       {/* HEADER */}
       <div className="space-y-3">
         <button
-          onClick={() => router.push(`${basePath}/nilai-siswa/full-data`)}
+          onClick={() => router.push(`${basePath}/nilai-siswa/${nilaiSegment}`)}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-neutral-900"
         >
           <Icon name="back" />
           Kembali ke daftar kelas
         </button>
 
-        <div className="relative z-40 rounded-2xl bg-accent-900 p-3 text-white shadow-sm min-[360px]:p-4 sm:px-7 sm:py-6">
+        <div className="accent-banner relative z-40 rounded-2xl p-3 text-white shadow-sm min-[360px]:p-4 sm:px-7 sm:py-6">
           <div className="flex flex-col gap-3 min-[360px]:gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="min-w-0">
               <p className="text-[13px] text-neutral-300 min-[360px]:text-sm">
@@ -3503,7 +3510,7 @@ export default function ICTPenilaianMapelPage() {
                                 ? "bg-amber-50"
                                 : row.matchedBy === "nis"
                                   ? "bg-neutral-100/70"
-                                  : "bg-blue-50/50"
+                                  : "bg-indigo-50/50"
                             }
                           >
                             <td className={`${tdBase} px-2 py-1.5 text-center`}>

@@ -163,6 +163,13 @@ export default function ICTPenilaianPage() {
       ? "/admin"
       : "/ict",
   );
+  // Nama segmen nilai beda per dashboard: admin "all-nilai", ICT "full-data".
+  const [nilaiSegment] = useState(() =>
+    typeof window !== "undefined" &&
+    window.location.pathname.split("/")[1] === "admin"
+      ? "all-nilai"
+      : "full-data",
+  );
 
   // ============ LOAD SEMUA KELAS ============
   useEffect(() => {
@@ -1177,7 +1184,7 @@ export default function ICTPenilaianPage() {
     <section className={`mx-auto max-w-7xl px-4 py-6 ${tema}`}>
       {/* Banner */}
       <div className="mb-5 w-full">
-        <div className="relative overflow-hidden rounded-2xl bg-accent-900 p-6 text-white shadow-lg md:p-8">
+        <div className="accent-banner relative overflow-hidden rounded-2xl p-6 text-white shadow-lg md:p-8">
           <div className="pointer-events-none absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-white/5" />
           <div className="relative z-10">
             <span className="block text-xs font-semibold tracking-widest text-neutral-400">
@@ -1546,7 +1553,7 @@ export default function ICTPenilaianPage() {
                 key={item.id}
                 onClick={() =>
                   router.push(
-                    `${basePath}/nilai-siswa/full-data/${currentKelas.id}/${item.id}`,
+                    `${basePath}/nilai-siswa/${nilaiSegment}/${currentKelas.id}/${item.id}`,
                   )
                 }
                 className="group relative overflow-hidden rounded-2xl border border-neutral-200 bg-white p-5 pr-12 text-left shadow-sm transition-all duration-300 hover:border-accent-600 hover:bg-accent-900 hover:shadow-lg hover:shadow-accent-400/40 active:scale-[0.98]"

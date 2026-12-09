@@ -105,6 +105,41 @@ async function safeFetch(label, fn) {
   }
 }
 
+const StatCard = ({ icon, label, value, badge, primary = false }) => (
+  <div
+    className={`rounded-3xl p-5 sm:p-6 ${
+      primary
+        ? "bg-gradient-to-br from-indigo-600 to-indigo-500 text-white shadow-[0_10px_24px_rgba(79,70,229,0.28)]"
+        : "bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]"
+    }`}
+  >
+    <div className="flex items-start justify-between gap-2">
+      <div
+        className={`flex h-12 w-12 items-center justify-center rounded-2xl text-lg ${
+          primary ? "bg-white text-indigo-600" : "bg-slate-100 text-slate-500"
+        }`}
+      >
+        {icon}
+      </div>
+      {badge && (
+        <span className="max-w-[60%] truncate rounded-lg bg-white/20 px-2.5 py-1 text-[11px] font-semibold text-white">
+          {badge}
+        </span>
+      )}
+    </div>
+    <p
+      className={`mt-5 text-[13px] ${primary ? "text-indigo-100" : "text-slate-500"}`}
+    >
+      {label}
+    </p>
+    <p
+      className={`mt-0.5 text-3xl font-bold tabular-nums ${primary ? "text-white" : "text-slate-800"}`}
+    >
+      {value}
+    </p>
+  </div>
+);
+
 // ================================================================
 // PAGE
 // ================================================================
@@ -516,6 +551,20 @@ export default function RekapNilaiPage() {
     });
     return stats;
   }, [mapelList, siswaList, nilaiAkhirMap]);
+
+  const ringkasan = useMemo(() => {
+    const vals = siswaList
+      .map((s) => rataRataMap[s.id])
+      .filter((v) => typeof v === "number" && !isNaN(v));
+    const rataKelas = vals.length
+      ? vals.reduce((a, b) => a + b, 0) / vals.length
+      : null;
+    const dibawah = siswaList.filter((s) => {
+      const v = rataRataMap[s.id];
+      return typeof v === "number" && v < 70;
+    }).length;
+    return { rataKelas, dibawah };
+  }, [siswaList, rataRataMap]);
 
   // ================= EXPORT LEGER (SINGLE KELAS) =================
   async function handleExportLeger() {
@@ -957,7 +1006,7 @@ export default function RekapNilaiPage() {
     return (
       <div className="flex min-h-[60vh] items-center justify-center text-slate-500">
         <div className="text-center">
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" />
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-indigo-600" />
           <p className="mt-3 text-sm">Memuat data kelas...</p>
         </div>
       </div>
@@ -968,22 +1017,22 @@ export default function RekapNilaiPage() {
     <section className="py-8 lg:p-10 space-y-6 max-w-full mx-auto px-4">
       {/* ============ HEADER ============ */}
       <div>
-        <div className="relative overflow-hidden bg-gradient-to-r from-blue-600 via-blue-600 to-blue-700 text-white rounded-3xl p-6 md:p-8 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-500 to-indigo-500 text-white rounded-3xl p-6 md:p-8 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="absolute right-0 bottom-0 w-80 h-80 bg-white/5 rounded-full translate-x-10 translate-y-20 pointer-events-none" />
           <div className="relative z-10 space-y-1">
-            <span className="text-xs uppercase tracking-widest text-blue-200 font-semibold block">
+            <span className="text-xs uppercase tracking-widest text-indigo-200 font-semibold block">
               Rekap Nilai
             </span>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-wide uppercase">
               Rekap Nilai Semua Kelas
             </h1>
-            <p className="text-sm text-blue-100">
+            <p className="text-sm text-indigo-100">
               Lihat dan export leger nilai semua kelas dalam satu halaman.
             </p>
           </div>
         </div>
 
-        <div className="mt-6 border-b border-gray-200">
+        <div className="mt-6 border-b border-slate-200">
           <nav className="flex gap-1 overflow-x-auto no-scrollbar">
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
@@ -998,8 +1047,8 @@ export default function RekapNilaiPage() {
                   }}
                   className={`px-5 py-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
                     active
-                      ? "border-blue-600 text-blue-700"
-                      : "border-transparent text-gray-500 hover:text-gray-800"
+                      ? "border-indigo-600 text-indigo-700"
+                      : "border-transparent text-slate-500 hover:text-slate-800"
                   }`}
                 >
                   {tab.label}
@@ -1058,7 +1107,7 @@ export default function RekapNilaiPage() {
                   type="button"
                   onClick={handleExportSemuaMentah}
                   disabled={exportingAll || kelasList.length === 0}
-                  className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-lg whitespace-nowrap inline-flex items-center gap-2 self-start md:self-center"
+                  className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-xl whitespace-nowrap inline-flex items-center gap-2 self-start md:self-center"
                 >
                   {exportingAll
                     ? exportProgress || "Mengexport..."
@@ -1087,7 +1136,7 @@ export default function RekapNilaiPage() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari nama kelas..."
-                    className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition"
+                    className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition"
                   />
                 </div>
 
@@ -1095,7 +1144,7 @@ export default function RekapNilaiPage() {
                   <select
                     value={filterTingkat}
                     onChange={(e) => setFilterTingkat(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition"
                   >
                     <option value="">Semua Tingkat</option>
                     {tingkatOptions.map((t) => (
@@ -1121,15 +1170,15 @@ export default function RekapNilaiPage() {
                       key={kelas.id}
                       type="button"
                       onClick={() => setSelectedKelasId(kelas.id)}
-                      className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all duration-300 hover:border-blue-600 hover:shadow-lg hover:shadow-blue-200 hover:bg-blue-600 active:scale-[0.98]"
+                      className="group relative overflow-hidden rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)] p-5 text-left transition-all duration-300 hover:border-indigo-600 hover:shadow-lg hover:shadow-indigo-200 hover:bg-indigo-600 active:scale-[0.98]"
                     >
                       <h3 className="text-base font-semibold text-slate-900 group-hover:text-white transition-colors duration-300">
                         {kelas.nama_kelas}
                       </h3>
-                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 group-hover:text-blue-100 transition-colors duration-300">
+                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 group-hover:text-indigo-100 transition-colors duration-300">
                         <span className="flex items-center gap-1">
                           <svg
-                            className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-200 transition-colors duration-300"
+                            className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-200 transition-colors duration-300"
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"
@@ -1146,7 +1195,7 @@ export default function RekapNilaiPage() {
                         </span>
                         <span className="flex items-center gap-1">
                           <svg
-                            className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-200 transition-colors duration-300"
+                            className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-200 transition-colors duration-300"
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"
@@ -1177,7 +1226,7 @@ export default function RekapNilaiPage() {
                         </svg>
                       </div>
                       <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/15 to-white/0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 pointer-events-none" />
-                      <div className="absolute top-3 right-12 text-[10px] font-medium text-slate-400 group-hover:text-blue-200 transition-colors duration-300">
+                      <div className="absolute top-3 right-12 text-[10px] font-medium text-slate-400 group-hover:text-indigo-200 transition-colors duration-300">
                         {getKelasBadge(kelas)}
                       </div>
                     </button>
@@ -1190,13 +1239,13 @@ export default function RekapNilaiPage() {
           {/* ============ STEP 2: LEGER ============ */}
           {selectedKelas && (
             <>
-              <div className="bg-white rounded-lg shadow-md p-4 md:p-6 border border-gray-100">
+              <div className="rounded-3xl bg-white p-5 sm:p-6 shadow-[0_4px_14px_rgba(79,70,229,0.08)]">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                   <div className="space-y-1">
-                    <h2 className="text-lg font-bold text-gray-800">
+                    <h2 className="text-lg font-bold text-slate-800">
                       REKAP NILAI LEGER — {selectedKelas.nama_kelas}
                     </h2>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-slate-500">
                       Download file Excel nilai leger kelas ini yang tersedia
                       secara realtime.
                     </p>
@@ -1206,14 +1255,14 @@ export default function RekapNilaiPage() {
                     <button
                       type="button"
                       onClick={() => router.back()}
-                      className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-lg whitespace-nowrap inline-flex items-center gap-1.5"
+                      className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl whitespace-nowrap inline-flex items-center gap-1.5"
                     >
                       ← Kembali
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedKelasId(null)}
-                      className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-lg whitespace-nowrap inline-flex items-center gap-1.5"
+                      className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl whitespace-nowrap inline-flex items-center gap-1.5"
                     >
                       🔄 Ganti Kelas
                     </button>
@@ -1222,7 +1271,7 @@ export default function RekapNilaiPage() {
                       disabled={
                         exporting || mapelList.length === 0 || loadingLeger
                       }
-                      className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-lg whitespace-nowrap inline-flex items-center gap-2"
+                      className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-xl whitespace-nowrap inline-flex items-center gap-2"
                     >
                       {exporting ? "Mengexport..." : "⬇ Export Excel"}
                     </button>
@@ -1230,44 +1279,70 @@ export default function RekapNilaiPage() {
                 </div>
               </div>
 
-              <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-x-auto">
+              {/* Kartu statistik */}
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatCard
+                  primary
+                  icon={<span>👥</span>}
+                  label="Total siswa"
+                  value={siswaList.length}
+                  badge={selectedKelas.nama_kelas}
+                />
+                <StatCard
+                  icon={<span>📚</span>}
+                  label="Mata pelajaran"
+                  value={mapelList.length}
+                />
+                <StatCard
+                  icon={<span>📊</span>}
+                  label="Rata-rata kelas"
+                  value={loadingLeger ? "-" : formatGrade(ringkasan.rataKelas)}
+                />
+                <StatCard
+                  icon={<span>⚠️</span>}
+                  label="Nilai di bawah 70"
+                  value={loadingLeger ? "-" : ringkasan.dibawah}
+                />
+              </div>
+
+              <div className="rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)] overflow-x-auto">
                 {loadingLeger ? (
-                  <div className="p-10 text-center text-gray-400">
-                    <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" />
+                  <div className="p-10 text-center text-slate-400">
+                    <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-indigo-600" />
                     <p className="mt-3 text-sm">Memuat data leger...</p>
                   </div>
                 ) : mapelList.length === 0 ? (
-                  <div className="p-8 text-center text-gray-400 font-medium text-sm">
+                  <div className="p-8 text-center text-slate-400 font-medium text-sm">
                     Belum ada mata pelajaran umum untuk kelas ini.
                   </div>
                 ) : (
                   <table className="w-full text-xs border-collapse">
                     <thead>
-                      <tr className="text-gray-700 uppercase tracking-wider">
-                        <th className="px-2 py-2 font-bold sticky left-0 z-20 bg-gray-50 border border-gray-200 min-w-[36px]">
+                      <tr className="text-slate-700 uppercase tracking-wider">
+                        <th className="px-2 py-2 font-bold sticky left-0 z-20 bg-slate-50 border border-slate-200 min-w-[36px]">
                           No
                         </th>
-                        <th className="px-3 py-2 font-bold sticky left-[36px] z-20 bg-gray-50 border border-gray-200 min-w-[160px] text-left">
+                        <th className="px-3 py-2 font-bold sticky left-[36px] z-20 bg-slate-50 border border-slate-200 min-w-[160px] text-left">
                           Nama
                         </th>
                         {mapelList.map((m) => (
                           <th
                             key={m.id}
-                            className="px-2 py-2 font-bold border border-gray-200 bg-emerald-50 min-w-[80px]"
+                            className="px-2 py-2 font-bold border border-slate-200 bg-emerald-50 min-w-[80px]"
                           >
                             <div>{m.nama_mapel || m.nama}</div>
-                            <div className="text-[10px] font-normal normal-case text-gray-500">
+                            <div className="text-[10px] font-normal normal-case text-slate-500">
                               {m.guru_pengampu}
                             </div>
                           </th>
                         ))}
-                        <th className="px-2 py-2 font-bold border border-gray-200 bg-yellow-100 min-w-[70px]">
+                        <th className="px-2 py-2 font-bold border border-slate-200 bg-yellow-100 min-w-[70px]">
                           Jumlah
                         </th>
-                        <th className="px-2 py-2 font-bold border border-gray-200 bg-yellow-100 min-w-[70px]">
+                        <th className="px-2 py-2 font-bold border border-slate-200 bg-yellow-100 min-w-[70px]">
                           Rata Rata
                         </th>
-                        <th className="px-2 py-2 font-bold border border-gray-200 bg-gray-100 min-w-[50px]">
+                        <th className="px-2 py-2 font-bold border border-slate-200 bg-slate-100 min-w-[50px]">
                           Rank
                         </th>
                       </tr>
@@ -1277,7 +1352,7 @@ export default function RekapNilaiPage() {
                         <tr>
                           <td
                             colSpan={mapelList.length + 5}
-                            className="p-6 text-center text-gray-400"
+                            className="p-6 text-center text-slate-400"
                           >
                             Belum ada siswa di kelas ini.
                           </td>
@@ -1285,17 +1360,17 @@ export default function RekapNilaiPage() {
                       ) : (
                         siswaList.map((siswa, idx) => {
                           const rowBg =
-                            idx % 2 === 0 ? "bg-white" : "bg-gray-50";
+                            idx % 2 === 0 ? "bg-white" : "bg-slate-50";
                           const rata = rataRataMap[siswa.id];
                           return (
                             <tr key={siswa.id} className={rowBg}>
                               <td
-                                className={`px-2 py-1.5 text-center border border-gray-100 sticky left-0 z-10 ${rowBg}`}
+                                className={`px-2 py-1.5 text-center border border-slate-100 sticky left-0 z-10 ${rowBg}`}
                               >
                                 {idx + 1}
                               </td>
                               <td
-                                className={`px-3 py-1.5 font-semibold text-gray-800 border border-gray-100 sticky left-[36px] z-10 ${rowBg}`}
+                                className={`px-3 py-1.5 font-semibold text-slate-800 border border-slate-100 sticky left-[36px] z-10 ${rowBg}`}
                               >
                                 {siswa.nama_siswa}
                               </td>
@@ -1304,19 +1379,19 @@ export default function RekapNilaiPage() {
                                 return (
                                   <td
                                     key={m.id}
-                                    className={`px-2 py-1.5 text-center border border-gray-100 font-mono font-semibold ${getGradeColor(v)}`}
+                                    className={`px-2 py-1.5 text-center border border-slate-100 font-mono font-semibold ${getGradeColor(v)}`}
                                   >
                                     {formatGrade(v)}
                                   </td>
                                 );
                               })}
-                              <td className="px-2 py-1.5 text-center border border-gray-100 font-mono font-bold bg-yellow-50">
+                              <td className="px-2 py-1.5 text-center border border-slate-100 font-mono font-bold bg-yellow-50">
                                 {formatGrade(jumlahMap[siswa.id])}
                               </td>
-                              <td className="px-2 py-1.5 text-center border border-gray-100 font-mono font-bold bg-yellow-50">
+                              <td className="px-2 py-1.5 text-center border border-slate-100 font-mono font-bold bg-yellow-50">
                                 {formatGrade(rata)}
                               </td>
-                              <td className="px-2 py-1.5 text-center border border-gray-100 font-bold">
+                              <td className="px-2 py-1.5 text-center border border-slate-100 font-bold">
                                 {rankMap[siswa.id] ?? "-"}
                               </td>
                             </tr>
@@ -1329,53 +1404,53 @@ export default function RekapNilaiPage() {
                         <tr className="bg-cyan-100 font-bold">
                           <td
                             colSpan={2}
-                            className="px-3 py-1.5 border border-gray-100 sticky left-0 z-10 bg-cyan-100"
+                            className="px-3 py-1.5 border border-slate-100 sticky left-0 z-10 bg-cyan-100"
                           >
                             Nilai Rata-Rata
                           </td>
                           {mapelList.map((m) => (
                             <td
                               key={m.id}
-                              className="px-2 py-1.5 text-center border border-gray-100"
+                              className="px-2 py-1.5 text-center border border-slate-100"
                             >
                               {formatGrade(mapelStats[m.id]?.rata)}
                             </td>
                           ))}
-                          <td colSpan={3} className="border border-gray-100" />
+                          <td colSpan={3} className="border border-slate-100" />
                         </tr>
                         <tr className="bg-cyan-100 font-bold">
                           <td
                             colSpan={2}
-                            className="px-3 py-1.5 border border-gray-100 sticky left-0 z-10 bg-cyan-100"
+                            className="px-3 py-1.5 border border-slate-100 sticky left-0 z-10 bg-cyan-100"
                           >
                             Nilai Tertinggi
                           </td>
                           {mapelList.map((m) => (
                             <td
                               key={m.id}
-                              className="px-2 py-1.5 text-center border border-gray-100"
+                              className="px-2 py-1.5 text-center border border-slate-100"
                             >
                               {formatGrade(mapelStats[m.id]?.tertinggi)}
                             </td>
                           ))}
-                          <td colSpan={3} className="border border-gray-100" />
+                          <td colSpan={3} className="border border-slate-100" />
                         </tr>
                         <tr className="bg-cyan-100 font-bold">
                           <td
                             colSpan={2}
-                            className="px-3 py-1.5 border border-gray-100 sticky left-0 z-10 bg-cyan-100"
+                            className="px-3 py-1.5 border border-slate-100 sticky left-0 z-10 bg-cyan-100"
                           >
                             Nilai Terendah
                           </td>
                           {mapelList.map((m) => (
                             <td
                               key={m.id}
-                              className="px-2 py-1.5 text-center border border-gray-100"
+                              className="px-2 py-1.5 text-center border border-slate-100"
                             >
                               {formatGrade(mapelStats[m.id]?.terendah)}
                             </td>
                           ))}
-                          <td colSpan={3} className="border border-gray-100" />
+                          <td colSpan={3} className="border border-slate-100" />
                         </tr>
                       </tfoot>
                     )}
@@ -1389,10 +1464,10 @@ export default function RekapNilaiPage() {
 
       {/* ============ TAB VOCAB ============ */}
       {activeTab === "vocab" && (
-        <div className="bg-white border border-dashed border-gray-300 rounded-2xl p-12 text-center">
+        <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-12 text-center">
           <div className="text-5xl mb-3">📖</div>
-          <h2 className="text-lg font-bold text-gray-800">Rekap Nilai Vocab</h2>
-          <p className="mt-2 text-sm text-gray-500">
+          <h2 className="text-lg font-bold text-slate-800">Rekap Nilai Vocab</h2>
+          <p className="mt-2 text-sm text-slate-500">
             Fitur rekap nilai Vocab sedang dalam pengembangan.
           </p>
         </div>
@@ -1400,12 +1475,12 @@ export default function RekapNilaiPage() {
 
       {/* ============ TAB TAHFIZH ============ */}
       {activeTab === "tahfizh" && (
-        <div className="bg-white border border-dashed border-gray-300 rounded-2xl p-12 text-center">
+        <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-12 text-center">
           <div className="text-5xl mb-3">🕌</div>
-          <h2 className="text-lg font-bold text-gray-800">
+          <h2 className="text-lg font-bold text-slate-800">
             Rekap Nilai Tahfizh
           </h2>
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 text-sm text-slate-500">
             Fitur rekap nilai Tahfizh sedang dalam pengembangan.
           </p>
         </div>
