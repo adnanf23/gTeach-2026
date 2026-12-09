@@ -31,11 +31,11 @@ function KelasCard({ item, onDetail, onEdit, onDelete }) {
   const stripColor =
     {
       blue: "from-indigo-400 to-indigo-500",
-      green: "from-emerald-400 to-teal-500",
-      amber: "from-amber-400 to-orange-500",
-      red: "from-rose-400 to-pink-500",
-      purple: "from-purple-400 to-violet-500",
-    }[tingkat?.variant] || "from-slate-300 to-slate-400";
+      green: "from-indigo-400 to-indigo-500",
+      amber: "from-indigo-400 to-indigo-500",
+      red: "from-indigo-400 to-indigo-500",
+      purple: "from-indigo-400 to-indigo-500",
+    }[tingkat?.variant] || "from-indigo-400 to-indigo-500";
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:shadow-md hover:border-indigo-200 transition-all duration-200 flex flex-col">

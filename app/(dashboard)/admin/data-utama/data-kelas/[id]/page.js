@@ -49,8 +49,8 @@ function Badge({ children, variant = "gray", dot = false }) {
     green: "bg-emerald-50 text-emerald-600 ring-emerald-200/60",
     amber: "bg-amber-50 text-amber-600 ring-amber-200/60",
     red: "bg-red-50 text-red-600 ring-red-200/60",
-    violet: "bg-violet-50 text-violet-600 ring-violet-200/60",
-    teal: "bg-teal-50 text-teal-600 ring-teal-200/60",
+    violet: "bg-indigo-50 text-indigo-600 ring-indigo-200/60",
+    teal: "bg-indigo-50 text-indigo-600 ring-indigo-200/60",
   };
   return (
     <span
@@ -77,11 +77,11 @@ function Avatar({ name = "?", size = "sm", colorClass }) {
     .toUpperCase();
   const palette = [
     "bg-indigo-100 text-indigo-700",
-    "bg-violet-100 text-violet-700",
+    "bg-indigo-100 text-indigo-700",
     "bg-emerald-100 text-emerald-700",
     "bg-amber-100 text-amber-700",
     "bg-pink-100 text-pink-700",
-    "bg-teal-100 text-teal-700",
+    "bg-indigo-100 text-indigo-700",
     "bg-orange-100 text-orange-700",
     "bg-indigo-100 text-indigo-700",
   ];
@@ -392,11 +392,11 @@ export default function DetailKelasPage() {
 
   const gradientMap = {
     1: "from-indigo-600 to-indigo-800",
-    2: "from-violet-600 to-violet-800",
-    3: "from-emerald-600 to-emerald-800",
-    4: "from-amber-500 to-orange-700",
-    5: "from-rose-500 to-rose-700",
-    6: "from-teal-600 to-teal-800",
+    2: "from-indigo-600 to-indigo-800",
+    3: "from-indigo-600 to-indigo-800",
+    4: "from-indigo-600 to-indigo-800",
+    5: "from-indigo-600 to-indigo-800",
+    6: "from-indigo-600 to-indigo-800",
   };
   const heroGradient =
     gradientMap[String(kelas.tingkat)] || "from-indigo-600 to-indigo-800";
@@ -575,7 +575,7 @@ export default function DetailKelasPage() {
                   className={cn(
                     "px-1.5 py-0.5 text-[10px] font-bold rounded-full",
                     tab === "mapel"
-                      ? "bg-violet-100 text-violet-600"
+                      ? "bg-indigo-100 text-indigo-600"
                       : "bg-slate-200 text-slate-500",
                   )}
                 >
@@ -601,7 +601,7 @@ export default function DetailKelasPage() {
                 icon={Users}
                 label="Jumlah Siswa"
                 value={jumlahSiswa !== null ? jumlahSiswa : "—"}
-                colorClass="bg-violet-50 text-violet-600"
+                colorClass="bg-indigo-50 text-indigo-600"
               />
               <StatCard
                 icon={School}
@@ -891,8 +891,8 @@ export default function DetailKelasPage() {
                     const accents = [
                       { bg: "bg-indigo-50", icon: "bg-indigo-100 text-indigo-600" },
                       {
-                        bg: "bg-violet-50",
-                        icon: "bg-violet-100 text-violet-600",
+                        bg: "bg-indigo-50",
+                        icon: "bg-indigo-100 text-indigo-600",
                       },
                       {
                         bg: "bg-emerald-50",
@@ -902,7 +902,7 @@ export default function DetailKelasPage() {
                         bg: "bg-amber-50",
                         icon: "bg-amber-100 text-amber-600",
                       },
-                      { bg: "bg-teal-50", icon: "bg-teal-100 text-teal-600" },
+                      { bg: "bg-indigo-50", icon: "bg-indigo-100 text-indigo-600" },
                       { bg: "bg-rose-50", icon: "bg-rose-100 text-rose-600" },
                     ];
                     const { icon: iconCls } = accents[i % accents.length];

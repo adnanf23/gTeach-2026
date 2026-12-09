@@ -3,10 +3,11 @@
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/pocketbase";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadExcelJS } from "@/lib/lazy-libs";
 import { saveAs } from "file-saver";
 import { namaFile } from "@/lib/nama-file";
+import { StatCard } from "@/components/organism/admin/ui";
 
 // ================================================================
 // KONFIGURASI
@@ -105,40 +106,198 @@ async function safeFetch(label, fn) {
   }
 }
 
-const StatCard = ({ icon, label, value, badge, primary = false }) => (
-  <div
-    className={`rounded-3xl p-5 sm:p-6 ${
-      primary
-        ? "bg-gradient-to-br from-indigo-600 to-indigo-500 text-white shadow-[0_10px_24px_rgba(79,70,229,0.28)]"
-        : "bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]"
-    }`}
+// ================================================================
+// IKON
+// ================================================================
+const Icon = ({ children, size = 20, className = "" }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={`shrink-0 ${className}`}
   >
-    <div className="flex items-start justify-between gap-2">
-      <div
-        className={`flex h-12 w-12 items-center justify-center rounded-2xl text-lg ${
-          primary ? "bg-white text-indigo-600" : "bg-slate-100 text-slate-500"
-        }`}
-      >
-        {icon}
-      </div>
-      {badge && (
-        <span className="max-w-[60%] truncate rounded-lg bg-white/20 px-2.5 py-1 text-[11px] font-semibold text-white">
-          {badge}
-        </span>
-      )}
-    </div>
-    <p
-      className={`mt-5 text-[13px] ${primary ? "text-indigo-100" : "text-slate-500"}`}
-    >
-      {label}
-    </p>
-    <p
-      className={`mt-0.5 text-3xl font-bold tabular-nums ${primary ? "text-white" : "text-slate-800"}`}
-    >
-      {value}
-    </p>
-  </div>
+    {children}
+  </svg>
 );
+
+const IconUsers = () => (
+  <Icon size={24}>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+  </Icon>
+);
+const IconLayers = () => (
+  <Icon size={24}>
+    <path d="M12 2 2 7l10 5 10-5-10-5Z" />
+    <path d="m2 17 10 5 10-5M2 12l10 5 10-5" />
+  </Icon>
+);
+const IconChart = () => (
+  <Icon size={24}>
+    <path d="M3 3v18h18" />
+    <path d="M7 15l4-4 3 3 5-6" />
+  </Icon>
+);
+const IconAlert = () => (
+  <Icon size={24}>
+    <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+    <path d="M12 9v4M12 17h.01" />
+  </Icon>
+);
+const IconDownload = () => (
+  <Icon size={16}>
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+  </Icon>
+);
+const IconTrophy = ({ size = 20 }) => (
+  <Icon size={size}>
+    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+    <path d="M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+  </Icon>
+);
+
+// ================================================================
+// KARTU JUARA (sama dengan halaman leger walikelas)
+// ================================================================
+const JUARA_STYLE = {
+  1: {
+    card: "bg-gradient-to-br from-indigo-600 to-indigo-500 text-white shadow-[0_10px_24px_rgba(79,70,229,0.28)]",
+    badge: "bg-amber-300 text-amber-900",
+    name: "text-white",
+    sub: "text-indigo-100",
+    val: "text-white",
+  },
+  2: {
+    card: "bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]",
+    badge: "bg-slate-200 text-slate-700",
+    name: "text-slate-800",
+    sub: "text-slate-500",
+    val: "text-slate-800",
+  },
+  3: {
+    card: "bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]",
+    badge: "bg-orange-100 text-orange-700",
+    name: "text-slate-800",
+    sub: "text-slate-500",
+    val: "text-slate-800",
+  },
+  default: {
+    card: "bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]",
+    badge: "bg-indigo-50 text-indigo-600",
+    name: "text-slate-800",
+    sub: "text-slate-500",
+    val: "text-slate-800",
+  },
+};
+
+const JuaraCard = ({ rank, nama, rata, jumlah }) => {
+  const s = JUARA_STYLE[rank] || JUARA_STYLE.default;
+  return (
+    <div
+      className={`flex w-[44%] shrink-0 snap-start flex-col gap-2.5 rounded-2xl p-4 sm:w-auto sm:shrink sm:snap-align-none ${s.card}`}
+    >
+      <div
+        className={`flex h-10 w-10 items-center justify-center rounded-xl ${s.badge}`}
+      >
+        {rank === 1 ? (
+          <IconTrophy size={20} />
+        ) : (
+          <span className="text-[15px] font-bold tabular-nums">{rank}</span>
+        )}
+      </div>
+      <div className="min-w-0">
+        <p className={`truncate text-[14px] font-semibold ${s.name}`}>{nama}</p>
+        <p className={`mt-0.5 text-[12px] tabular-nums ${s.sub}`}>
+          Jumlah {formatGrade(jumlah)}
+        </p>
+      </div>
+      <div>
+        <p className={`text-[11px] ${s.sub}`}>Rata-rata</p>
+        <p className={`text-xl font-bold leading-tight tabular-nums ${s.val}`}>
+          {formatGrade(rata)}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+const JuaraSlider = ({ judul, children }) => {
+  const ref = useRef(null);
+  const [kiri, setKiri] = useState(false);
+  const [kanan, setKanan] = useState(false);
+
+  const ukur = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    setKiri(el.scrollLeft > 4);
+    setKanan(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    ukur();
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(ukur);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ukur, children]);
+
+  const geser = (arah) => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollBy({ left: arah * el.clientWidth * 0.5, behavior: "smooth" });
+  };
+
+  const panah =
+    "flex h-8 w-8 items-center justify-center rounded-full bg-white text-indigo-600 ring-1 ring-slate-200 transition active:bg-slate-100 disabled:text-slate-300 disabled:active:bg-white";
+
+  return (
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between px-1">
+        <h2 className="text-[16px] font-semibold text-slate-800">{judul}</h2>
+        <div className="flex items-center gap-1.5 sm:hidden">
+          <button
+            type="button"
+            onClick={() => geser(-1)}
+            disabled={!kiri}
+            aria-label="Geser ke kiri"
+            className={panah}
+          >
+            <Icon size={18}>
+              <path d="M15 6l-6 6 6 6" />
+            </Icon>
+          </button>
+          <button
+            type="button"
+            onClick={() => geser(1)}
+            disabled={!kanan}
+            aria-label="Geser ke kanan"
+            className={panah}
+          >
+            <Icon size={18}>
+              <path d="M9 6l6 6-6 6" />
+            </Icon>
+          </button>
+        </div>
+      </div>
+      <div
+        ref={ref}
+        onScroll={ukur}
+        className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 sm:pb-0"
+      >
+        {children}
+      </div>
+    </div>
+  );
+};
 
 // ================================================================
 // PAGE
@@ -565,6 +724,18 @@ export default function RekapNilaiPage() {
     }).length;
     return { rataKelas, dibawah };
   }, [siswaList, rataRataMap]);
+
+  // Peringkat 5 besar (nilai kembar ikut tampil)
+  const juaraList = useMemo(
+    () =>
+      siswaList
+        .filter((s) => {
+          const r = Number(rankMap[s.id]);
+          return r >= 1 && r <= 5;
+        })
+        .sort((a, b) => Number(rankMap[a.id]) - Number(rankMap[b.id])),
+    [siswaList, rankMap],
+  );
 
   // ================= EXPORT LEGER (SINGLE KELAS) =================
   async function handleExportLeger() {
@@ -1032,8 +1203,8 @@ export default function RekapNilaiPage() {
           </div>
         </div>
 
-        <div className="mt-6 border-b border-slate-200">
-          <nav className="flex gap-1 overflow-x-auto no-scrollbar">
+        <div className="mt-6 overflow-x-auto no-scrollbar">
+          <nav className="inline-flex min-w-full gap-1 rounded-2xl bg-white p-1 shadow-[0_4px_14px_rgba(79,70,229,0.08)] sm:min-w-0">
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -1045,10 +1216,10 @@ export default function RekapNilaiPage() {
                     setSearch("");
                     setFilterTingkat("");
                   }}
-                  className={`px-5 py-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
+                  className={`whitespace-nowrap rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors ${
                     active
-                      ? "border-indigo-600 text-indigo-700"
-                      : "border-transparent text-slate-500 hover:text-slate-800"
+                      ? "bg-indigo-600 text-white shadow-sm"
+                      : "text-slate-500 hover:bg-slate-100"
                   }`}
                 >
                   {tab.label}
@@ -1240,29 +1411,29 @@ export default function RekapNilaiPage() {
           {selectedKelas && (
             <>
               <div className="rounded-3xl bg-white p-5 sm:p-6 shadow-[0_4px_14px_rgba(79,70,229,0.08)]">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                  <div className="space-y-1">
-                    <h2 className="text-lg font-bold text-slate-800">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <h2 className="text-[17px] font-semibold text-slate-800">
                       REKAP NILAI LEGER — {selectedKelas.nama_kelas}
                     </h2>
-                    <p className="text-xs text-slate-500">
+                    <p className="mt-0.5 text-[13px] leading-relaxed text-slate-500">
                       Download file Excel nilai leger kelas ini yang tersedia
                       secara realtime.
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 self-start md:self-center">
+                  <div className="flex flex-wrap gap-2 self-start sm:self-center">
                     <button
                       type="button"
                       onClick={() => router.back()}
-                      className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl whitespace-nowrap inline-flex items-center gap-1.5"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-bold whitespace-nowrap text-slate-700 transition hover:bg-slate-200"
                     >
                       ← Kembali
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedKelasId(null)}
-                      className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl whitespace-nowrap inline-flex items-center gap-1.5"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-bold whitespace-nowrap text-slate-700 transition hover:bg-slate-200"
                     >
                       🔄 Ganti Kelas
                     </button>
@@ -1271,9 +1442,10 @@ export default function RekapNilaiPage() {
                       disabled={
                         exporting || mapelList.length === 0 || loadingLeger
                       }
-                      className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-xl whitespace-nowrap inline-flex items-center gap-2"
+                      className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-[13px] font-semibold whitespace-nowrap text-white shadow-[0_8px_18px_rgba(79,70,229,0.30)] transition hover:bg-indigo-700 active:bg-indigo-700 disabled:opacity-50 disabled:shadow-none"
                     >
-                      {exporting ? "Mengexport..." : "⬇ Export Excel"}
+                      <IconDownload />
+                      {exporting ? "Mengekspor…" : "Ekspor Excel"}
                     </button>
                   </div>
                 </div>
@@ -1283,94 +1455,124 @@ export default function RekapNilaiPage() {
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatCard
                   primary
-                  icon={<span>👥</span>}
+                  icon={<IconUsers />}
                   label="Total siswa"
                   value={siswaList.length}
                   badge={selectedKelas.nama_kelas}
                 />
                 <StatCard
-                  icon={<span>📚</span>}
+                  icon={<IconLayers />}
                   label="Mata pelajaran"
                   value={mapelList.length}
                 />
                 <StatCard
-                  icon={<span>📊</span>}
+                  icon={<IconChart />}
                   label="Rata-rata kelas"
                   value={loadingLeger ? "-" : formatGrade(ringkasan.rataKelas)}
                 />
                 <StatCard
-                  icon={<span>⚠️</span>}
+                  icon={<IconAlert />}
                   label="Nilai di bawah 70"
                   value={loadingLeger ? "-" : ringkasan.dibawah}
                 />
               </div>
 
-              <div className="rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)] overflow-x-auto">
+              {/* Peringkat 5 besar */}
+              {!loadingLeger && juaraList.length > 0 && (
+                <JuaraSlider judul="Peringkat 5 besar">
+                  {juaraList.map((s) => (
+                    <JuaraCard
+                      key={s.id}
+                      rank={Number(rankMap[s.id])}
+                      nama={s.nama_siswa}
+                      rata={rataRataMap[s.id]}
+                      jumlah={jumlahMap[s.id]}
+                    />
+                  ))}
+                </JuaraSlider>
+              )}
+
+              <div className="overflow-hidden rounded-3xl bg-white shadow-[0_4px_14px_rgba(79,70,229,0.08)]">
                 {loadingLeger ? (
-                  <div className="p-10 text-center text-slate-400">
-                    <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-indigo-600" />
-                    <p className="mt-3 text-sm">Memuat data leger...</p>
+                  <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-400">
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-transparent" />
+                    Memuat nilai periode terpilih…
                   </div>
                 ) : mapelList.length === 0 ? (
-                  <div className="p-8 text-center text-slate-400 font-medium text-sm">
+                  <div className="p-10 text-center text-sm font-medium text-slate-400">
                     Belum ada mata pelajaran umum untuk kelas ini.
                   </div>
                 ) : (
-                  <table className="w-full text-xs border-collapse">
-                    <thead>
-                      <tr className="text-slate-700 uppercase tracking-wider">
-                        <th className="px-2 py-2 font-bold sticky left-0 z-20 bg-slate-50 border border-slate-200 min-w-[36px]">
-                          No
-                        </th>
-                        <th className="px-3 py-2 font-bold sticky left-[36px] z-20 bg-slate-50 border border-slate-200 min-w-[160px] text-left">
-                          Nama
-                        </th>
-                        {mapelList.map((m) => (
-                          <th
-                            key={m.id}
-                            className="px-2 py-2 font-bold border border-slate-200 bg-emerald-50 min-w-[80px]"
-                          >
-                            <div>{m.nama_mapel || m.nama}</div>
-                            <div className="text-[10px] font-normal normal-case text-slate-500">
-                              {m.guru_pengampu}
-                            </div>
-                          </th>
-                        ))}
-                        <th className="px-2 py-2 font-bold border border-slate-200 bg-yellow-100 min-w-[70px]">
-                          Jumlah
-                        </th>
-                        <th className="px-2 py-2 font-bold border border-slate-200 bg-yellow-100 min-w-[70px]">
-                          Rata Rata
-                        </th>
-                        <th className="px-2 py-2 font-bold border border-slate-200 bg-slate-100 min-w-[50px]">
-                          Rank
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {siswaList.length === 0 ? (
+                  <div className="max-h-[70vh] overflow-auto overscroll-contain">
+                    <table className="w-full border-separate border-spacing-0 text-[12px] sm:text-[13px]">
+                      <thead>
                         <tr>
-                          <td
-                            colSpan={mapelList.length + 5}
-                            className="p-6 text-center text-slate-400"
-                          >
-                            Belum ada siswa di kelas ini.
-                          </td>
+                          <th className="sticky left-0 top-0 z-30 w-10 min-w-[40px] border-b border-slate-200 bg-slate-100 px-2 py-3 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                            No
+                          </th>
+                          <th className="sticky left-10 top-0 z-30 min-w-[150px] border-b border-r border-slate-200 bg-slate-100 px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600 sm:min-w-[200px]">
+                            Nama
+                          </th>
+                          {mapelList.map((m) => (
+                            <th
+                              key={m.id}
+                              className="sticky top-0 z-20 min-w-[92px] border-b border-slate-200 bg-slate-100 px-2 py-3 text-center align-bottom"
+                            >
+                              <div className="text-[11px] font-semibold uppercase leading-tight tracking-wide text-slate-700">
+                                {m.nama_mapel || m.nama}
+                              </div>
+                              {m.guru_pengampu && (
+                                <div className="mt-0.5 text-[10px] font-normal normal-case leading-tight text-slate-400">
+                                  {m.guru_pengampu}
+                                </div>
+                              )}
+                            </th>
+                          ))}
+                          <th className="sticky top-0 z-20 min-w-[76px] border-b border-l border-indigo-200 bg-indigo-100 px-2 py-3 text-center text-[11px] font-semibold uppercase tracking-wider text-indigo-800">
+                            Jumlah
+                          </th>
+                          <th className="sticky top-0 z-20 min-w-[76px] border-b border-indigo-200 bg-indigo-100 px-2 py-3 text-center text-[11px] font-semibold uppercase tracking-wider text-indigo-800">
+                            Rata-rata
+                          </th>
+                          <th className="sticky top-0 z-20 min-w-[64px] border-b border-slate-200 bg-slate-100 px-2 py-3 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                            Rank
+                          </th>
                         </tr>
-                      ) : (
-                        siswaList.map((siswa, idx) => {
+                      </thead>
+
+                      <tbody>
+                        {siswaList.length === 0 && (
+                          <tr>
+                            <td
+                              colSpan={mapelList.length + 5}
+                              className="py-10 text-center text-[13px] text-slate-400"
+                            >
+                              Belum ada data siswa.
+                            </td>
+                          </tr>
+                        )}
+                        {siswaList.map((siswa, idx) => {
                           const rowBg =
                             idx % 2 === 0 ? "bg-white" : "bg-slate-50";
                           const rata = rataRataMap[siswa.id];
+                          const rank = rankMap[siswa.id];
+                          const rankCls =
+                            rank === 1
+                              ? "bg-amber-100 text-amber-800 ring-amber-300"
+                              : rank === 2
+                                ? "bg-slate-200 text-slate-700 ring-slate-300"
+                                : rank === 3
+                                  ? "bg-orange-100 text-orange-800 ring-orange-300"
+                                  : "bg-transparent text-slate-500 ring-transparent";
                           return (
-                            <tr key={siswa.id} className={rowBg}>
+                            <tr key={siswa.id} className="group">
                               <td
-                                className={`px-2 py-1.5 text-center border border-slate-100 sticky left-0 z-10 ${rowBg}`}
+                                className={`sticky left-0 z-10 w-10 min-w-[40px] border-b border-slate-100 px-2 py-2 text-center text-slate-500 transition-colors group-hover:bg-indigo-50 ${rowBg}`}
                               >
                                 {idx + 1}
                               </td>
                               <td
-                                className={`px-3 py-1.5 font-semibold text-slate-800 border border-slate-100 sticky left-[36px] z-10 ${rowBg}`}
+                                className={`sticky left-10 z-10 min-w-[150px] border-b border-r border-slate-100 px-3 py-2 font-medium text-slate-800 transition-colors group-hover:bg-indigo-50 sm:min-w-[200px] ${rowBg}`}
                               >
                                 {siswa.nama_siswa}
                               </td>
@@ -1379,82 +1581,78 @@ export default function RekapNilaiPage() {
                                 return (
                                   <td
                                     key={m.id}
-                                    className={`px-2 py-1.5 text-center border border-slate-100 font-mono font-semibold ${getGradeColor(v)}`}
+                                    className={`border-b border-slate-100 px-2 py-2 text-center transition-colors group-hover:bg-indigo-50 ${rowBg}`}
                                   >
-                                    {formatGrade(v)}
+                                    <span
+                                      className={`inline-flex min-w-[2.5rem] items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-[12px] font-semibold tabular-nums ${getGradeColor(v)}`}
+                                    >
+                                      {formatGrade(v)}
+                                    </span>
                                   </td>
                                 );
                               })}
-                              <td className="px-2 py-1.5 text-center border border-slate-100 font-mono font-bold bg-yellow-50">
+                              <td className="border-b border-l border-indigo-100 bg-indigo-50/60 px-2 py-2 text-center font-mono font-semibold tabular-nums text-indigo-900 transition-colors group-hover:bg-indigo-100">
                                 {formatGrade(jumlahMap[siswa.id])}
                               </td>
-                              <td className="px-2 py-1.5 text-center border border-slate-100 font-mono font-bold bg-yellow-50">
+                              <td className="border-b border-indigo-100 bg-indigo-50/60 px-2 py-2 text-center font-mono font-bold tabular-nums text-indigo-900 transition-colors group-hover:bg-indigo-100">
                                 {formatGrade(rata)}
                               </td>
-                              <td className="px-2 py-1.5 text-center border border-slate-100 font-bold">
-                                {rankMap[siswa.id] ?? "-"}
+                              <td
+                                className={`border-b border-slate-100 px-2 py-2 text-center transition-colors group-hover:bg-indigo-50 ${rowBg}`}
+                              >
+                                <span
+                                  className={`inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-full px-1.5 text-[12px] font-bold tabular-nums ring-1 ${rankCls}`}
+                                >
+                                  {rank ?? "-"}
+                                </span>
                               </td>
                             </tr>
                           );
-                        })
-                      )}
-                    </tbody>
-                    {mapelList.length > 0 && (
+                        })}
+                      </tbody>
+
                       <tfoot>
-                        <tr className="bg-cyan-100 font-bold">
-                          <td
-                            colSpan={2}
-                            className="px-3 py-1.5 border border-slate-100 sticky left-0 z-10 bg-cyan-100"
-                          >
-                            Nilai Rata-Rata
-                          </td>
-                          {mapelList.map((m) => (
+                        {[
+                          {
+                            label: "Nilai Rata-Rata",
+                            key: "rata",
+                            tone: "text-indigo-800",
+                          },
+                          {
+                            label: "Nilai Tertinggi",
+                            key: "tertinggi",
+                            tone: "text-emerald-700",
+                          },
+                          {
+                            label: "Nilai Terendah",
+                            key: "terendah",
+                            tone: "text-rose-700",
+                          },
+                        ].map((row) => (
+                          <tr key={row.key}>
                             <td
-                              key={m.id}
-                              className="px-2 py-1.5 text-center border border-slate-100"
+                              colSpan={2}
+                              className="sticky left-0 z-10 border-r border-t border-slate-200 bg-slate-100 px-3 py-2 text-[12px] font-semibold text-slate-700"
                             >
-                              {formatGrade(mapelStats[m.id]?.rata)}
+                              {row.label}
                             </td>
-                          ))}
-                          <td colSpan={3} className="border border-slate-100" />
-                        </tr>
-                        <tr className="bg-cyan-100 font-bold">
-                          <td
-                            colSpan={2}
-                            className="px-3 py-1.5 border border-slate-100 sticky left-0 z-10 bg-cyan-100"
-                          >
-                            Nilai Tertinggi
-                          </td>
-                          {mapelList.map((m) => (
+                            {mapelList.map((m) => (
+                              <td
+                                key={m.id}
+                                className={`border-t border-slate-200 bg-slate-100 px-2 py-2 text-center font-mono font-semibold tabular-nums ${row.tone}`}
+                              >
+                                {formatGrade(mapelStats[m.id]?.[row.key])}
+                              </td>
+                            ))}
                             <td
-                              key={m.id}
-                              className="px-2 py-1.5 text-center border border-slate-100"
-                            >
-                              {formatGrade(mapelStats[m.id]?.tertinggi)}
-                            </td>
-                          ))}
-                          <td colSpan={3} className="border border-slate-100" />
-                        </tr>
-                        <tr className="bg-cyan-100 font-bold">
-                          <td
-                            colSpan={2}
-                            className="px-3 py-1.5 border border-slate-100 sticky left-0 z-10 bg-cyan-100"
-                          >
-                            Nilai Terendah
-                          </td>
-                          {mapelList.map((m) => (
-                            <td
-                              key={m.id}
-                              className="px-2 py-1.5 text-center border border-slate-100"
-                            >
-                              {formatGrade(mapelStats[m.id]?.terendah)}
-                            </td>
-                          ))}
-                          <td colSpan={3} className="border border-slate-100" />
-                        </tr>
+                              colSpan={3}
+                              className="border-t border-slate-200 bg-slate-100"
+                            />
+                          </tr>
+                        ))}
                       </tfoot>
-                    )}
-                  </table>
+                    </table>
+                  </div>
                 )}
               </div>
             </>

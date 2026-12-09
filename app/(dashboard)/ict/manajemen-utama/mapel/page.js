@@ -914,7 +914,7 @@ export default function MataPelajaranPage() {
                 {m.nama_mapel}
               </span>
               {m.Label && (
-                <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-700 ring-1 ring-violet-200">
+                <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-800 ring-1 ring-slate-200">
                   {m.Label}
                 </span>
               )}
@@ -975,17 +975,47 @@ export default function MataPelajaranPage() {
         @keyframes sheet-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
       `}</style>
       <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:py-8">
+        {/* Hero */}
+        <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-slate-900 via-slate-800 to-slate-800 px-6 py-6 text-white shadow-[0_12px_30px_rgba(15,23,42,0.28)] sm:px-8 sm:py-7">
+          <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/5" />
+          <div className="relative z-10">
+            <p className="text-[15px] text-slate-300">Kurikulum</p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
+              Mata Pelajaran
+            </h1>
+            <p className="mt-1 max-w-xl text-sm text-slate-300/90">
+              Kelola daftar mata pelajaran, kategori, dan target tingkat.
+            </p>
+          </div>
+        </div>
+
         {/* Ringkasan */}
-        <div className="grid grid-cols-2 divide-x divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:grid-cols-4">
-          {stats.map((s) => (
-            <div key={s.label} className="px-4 py-3.5 sm:px-5">
-              <p className="text-xs text-slate-500">{s.label}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-slate-900">
-                {loading ? (
-                  <span className="inline-block h-7 w-10 animate-pulse rounded-md bg-slate-100" />
-                ) : (
-                  s.value
-                )}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {stats.map((s, i) => (
+            <div
+              key={s.label}
+              className={`rounded-3xl p-5 sm:p-6 ${
+                i === 0
+                  ? "bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-[0_10px_24px_rgba(15,23,42,0.28)]"
+                  : "bg-white shadow-[0_4px_14px_rgba(15,23,42,0.08)]"
+              }`}
+            >
+              <div
+                className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
+                  i === 0 ? "bg-white text-slate-900" : "bg-slate-100 text-slate-500"
+                }`}
+              >
+                <Icon name="book" className="h-5 w-5" />
+              </div>
+              <p
+                className={`mt-5 text-[13px] ${i === 0 ? "text-slate-200" : "text-slate-500"}`}
+              >
+                {s.label}
+              </p>
+              <p
+                className={`mt-0.5 text-3xl font-bold tabular-nums ${i === 0 ? "text-white" : "text-slate-800"}`}
+              >
+                {loading ? "…" : s.value}
               </p>
             </div>
           ))}

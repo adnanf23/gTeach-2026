@@ -24,9 +24,9 @@ const TEMPLATE_RAPOR_OPTIONS = ["akademik", "vocab", "tahfiz", "kombinasi"];
 
 function jenisUjianBadge(jenis) {
   const map = {
-    ahb: "bg-blue-50 text-blue-600 border-blue-100",
-    asas: "bg-indigo-50 text-indigo-600 border-indigo-100",
-    asat: "bg-purple-50 text-purple-600 border-purple-100",
+    ahb: "bg-slate-50 text-slate-900 border-slate-100",
+    asas: "bg-slate-50 text-slate-900 border-slate-100",
+    asat: "bg-slate-50 text-slate-900 border-slate-100",
     lainnya: "bg-amber-50 text-amber-700 border-amber-100",
   };
   return map[jenis] || "bg-slate-50 text-slate-500 border-slate-100";
@@ -442,7 +442,7 @@ export default function ManajemenUjianPage() {
 
         {/* Banner ringkasan */}
         {selectedTahunAjaran && (
-          <div className="accent-banner mb-8 rounded-2xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
+          <div className="accent-banner mb-8 rounded-[28px] p-6 sm:p-8 text-white shadow-[0_12px_30px_rgba(15,23,42,0.28)] relative overflow-hidden">
             <div className="absolute top-0 right-0 -mt-16 -mr-16 h-64 w-64 rounded-full bg-white/5 blur-2xl pointer-events-none" />
 
             <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -472,17 +472,17 @@ export default function ManajemenUjianPage() {
 
         {/* Filter & Tambah */}
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 no-scrollbar w-full sm:w-fit border border-slate-200">
+          <div className="flex items-center gap-1 overflow-x-auto rounded-2xl bg-white p-1 no-scrollbar w-full sm:w-fit shadow-[0_4px_14px_rgba(15,23,42,0.08)]">
             {[{ value: "semua", label: "Semua" }, ...JENIS_UJIAN_OPTIONS].map(
               (opt) => (
                 <button
                   key={opt.value}
                   type="button"
                   onClick={() => setFilterJenis(opt.value)}
-                  className={`whitespace-nowrap rounded-lg px-4 py-2 text-xs font-semibold transition-all ${
+                  className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-all ${
                     filterJenis === opt.value
-                      ? "bg-white text-accent-600 shadow-sm border border-slate-200/50"
-                      : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/50"
+                      ? "bg-slate-900 text-white shadow-sm"
+                      : "text-slate-500 hover:bg-slate-100"
                   }`}
                 >
                   {opt.label}

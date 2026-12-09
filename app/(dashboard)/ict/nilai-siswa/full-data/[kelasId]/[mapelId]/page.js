@@ -180,13 +180,13 @@ const IMPORT_SECTIONS = [
 // ================================================================
 // STYLE BERSAMA (AKSEN HITAM)
 // ================================================================
-const CARD = "rounded-2xl border border-slate-200 bg-white shadow-sm";
+const CARD = "rounded-3xl bg-white shadow-[0_4px_14px_rgba(15,23,42,0.08)]";
 const BTN =
-  "inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-center text-xs font-semibold leading-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-50 sm:whitespace-nowrap";
-const BTN_PRIMARY = `${BTN} bg-accent-900 text-white shadow-sm hover:bg-accent-700`;
-const BTN_OUTLINE = `${BTN} bg-neutral-100 text-neutral-800 ring-1 ring-neutral-300 hover:bg-neutral-200`;
+  "inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-center text-xs font-semibold leading-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 disabled:cursor-not-allowed disabled:opacity-50 sm:whitespace-nowrap";
+const BTN_PRIMARY = `${BTN} bg-slate-900 text-white shadow-sm hover:bg-slate-800`;
+const BTN_OUTLINE = `${BTN} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`;
 const BTN_GHOST = `${BTN} text-slate-600 hover:bg-slate-100`;
-const BTN_DANGER = `${BTN} bg-red-600 text-white hover:bg-red-700`;
+const BTN_DANGER = `${BTN} bg-rose-600 text-white hover:bg-rose-700`;
 
 const SCAN_STEPS = [
   { key: "pick", label: "Pilih foto" },
@@ -237,6 +237,30 @@ const ICONS = {
   ],
   swap: ["m21 16-4 4-4-4", "M17 20V4", "m3 8 4-4 4 4", "M7 4v16"],
   chevron: ["m6 9 6 6 6-6"],
+  users: [
+    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+    "M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8",
+    "M22 21v-2a4 4 0 0 0-3-3.87",
+    "M16 3.13a4 4 0 0 1 0 7.75",
+  ],
+  target: [
+    "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20",
+    "M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12",
+    "M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4",
+  ],
+  layers: [
+    "m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z",
+    "m22 12.18-9.17 4.16a2 2 0 0 1-1.66 0L2 12.18",
+    "m22 17.18-9.17 4.16a2 2 0 0 1-1.66 0L2 17.18",
+  ],
+  list: [
+    "M8 6h13",
+    "M8 12h13",
+    "M8 18h13",
+    "M3 6h.01",
+    "M3 12h.01",
+    "M3 18h.01",
+  ],
 };
 
 function Icon({ name, className = "h-4 w-4" }) {
@@ -313,7 +337,7 @@ function StatBox({ value, label, tone = "slate" }) {
   const tones = {
     emerald: "border-neutral-200 bg-neutral-100 text-neutral-800",
     amber: "border-amber-100 bg-amber-50 text-amber-700",
-    blue: "border-indigo-100 bg-indigo-50 text-indigo-700",
+    blue: "border-slate-100 bg-slate-50 text-slate-800",
     slate: "border-slate-100 bg-slate-50 text-slate-700",
   };
   return (
@@ -376,7 +400,7 @@ function SectionHeader({ title, description, children }) {
 function Toast({ toast }) {
   if (!toast) return null;
   const tones = {
-    success: "bg-accent-900 text-white",
+    success: "bg-slate-900 text-white",
     error: "bg-red-600 text-white",
     info: "bg-slate-800 text-white",
   };
@@ -2598,10 +2622,10 @@ export default function ICTPenilaianMapelPage() {
           Kembali ke daftar kelas
         </button>
 
-        <div className="accent-banner relative z-40 rounded-2xl p-3 text-white shadow-sm min-[360px]:p-4 sm:px-7 sm:py-6">
+        <div className="accent-banner relative z-40 overflow-hidden rounded-[28px] p-4 text-white shadow-[0_12px_30px_rgba(15,23,42,0.28)] min-[360px]:p-5 sm:px-8 sm:py-7">
           <div className="flex flex-col gap-3 min-[360px]:gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="min-w-0">
-              <p className="text-[13px] text-neutral-300 min-[360px]:text-sm">
+              <p className="text-[13px] text-slate-100 min-[360px]:text-sm">
                 {kelas.nama_kelas}, tingkat {kelas.tingkat}
               </p>
               <h1 className="mt-0.5 break-words text-xl font-bold min-[360px]:text-2xl sm:text-3xl">
@@ -2610,24 +2634,6 @@ export default function ICTPenilaianMapelPage() {
             </div>
 
             <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <div className="grid grid-cols-3 gap-1.5 min-[360px]:gap-2 sm:flex">
-                {[
-                  ["Siswa", siswaList.length],
-                  ["TP", tpList.length],
-                  ["LP", lpList.length],
-                ].map(([label, n]) => (
-                  <div
-                    key={label}
-                    className="flex h-10 items-baseline justify-center gap-1 rounded-xl bg-white/10 px-1.5 pt-2 min-[360px]:gap-1.5 min-[360px]:px-3 sm:min-w-[84px]"
-                  >
-                    <span className="text-base font-bold tabular-nums">
-                      {n}
-                    </span>
-                    <span className="text-xs text-neutral-300">{label}</span>
-                  </div>
-                ))}
-              </div>
-
               {mapelList.length > 1 && (
                 <div
                   className="relative flex min-w-0 items-center gap-1.5 min-[360px]:gap-2"
@@ -2744,7 +2750,7 @@ export default function ICTPenilaianMapelPage() {
                                 onClick={() => pindahKeMapel(m)}
                                 className={`flex w-full items-center gap-2.5 px-2.5 py-2 text-left transition-colors min-[360px]:gap-3 min-[360px]:px-3 ${
                                   isCurrent
-                                    ? "cursor-default bg-accent-900 text-white"
+                                    ? "cursor-default bg-slate-900 text-white"
                                     : "hover:bg-neutral-100 focus:bg-neutral-100 focus:outline-none"
                                 }`}
                               >
@@ -2785,11 +2791,47 @@ export default function ICTPenilaianMapelPage() {
         </div>
       </div>
 
+      {/* STATISTIK */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-[0_10px_24px_rgba(15,23,42,0.28)]">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-slate-900">
+              <Icon name="users" className="h-5 w-5" />
+            </div>
+            <span className="max-w-[60%] truncate rounded-lg bg-white/20 px-2.5 py-1 text-[11px] font-semibold text-white">
+              {kelas.nama_kelas}
+            </span>
+          </div>
+          <p className="mt-5 text-[13px] text-slate-200">Total siswa</p>
+          <p className="mt-0.5 text-3xl font-bold tabular-nums text-white">
+            {siswaList.length}
+          </p>
+        </div>
+        {[
+          { icon: "target", label: "Tujuan pembelajaran", value: tpList.length },
+          { icon: "layers", label: "Lingkup materi", value: lpList.length },
+          { icon: "list", label: "Ujian aktif", value: ujianAktif.length },
+        ].map((s) => (
+          <div
+            key={s.label}
+            className="rounded-3xl p-5 sm:p-6 bg-white shadow-[0_4px_14px_rgba(15,23,42,0.08)]"
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+              <Icon name={s.icon} className="h-5 w-5" />
+            </div>
+            <p className="mt-5 text-[13px] text-slate-500">{s.label}</p>
+            <p className="mt-0.5 text-3xl font-bold tabular-nums text-slate-800">
+              {s.value}
+            </p>
+          </div>
+        ))}
+      </div>
+
       {/* TABS */}
       <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div
           role="tablist"
-          className="inline-flex min-w-full gap-1 rounded-xl bg-slate-100 p-1 sm:min-w-0"
+          className="inline-flex min-w-full gap-1 rounded-2xl bg-white p-1 shadow-[0_4px_14px_rgba(15,23,42,0.08)] sm:min-w-0"
         >
           {TABS.map((tab) => (
             <button
@@ -2797,10 +2839,10 @@ export default function ICTPenilaianMapelPage() {
               role="tab"
               aria-selected={activeTab === tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 ${
+              className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 ${
                 activeTab === tab.key
-                  ? "bg-white text-neutral-900 shadow-sm"
-                  : "text-slate-500 hover:text-slate-700"
+                  ? "bg-slate-900 text-white shadow-sm"
+                  : "text-slate-500 hover:bg-slate-100"
               }`}
             >
               {tab.label}
@@ -2983,7 +3025,7 @@ export default function ICTPenilaianMapelPage() {
                       onClick={() => setSelectedUjianId(u.id)}
                       className={`${BTN} border ${
                         selectedUjianId === u.id
-                          ? "border-accent-900 bg-accent-900 text-white"
+                          ? "border-slate-900 bg-slate-900 text-white"
                           : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                     >
@@ -3021,7 +3063,7 @@ export default function ICTPenilaianMapelPage() {
                       </p>
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
                         <div
-                          className="h-full rounded-full bg-accent-900 transition-all"
+                          className="h-full rounded-full bg-slate-900 transition-all"
                           style={{
                             width: `${ujianStat.total ? (ujianStat.filled / ujianStat.total) * 100 : 0}%`,
                           }}
@@ -3349,9 +3391,9 @@ export default function ICTPenilaianMapelPage() {
                 <span
                   className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
                     i < scanStepIdx
-                      ? "bg-accent-900 text-white"
+                      ? "bg-slate-900 text-white"
                       : i === scanStepIdx
-                        ? "bg-accent-900 text-white ring-4 ring-neutral-200"
+                        ? "bg-slate-900 text-white ring-4 ring-neutral-200"
                         : "bg-slate-100 text-slate-400"
                   }`}
                 >
@@ -3433,7 +3475,7 @@ export default function ICTPenilaianMapelPage() {
                 <div className="mx-auto max-w-md">
                   <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full bg-accent-900 transition-all duration-200"
+                      className="h-full rounded-full bg-slate-900 transition-all duration-200"
                       style={{ width: `${scanProgress}%` }}
                     />
                   </div>
@@ -3448,7 +3490,7 @@ export default function ICTPenilaianMapelPage() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-md bg-accent-900 px-2 py-1 font-bold text-white">
+                    <span className="rounded-md bg-slate-900 px-2 py-1 font-bold text-white">
                       {scanDetectedTp}
                     </span>
                     <span className="rounded-md bg-slate-100 px-2 py-1 text-slate-600">
@@ -3510,7 +3552,7 @@ export default function ICTPenilaianMapelPage() {
                                 ? "bg-amber-50"
                                 : row.matchedBy === "nis"
                                   ? "bg-neutral-100/70"
-                                  : "bg-indigo-50/50"
+                                  : "bg-slate-50/50"
                             }
                           >
                             <td className={`${tdBase} px-2 py-1.5 text-center`}>

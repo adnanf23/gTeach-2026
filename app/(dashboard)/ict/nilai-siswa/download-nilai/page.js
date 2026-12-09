@@ -767,14 +767,18 @@ export default function DownloadAllNilaiPage() {
   return (
     <div className={`min-h-screen ${tema}`}>
       <div className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6 lg:py-8">
-        <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_6px_20px_var(--accent-shadow-xsoft)] sm:p-5">
-          <span className="accent-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl backdrop-blur-md">
-            <IconDown />
-          </span>
-          <p className="max-w-xl text-sm text-slate-500">
-            Backup satu periode dalam satu berkas ZIP: leger semua kelas, leger
-            per kelas, dan rapor PDF tiap siswa.
-          </p>
+        <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-slate-900 via-slate-800 to-slate-800 px-6 py-6 text-white shadow-[0_12px_30px_rgba(15,23,42,0.28)] sm:px-9 sm:py-8">
+          <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/5" />
+          <div className="relative z-10">
+            <p className="text-[15px] text-slate-300">ICT Technical</p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
+              Download All Nilai
+            </h1>
+            <p className="mt-1 max-w-xl text-sm text-slate-300/90">
+              Backup satu periode dalam satu berkas ZIP: leger semua kelas,
+              leger per kelas, dan rapor PDF tiap siswa.
+            </p>
+          </div>
         </div>
 
         {error && (

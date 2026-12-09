@@ -52,15 +52,15 @@ function isHoliday(date, hariLiburList) {
 const METODE_CONFIG = {
   praktikum: {
     label: "Praktikum",
-    text: "text-violet-700",
-    bg: "bg-violet-50",
-    ring: "ring-violet-200",
+    text: "text-indigo-700",
+    bg: "bg-indigo-50",
+    ring: "ring-indigo-200",
   },
   diskusi: {
     label: "Diskusi",
-    text: "text-sky-700",
-    bg: "bg-sky-50",
-    ring: "ring-sky-200",
+    text: "text-indigo-700",
+    bg: "bg-indigo-50",
+    ring: "ring-indigo-200",
   },
   presentasi: {
     label: "Presentasi",

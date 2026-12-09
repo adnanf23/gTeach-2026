@@ -1,266 +1,23 @@
 "use client";
 
 import { db } from "@/lib/db";
-import SelectCustom from "@/components/atoms/select/component";
-import {
-  getIctWaliMurid,
-  getIctSiswaOptions,
-} from "@/actions/ict-wali-murid.action";
 import { useEffect, useState, useCallback } from "react";
+import {
+  cn,
+  TINGKAT_CONFIG,
+  Badge,
+  Avatar,
+  Select,
+  ActionIconBtn,
+  Modal,
+  Toast,
+  ConfirmDeleteModal,
+  FormMentahan,
+  Input,
+  Field,
+} from "@/components/organism/dashboard Comp/component";
 import { pb } from "@/lib/pocketbase";
 import { createSystemLog } from "@/lib/logger";
-
-/* ═══════════════════════════════════════════════════════════════
-   KOMPONEN UI LOKAL — TEMA HITAM
-   ═══════════════════════════════════════════════════════════════ */
-
-function cn(...c) {
-  return c.filter(Boolean).join(" ");
-}
-
-const TINGKAT_CONFIG = {
-  1: { label: "Tingkat 1" },
-  2: { label: "Tingkat 2" },
-  3: { label: "Tingkat 3" },
-  4: { label: "Tingkat 4" },
-  5: { label: "Tingkat 5" },
-  6: { label: "Tingkat 6" },
-};
-
-function Badge({ children }) {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-800 ring-1 ring-gray-300">
-      {children}
-    </span>
-  );
-}
-
-function Avatar({ name = "?", size = "sm" }) {
-  const initials = (name || "?")
-    .split(" ")
-    .filter(Boolean)
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-  const sz = {
-    xs: "w-6 h-6 text-[9px]",
-    sm: "w-8 h-8 text-[11px]",
-    md: "w-10 h-10 text-[13px]",
-  }[size];
-  return (
-    <span
-      className={cn(
-        "flex flex-shrink-0 items-center justify-center rounded-full bg-gray-900 font-bold text-white ring-2 ring-white select-none",
-        sz,
-      )}
-    >
-      {initials}
-    </span>
-  );
-}
-
-function Select({ className = "", children, ...props }) {
-  return (
-    <select
-      {...props}
-      className={cn(
-        "h-9 rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800",
-        "focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition",
-        className,
-      )}
-    >
-      {children}
-    </select>
-  );
-}
-
-function Input({ className = "", ...props }) {
-  return (
-    <input
-      {...props}
-      className={cn(
-        "h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800",
-        "placeholder:text-gray-400",
-        "focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition",
-        className,
-      )}
-    />
-  );
-}
-
-function Field({ label, children }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-[12px] font-medium text-gray-600">
-        {label}
-      </span>
-      {children}
-    </label>
-  );
-}
-
-function ActionIconBtn({ onClick, title, children }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={title}
-      aria-label={title}
-      className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
-    >
-      {children}
-    </button>
-  );
-}
-
-function Modal({ isOpen, title, onClose, children }) {
-  if (!isOpen) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-      <div
-        className="absolute inset-0 bg-gray-900/40 backdrop-blur-[2px]"
-        onClick={onClose}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
-      >
-        <div className="flex flex-shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3.5 sm:px-5 sm:py-4">
-          <h2 className="min-w-0 truncate text-[15px] font-semibold text-gray-900">
-            {title}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-900"
-            aria-label="Tutup"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            >
-              <path d="M3 3l10 10M13 3L3 13" />
-            </svg>
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 sm:px-5 sm:pb-4">
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Toast({ toast }) {
-  if (!toast) return null;
-  const isError = toast.type === "error";
-  return (
-    <div className="fixed bottom-5 right-5 z-[60]">
-      <div
-        className={cn(
-          "flex items-center gap-2.5 rounded-xl px-4 py-3 text-[13px] font-medium shadow-lg",
-          isError ? "bg-rose-600 text-white" : "bg-gray-900 text-white",
-        )}
-      >
-        {isError ? (
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-        ) : (
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          >
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-        )}
-        {toast.msg}
-      </div>
-    </div>
-  );
-}
-
-function ConfirmDeleteModal({ onConfirm, onCancel, loading }) {
-  return (
-    <div className="space-y-4">
-      <p className="text-[13px] text-gray-600">
-        Yakin ingin menghapus akun wali murid ini? Tindakan ini tidak dapat
-        dibatalkan.
-      </p>
-      <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={loading}
-          className="rounded-lg border border-gray-200 px-4 py-2 text-[13px] font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
-        >
-          Batal
-        </button>
-        <button
-          type="button"
-          onClick={onConfirm}
-          disabled={loading}
-          className="rounded-lg bg-rose-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
-        >
-          {loading ? "Menghapus..." : "Hapus"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function FormMentahan({ onSubmit, children }) {
-  return (
-    <form onSubmit={onSubmit} className="space-y-3.5">
-      {children}
-    </form>
-  );
-}
-
-function ToggleSwitch({ checked, onChange, disabled }) {
-  return (
-    <button
-      type="button"
-      onClick={onChange}
-      disabled={disabled}
-      aria-pressed={checked}
-      className={cn(
-        "relative inline-flex items-center w-10 h-5 rounded-full transition-colors duration-200",
-        checked ? "bg-gray-900" : "bg-gray-300",
-        disabled && "opacity-50 cursor-not-allowed",
-      )}
-    >
-      <span
-        className={cn(
-          "absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200",
-          checked && "translate-x-5",
-        )}
-      />
-    </button>
-  );
-}
 
 // ─── Helper: handle relasi siswa_id yang bisa single atau multiple ──────────
 function pickSiswa(item) {
@@ -270,24 +27,27 @@ function pickSiswa(item) {
   return exp;
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   HALAMAN AKUN WALI MURID
-   ═══════════════════════════════════════════════════════════════ */
+function pickSiswaId(item) {
+  const raw = item?.siswa_id;
+  if (Array.isArray(raw)) return raw[0] || "";
+  return raw || "";
+}
 
 export default function AkunWaliMuridPage() {
   const [loading, setLoading] = useState(false);
   const [loadData, setLoadData] = useState(false);
   const [dataWali, setDataWali] = useState([]);
   const [siswaList, setSiswaList] = useState([]);
-  const [siswaSudahPunyaAkunIds, setSiswaSudahPunyaAkunIds] = useState([]);
   const [toast, setToast] = useState(null);
   const [fetchError, setFetchError] = useState(null);
 
+  // Filter
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTingkat, setSelectedTingkat] = useState("semua");
 
+  // Modal
   const [openModal, setOpenModal] = useState(false);
-  const [modalMode, setModalMode] = useState(null);
+  const [modalMode, setModalMode] = useState(null); // tambah | hapus
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const [form, setForm] = useState({
@@ -306,21 +66,22 @@ export default function AkunWaliMuridPage() {
     setTimeout(() => setToast(null), 3500);
   };
 
+  // ─── Fetch ──────────────────────────────────────────────────────────────
+
   const fetchWali = useCallback(async () => {
     try {
       setLoadData(true);
       setFetchError(null);
-      // Baca data wali murid (+ derived: id siswa yang sudah punya akun)
-      // dilakukan di server action.
-      const res = await getIctWaliMurid();
-      if (res.error) {
-        setFetchError(res.error);
-        setDataWali([]);
-        setSiswaSudahPunyaAkunIds([]);
-      } else {
-        setDataWali(res.dataWali);
-        setSiswaSudahPunyaAkunIds(res.siswaSudahPunyaAkunIds);
-      }
+
+      // ⚠️ JANGAN pakai sort "-created" / "-updated"
+      // collection wali_murid tidak punya field autodate.
+      const data = await db.getFullList("wali_murid", {
+        expand: "siswa_id,siswa_id.kelas_id",
+        requestKey: null,
+      });
+
+      console.log("[wali_murid] raw:", data);
+      setDataWali(data);
     } catch (error) {
       console.error("[wali_murid] gagal fetch:", error);
       setFetchError(
@@ -329,7 +90,6 @@ export default function AkunWaliMuridPage() {
           "Gagal mengambil data wali murid",
       );
       setDataWali([]);
-      setSiswaSudahPunyaAkunIds([]);
     } finally {
       setLoadData(false);
     }
@@ -337,13 +97,12 @@ export default function AkunWaliMuridPage() {
 
   const fetchSiswa = useCallback(async () => {
     try {
-      // Baca daftar siswa (expand kelas) dilakukan di server action.
-      const res = await getIctSiswaOptions();
-      if (res.error) {
-        console.error("[siswa] gagal fetch:", res.error);
-      } else {
-        setSiswaList(res.siswaList);
-      }
+      const data = await db.getFullList("siswa", {
+        expand: "kelas_id",
+        requestKey: null,
+        sort: "nama_siswa",
+      });
+      setSiswaList(data);
     } catch (error) {
       console.error("[siswa] gagal fetch:", error);
     }
@@ -353,6 +112,8 @@ export default function AkunWaliMuridPage() {
     fetchSiswa();
     fetchWali();
   }, [fetchSiswa, fetchWali]);
+
+  // ─── Filter ─────────────────────────────────────────────────────────────
 
   const filteredData = dataWali.filter((item) => {
     const siswa = pickSiswa(item);
@@ -377,6 +138,17 @@ export default function AkunWaliMuridPage() {
 
     return matchTingkat && matchSearch;
   });
+
+  // Set siswa yang sudah punya akun (handle array)
+  const siswaSudahPunyaAkun = new Set(
+    dataWali.flatMap((w) => {
+      const raw = w.siswa_id;
+      if (Array.isArray(raw)) return raw;
+      return raw ? [raw] : [];
+    }),
+  );
+
+  // ─── Handlers ───────────────────────────────────────────────────────────
 
   function handleChange(e) {
     const { name, value, type, checked } = e.target;
@@ -460,6 +232,7 @@ export default function AkunWaliMuridPage() {
     try {
       setLoading(true);
 
+      // siswa_id bisa multiple → kirim sebagai array
       const payload = {
         siswa_id: [form.siswa_id],
         username: form.username,
@@ -517,39 +290,48 @@ export default function AkunWaliMuridPage() {
     }
   }
 
+  // ─── Render ─────────────────────────────────────────────────────────────
+
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-5">
       <Toast toast={toast} />
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div>
-          <h1 className="text-[17px] font-semibold text-gray-800">
+      <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-slate-900 via-slate-700 to-slate-700 px-6 py-6 text-white shadow-[0_12px_30px_rgba(15,23,42,0.28)] sm:px-8 sm:py-7">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/5" />
+        <div className="relative z-10">
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-slate-200">
+            Data Utama
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
             Akun Wali Murid
           </h1>
-          <p className="text-[12px] text-gray-400 mt-0.5">
+          <p className="mt-1.5 text-sm text-slate-100">
             Kelola akun login wali murid untuk akses rapor & absensi.
           </p>
         </div>
+      </div>
+
+      <div className="flex flex-col md:flex-row md:items-center md:justify-end gap-3">
         <div className="flex gap-2">
           <button
             onClick={fetchWali}
-            className="px-3 py-2 text-[13px] font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition"
+            className="px-3 py-2 text-[13px] font-medium text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition"
           >
             Refresh
           </button>
           <button
             onClick={openTambah}
-            className="px-4 py-2 text-[13px] font-semibold text-white bg-gray-900 hover:bg-black rounded-lg shadow-sm transition"
+            className="px-4 py-2 text-[13px] font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm transition"
           >
             + Tambah Akun
           </button>
         </div>
       </div>
 
-      {/* Error banner — tetap merah */}
+      {/* Error banner */}
       {fetchError && (
-        <div className="px-4 py-3 rounded-xl border border-rose-200 bg-rose-50 text-[13px] text-rose-700">
+        <div className="px-4 py-3 rounded-xl border border-red-200 bg-red-50 text-[13px] text-red-700">
           <strong>Gagal memuat data:</strong> {fetchError}
           <button
             onClick={fetchWali}
@@ -561,10 +343,10 @@ export default function AkunWaliMuridPage() {
       )}
 
       {/* Search & Filter */}
-      <div className="flex flex-col sm:flex-row gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200/60">
+      <div className="flex flex-col sm:flex-row gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200/60">
         <div className="relative flex-1">
           <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -578,10 +360,10 @@ export default function AkunWaliMuridPage() {
             placeholder="Cari nama siswa, NIS, NISN, username, atau kelas..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-[13px] text-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-900/20 focus:border-gray-900 placeholder-gray-400 transition-all"
+            className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-[13px] text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-700/20 focus:border-slate-500 placeholder-slate-400 transition-all"
           />
         </div>
-        <Select
+        <Select native
           value={selectedTingkat}
           onChange={(e) => setSelectedTingkat(e.target.value)}
           className="w-full sm:w-44"
@@ -596,11 +378,11 @@ export default function AkunWaliMuridPage() {
       </div>
 
       {/* Table */}
-      <div className="w-full bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+      <div className="w-full bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div className="w-full overflow-x-auto">
           <table className="w-full min-w-[920px] text-left border-collapse text-[13px]">
             <thead>
-              <tr className="bg-gray-50/80 border-b border-gray-200">
+              <tr className="bg-slate-50/80 border-b border-slate-200">
                 {[
                   "Nama Siswa",
                   "NIS",
@@ -615,7 +397,7 @@ export default function AkunWaliMuridPage() {
                   <th
                     key={h}
                     className={cn(
-                      "px-5 py-3.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider",
+                      "px-5 py-3.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider",
                       (h === "Status Akun" || h === "Aksi") && "text-center",
                     )}
                   >
@@ -624,15 +406,15 @@ export default function AkunWaliMuridPage() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {loadData ? (
                 <tr>
                   <td
                     colSpan={9}
-                    className="px-6 py-10 text-center text-gray-400"
+                    className="px-6 py-10 text-center text-slate-400"
                   >
                     <div className="flex items-center justify-center gap-2">
-                      <div className="w-4 h-4 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+                      <div className="w-4 h-4 border-2 border-slate-300 border-t-transparent rounded-full animate-spin" />
                       <span className="text-[13px]">Mengambil data...</span>
                     </div>
                   </td>
@@ -641,15 +423,15 @@ export default function AkunWaliMuridPage() {
                 <tr>
                   <td
                     colSpan={9}
-                    className="px-6 py-12 text-center text-gray-400"
+                    className="px-6 py-12 text-center text-slate-400"
                   >
                     <div className="text-2xl mb-2">🔐</div>
-                    <p className="font-medium text-gray-500 text-sm">
+                    <p className="font-medium text-slate-500 text-sm">
                       {dataWali.length === 0
                         ? "Belum ada akun wali murid"
                         : "Data tidak ditemukan"}
                     </p>
-                    <p className="text-xs text-gray-400 mt-0.5">
+                    <p className="text-xs text-slate-400 mt-0.5">
                       {dataWali.length === 0
                         ? 'Klik "Tambah Akun" untuk membuat akun baru'
                         : "Coba ubah filter atau kata kunci pencarian"}
@@ -666,14 +448,15 @@ export default function AkunWaliMuridPage() {
                   return (
                     <tr
                       key={item.id}
-                      className="hover:bg-gray-50 transition-colors"
+                      className="hover:bg-slate-50/30 transition-colors"
                     >
-                      <td className="px-5 py-3.5 text-gray-700">
+                      {/* Nama Siswa */}
+                      <td className="px-5 py-3.5 text-slate-700">
                         <div className="flex items-center gap-2">
                           <Avatar name={siswa?.nama_siswa || "?"} size="sm" />
-                          <strong className="text-gray-900">
+                          <strong>
                             {siswa?.nama_siswa || (
-                              <span className="text-gray-400 italic font-normal">
+                              <span className="text-slate-400 italic font-normal">
                                 Siswa tidak ditemukan
                               </span>
                             )}
@@ -681,39 +464,48 @@ export default function AkunWaliMuridPage() {
                         </div>
                       </td>
 
-                      <td className="px-5 py-3.5 text-gray-600">
+                      {/* NIS */}
+                      <td className="px-5 py-3.5 text-slate-600">
                         {siswa?.nis || "-"}
                       </td>
 
-                      <td className="px-5 py-3.5 text-gray-600">
+                      {/* NISN */}
+                      <td className="px-5 py-3.5 text-slate-600">
                         {siswa?.nisn || "-"}
                       </td>
 
+                      {/* Tingkat */}
                       <td className="px-5 py-3.5">
                         {tingkatConf ? (
-                          <Badge>{tingkatConf.label}</Badge>
+                          <Badge variant={tingkatConf.variant}>
+                            {tingkatConf.label}
+                          </Badge>
                         ) : (
-                          <span className="text-gray-400">-</span>
+                          <span className="text-slate-400">-</span>
                         )}
                       </td>
 
-                      <td className="px-5 py-3.5 text-gray-600">
+                      {/* Kelas */}
+                      <td className="px-5 py-3.5 text-slate-600">
                         {kelas?.nama_kelas || "-"}
                       </td>
 
-                      <td className="px-5 py-3.5 text-gray-700 font-mono">
+                      {/* Username */}
+                      <td className="px-5 py-3.5 text-slate-700 font-mono">
                         {item.username || "-"}
                       </td>
 
+                      {/* Password (masked) */}
                       <td className="px-5 py-3.5">
                         <span
-                          className="font-mono text-gray-400 tracking-widest"
+                          className="font-mono text-slate-400 tracking-widest"
                           title="Password terenkripsi."
                         >
                           ••••••••
                         </span>
                       </td>
 
+                      {/* Toggle Verified */}
                       <td className="px-5 py-3.5">
                         <div className="flex items-center justify-center gap-2">
                           <ToggleSwitch
@@ -723,7 +515,9 @@ export default function AkunWaliMuridPage() {
                           <span
                             className={cn(
                               "text-[11px] font-semibold",
-                              item.verified ? "text-gray-900" : "text-gray-400",
+                              item.verified
+                                ? "text-emerald-600"
+                                : "text-slate-400",
                             )}
                           >
                             {item.verified ? "Verified" : "Unverified"}
@@ -731,11 +525,13 @@ export default function AkunWaliMuridPage() {
                         </div>
                       </td>
 
+                      {/* Aksi — hanya Hapus */}
                       <td className="px-4 py-3.5">
                         <div className="flex items-center justify-center">
                           <ActionIconBtn
                             onClick={() => openDelete(item)}
                             title="Hapus"
+                            color="red"
                             label="Hapus"
                           >
                             <svg
@@ -760,6 +556,7 @@ export default function AkunWaliMuridPage() {
           </table>
         </div>
 
+        {/* Modal */}
         <Modal
           isOpen={openModal}
           title={
@@ -771,22 +568,22 @@ export default function AkunWaliMuridPage() {
         >
           {modalMode === "hapus" ? (
             <ConfirmDeleteModal
+              kelas={deleteTarget}
               onConfirm={handleDelete}
               onCancel={handleCloseModal}
             />
           ) : (
             <FormMentahan onSubmit={handleSubmit}>
               <Field label="Siswa">
-                <SelectCustom
+                <Select
                   name="siswa_id"
                   value={form.siswa_id}
                   onChange={handlePilihSiswa}
                   required
-                  className={"h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800"}
                 >
                   <option value="">Pilih Siswa</option>
                   {siswaList.map((s) => {
-                    const sudahAda = siswaSudahPunyaAkunIds.includes(s.id);
+                    const sudahAda = siswaSudahPunyaAkun.has(s.id);
                     const namaKelas = s.expand?.kelas_id?.nama_kelas;
                     return (
                       <option key={s.id} value={s.id} disabled={sudahAda}>
@@ -796,7 +593,7 @@ export default function AkunWaliMuridPage() {
                       </option>
                     );
                   })}
-                </SelectCustom>
+                </Select>
               </Field>
 
               <Field label="Username">
@@ -820,12 +617,12 @@ export default function AkunWaliMuridPage() {
                 />
               </Field>
 
-              <div className="flex items-center justify-between py-2 px-3 rounded-lg border border-gray-100 bg-gray-50/60">
+              <div className="flex items-center justify-between py-2 px-3 rounded-lg border border-slate-100 bg-slate-50/60">
                 <div>
-                  <p className="text-[13px] font-medium text-gray-700">
+                  <p className="text-[13px] font-medium text-slate-700">
                     Status Verifikasi
                   </p>
-                  <p className="text-[11px] text-gray-400">
+                  <p className="text-[11px] text-slate-400">
                     Aktifkan agar akun dianggap terverifikasi
                   </p>
                 </div>
@@ -837,19 +634,19 @@ export default function AkunWaliMuridPage() {
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-gray-100 mt-4">
+              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 mt-4">
                 <button
                   type="button"
                   onClick={handleCloseModal}
                   disabled={loading}
-                  className="px-4 py-2 text-[13px] font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition disabled:opacity-50"
+                  className="px-4 py-2 text-[13px] font-medium text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition disabled:opacity-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-4 py-2 text-[13px] font-semibold text-white bg-gray-900 hover:bg-black rounded-lg flex items-center gap-2 transition shadow-sm disabled:bg-gray-400"
+                  className="px-4 py-2 text-[13px] font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg flex items-center gap-2 transition shadow-sm disabled:bg-slate-500"
                 >
                   {loading ? "Menyimpan..." : "Simpan"}
                 </button>
@@ -858,12 +655,11 @@ export default function AkunWaliMuridPage() {
           )}
         </Modal>
 
-        <div className="bg-gray-50/50 border-t border-gray-100 px-5 py-3 text-[12px] text-gray-500 flex justify-between items-center">
+        {/* Footer */}
+        <div className="bg-slate-50/50 border-t border-slate-100 px-5 py-3 text-[12px] text-slate-500 flex justify-between items-center">
           <span>
-            Menampilkan{" "}
-            <strong className="text-gray-900">{filteredData.length}</strong>{" "}
-            dari <strong className="text-gray-900">{dataWali.length}</strong>{" "}
-            akun wali murid
+            Menampilkan <strong>{filteredData.length}</strong> dari{" "}
+            <strong>{dataWali.length}</strong> akun wali murid
           </span>
           {(searchQuery || selectedTingkat !== "semua") && (
             <button
@@ -871,7 +667,7 @@ export default function AkunWaliMuridPage() {
                 setSearchQuery("");
                 setSelectedTingkat("semua");
               }}
-              className="text-[12px] text-gray-700 hover:text-black font-medium transition"
+              className="text-[12px] text-slate-700 hover:text-slate-800 transition"
             >
               Reset filter
             </button>
@@ -879,5 +675,30 @@ export default function AkunWaliMuridPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// ─── Toggle Switch ────────────────────────────────────────────────────────
+
+function ToggleSwitch({ checked, onChange, disabled }) {
+  return (
+    <button
+      type="button"
+      onClick={onChange}
+      disabled={disabled}
+      aria-pressed={checked}
+      className={cn(
+        "relative inline-flex items-center w-10 h-5 rounded-full transition-colors duration-200",
+        checked ? "bg-emerald-500" : "bg-slate-300",
+        disabled && "opacity-50 cursor-not-allowed",
+      )}
+    >
+      <span
+        className={cn(
+          "absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200",
+          checked && "translate-x-5",
+        )}
+      />
+    </button>
   );
 }

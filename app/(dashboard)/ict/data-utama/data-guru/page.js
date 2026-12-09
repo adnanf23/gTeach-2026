@@ -1,275 +1,44 @@
 "use client";
 
 import { db } from "@/lib/db";
-import SelectCustom from "@/components/atoms/select/component";
 import {
-  getIctDataGuru,
-  getSemuaUser,
-} from "@/actions/ict-data-guru.action";
+  cn,
+  TINGKAT_CONFIG,
+  Badge,
+  Avatar,
+  Select,
+  ActionIconBtn,
+  KelasToolbarButtons,
+  Modal,
+  Toast,
+  ConfirmDeleteModal,
+  ImportModal,
+  FormMentahan,
+  Input,
+  Field,
+} from "@/components/organism/dashboard Comp/component";
 import { useEffect, useState } from "react";
 import { namaFile } from "@/lib/nama-file";
 import MasukSebagaiModal from "@/components/organism/impersonate/MasukSebagaiModal";
 
-/* ═══════════════════════════════════════════════════════════════
-   KOMPONEN UI LOKAL — TEMA HITAM
-   ═══════════════════════════════════════════════════════════════ */
+const DEFAULT_PASSWORD = "gTeach2026";
 
-function cn(...cls) {
-  return cls.filter(Boolean).join(" ");
+// Generate username random 5-6 karakter (huruf kecil + angka)
+function generateRandomUsername() {
+  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+  const length = Math.random() < 0.5 ? 5 : 6;
+  let result = "";
+  for (let i = 0; i < length; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
 }
-
-function Avatar({ name = "?", size = "md" }) {
-  const initials =
-    name
-      .trim()
-      .split(/\s+/)
-      .map((w) => w[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() || "?";
-  const sz = size === "sm" ? "h-7 w-7 text-[10px]" : "h-9 w-9 text-[11px]";
-  return (
-    <span
-      className={cn(
-        "flex flex-shrink-0 items-center justify-center rounded-full bg-gray-900 font-semibold text-white",
-        sz,
-      )}
-    >
-      {initials}
-    </span>
-  );
-}
-
-function Select({ className = "", children, ...props }) {
-  return (
-    <select
-      {...props}
-      className={cn(
-        "h-9 rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800",
-        "focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900",
-        "transition",
-        className,
-      )}
-    >
-      {children}
-    </select>
-  );
-}
-
-function Input({ className = "", ...props }) {
-  return (
-    <input
-      {...props}
-      className={cn(
-        "h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800",
-        "placeholder:text-gray-400",
-        "focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900",
-        "transition",
-        className,
-      )}
-    />
-  );
-}
-
-function Field({ label, children }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-[12px] font-medium text-gray-600">
-        {label}
-      </span>
-      {children}
-    </label>
-  );
-}
-
-function IconBtn({ onClick, title, children }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={title}
-      aria-label={title}
-      className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-900 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/30"
-    >
-      {children}
-    </button>
-  );
-}
-
-function Modal({ isOpen, title, onClose, children }) {
-  if (!isOpen) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-      <div
-        className="absolute inset-0 bg-gray-900/40 backdrop-blur-[2px]"
-        onClick={onClose}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
-      >
-        <div className="flex flex-shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-3.5 sm:px-5 sm:py-4">
-          <h2 className="min-w-0 truncate text-[15px] font-semibold text-gray-900">
-            {title}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-900"
-            aria-label="Tutup"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            >
-              <path d="M3 3l10 10M13 3L3 13" />
-            </svg>
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 sm:px-5 sm:pb-4">
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ConfirmDeleteModal({ item, onConfirm, onCancel, loading }) {
-  const nama = item?.nama_lengkap || item?.nama_siswa || "data ini";
-  return (
-    <div className="space-y-4">
-      <p className="text-[13px] text-gray-600">
-        Yakin ingin menghapus <strong className="text-gray-900">{nama}</strong>?
-        Tindakan ini tidak dapat dibatalkan.
-      </p>
-      <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={loading}
-          className="rounded-lg border border-gray-200 px-4 py-2 text-[13px] font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
-        >
-          Batal
-        </button>
-        <button
-          type="button"
-          onClick={onConfirm}
-          disabled={loading}
-          className="rounded-lg bg-gray-900 px-4 py-2 text-[13px] font-semibold text-white hover:bg-black disabled:bg-gray-400"
-        >
-          {loading ? "Menghapus..." : "Hapus"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function ImportModal({ onImport, onClose, loading }) {
-  const [rows, setRows] = useState([]);
-  const [fileName, setFileName] = useState("");
-
-  const handleFile = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setFileName(file.name);
-    const XLSX = await import("xlsx");
-    const buf = await file.arrayBuffer();
-    const wb = XLSX.read(buf);
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
-    setRows(json);
-  };
-
-  return (
-    <div className="space-y-4">
-      <label className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-200 bg-gray-50/50 p-6 text-center cursor-pointer hover:bg-gray-50">
-        <svg
-          width="32"
-          height="32"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          className="text-gray-400"
-        >
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-          <polyline points="17 8 12 3 7 8" />
-          <line x1="12" y1="3" x2="12" y2="15" />
-        </svg>
-        <span className="text-[13px] font-medium text-gray-700">
-          {fileName || "Pilih file Excel (.xlsx)"}
-        </span>
-        <span className="text-[11px] text-gray-400">
-          {rows.length > 0
-            ? `${rows.length} baris siap diimpor`
-            : "Klik untuk memilih file"}
-        </span>
-        <input
-          type="file"
-          accept=".xlsx,.xls"
-          onChange={handleFile}
-          className="hidden"
-        />
-      </label>
-
-      <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={loading}
-          className="rounded-lg border border-gray-200 px-4 py-2 text-[13px] font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
-        >
-          Batal
-        </button>
-        <button
-          type="button"
-          onClick={() => onImport(rows)}
-          disabled={loading || rows.length === 0}
-          className="rounded-lg bg-gray-900 px-4 py-2 text-[13px] font-semibold text-white hover:bg-black disabled:bg-gray-400"
-        >
-          {loading ? "Mengimpor..." : `Impor ${rows.length || ""} Data`}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function ToolbarBtn({ onClick, children, variant = "default" }) {
-  const styles =
-    variant === "primary"
-      ? "bg-gray-900 text-white hover:bg-black"
-      : "border border-gray-200 text-gray-700 bg-white hover:bg-gray-50";
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[12.5px] font-medium transition-colors",
-        styles,
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   HALAMAN DATA GURU
-   ═══════════════════════════════════════════════════════════════ */
 
 export default function DataGuru() {
   const [loadData, setLoadData] = useState(false);
   const [loading, setLoading] = useState(false);
   const [dataGuru, setDataGuru] = useState([]);
   const [kelasList, setKelasList] = useState([]);
-  const [kelasByGuru, setKelasByGuru] = useState({});
-  const [daftarTingkat, setDaftarTingkat] = useState([]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTingkat, setSelectedTingkat] = useState("semua");
@@ -289,22 +58,32 @@ export default function DataGuru() {
     role: "",
     kelas_id: "",
     jenis_kelamin: "",
-    password: "",
   });
+
+  const getKelasGuru = (guruId) => {
+    return kelasList.find(
+      (k) => k.walikelas_id === guruId || k.pendamping_id === guruId,
+    );
+  };
 
   async function fetchGuruDanKelas() {
     try {
       setLoadData(true);
       setLoading(true);
-      // Baca data guru + kelas (beserta perhitungan turunannya) via server action.
-      const res = await getIctDataGuru();
-      if (res.error) {
-        console.error("Gagal mengambil data guru & kelas:", res.error);
-      }
-      setDataGuru(res.dataGuru || []);
-      setKelasList(res.kelasList || []);
-      setKelasByGuru(res.kelasByGuru || {});
-      setDaftarTingkat(res.daftarTingkat || []);
+
+      const [guru, kelas] = await Promise.all([
+        db.getFullList("users", {
+          requestKey: null,
+          filter: `role = "guru walikelas" || role = "guru pendamping" || role = "guru mapel"`,
+        }),
+        db.getFullList("kelas", {
+          expand: "walikelas_id,pendamping_id",
+          requestKey: null,
+        }),
+      ]);
+
+      setDataGuru(guru);
+      setKelasList(kelas);
     } catch (error) {
       console.error("Gagal mengambil data guru & kelas:", error);
     } finally {
@@ -332,7 +111,6 @@ export default function DataGuru() {
       role: "",
       kelas_id: "",
       jenis_kelamin: "",
-      password: "",
     });
   };
 
@@ -343,17 +121,18 @@ export default function DataGuru() {
   };
 
   const handleEdit = (item) => {
-    const kelasGuru = kelasByGuru[item.id];
+    const kelasGuru = getKelasGuru(item.id);
     setForm({
       id: item.id,
       nama_siswa: item.nama_lengkap || "",
       username: item.username || "",
       email: item.email || "",
       no_whatsapp: item.no_whatsapp || "",
+      // role di PocketBase disimpan pakai spasi ("guru walikelas", dst),
+      // jadi value ini HARUS persis sama dengan value <option> di Select role.
       role: item.role || "",
       kelas_id: kelasGuru?.id || "",
       jenis_kelamin: item.jenis_kelamin || "",
-      password: "",
     });
     setModalMode("edit");
     setOpenModal(true);
@@ -372,8 +151,13 @@ export default function DataGuru() {
     setOpenModal(true);
   };
 
-  const openDetail = (item) => setDetailTarget(item);
-  const closeDetail = () => setDetailTarget(null);
+  const openDetail = (item) => {
+    setDetailTarget(item);
+  };
+
+  const closeDetail = () => {
+    setDetailTarget(null);
+  };
 
   const handleCloseModal = () => {
     setOpenModal(false);
@@ -388,17 +172,18 @@ export default function DataGuru() {
     try {
       const payload = {
         nama_lengkap: form.nama_siswa,
-        username: form.username,
         email: form.email,
         no_whatsapp: form.no_whatsapp,
         role: form.role,
         jenis_kelamin: form.jenis_kelamin,
+        is_aktif: true,
+        verified: true,
       };
 
       let guruRecord;
 
       if (modalMode === "edit") {
-        if (form.password) payload.password = form.password;
+        // Edit: username & password tidak diubah dari sini
         guruRecord = await db.update("users", form.id, payload);
 
         const kelasLama = kelasList.filter(
@@ -413,25 +198,34 @@ export default function DataGuru() {
 
         if (form.kelas_id) {
           const updateKelasPayload = {};
-          if (form.role === "guru walikelas")
+          // FIX: value role sekarang pakai spasi, samain dengan value <option>
+          if (form.role === "guru walikelas") {
             updateKelasPayload.walikelas_id = form.id;
-          else if (form.role === "guru pendamping")
+          } else if (form.role === "guru pendamping") {
             updateKelasPayload.pendamping_id = form.id;
-          else updateKelasPayload.walikelas_id = form.id;
+          } else {
+            updateKelasPayload.walikelas_id = form.id;
+          }
           await db.update("kelas", form.kelas_id, updateKelasPayload);
         }
       } else {
-        payload.password = form.password || "PasswordGuru123";
-        payload.passwordConfirm = payload.password;
+        // Tambah: username digenerate random, password pakai default tetap
+        payload.username = generateRandomUsername();
+        payload.password = DEFAULT_PASSWORD;
+        payload.passwordConfirm = DEFAULT_PASSWORD;
+
         guruRecord = await db.create("users", payload);
 
         if (form.kelas_id && guruRecord) {
           const updateKelasPayload = {};
-          if (form.role === "guru walikelas")
+          // FIX: value role sekarang pakai spasi, samain dengan value <option>
+          if (form.role === "guru walikelas") {
             updateKelasPayload.walikelas_id = guruRecord.id;
-          else if (form.role === "guru pendamping")
+          } else if (form.role === "guru pendamping") {
             updateKelasPayload.pendamping_id = guruRecord.id;
-          else updateKelasPayload.walikelas_id = guruRecord.id;
+          } else {
+            updateKelasPayload.walikelas_id = guruRecord.id;
+          }
           await db.update("kelas", form.kelas_id, updateKelasPayload);
         }
       }
@@ -460,6 +254,7 @@ export default function DataGuru() {
         if (k.pendamping_id === deleteTarget.id) updateData.pendamping_id = "";
         await db.update("kelas", k.id, updateData);
       }
+
       await db.remove("users", deleteTarget.id);
       await fetchGuruDanKelas();
       handleCloseModal();
@@ -474,10 +269,10 @@ export default function DataGuru() {
     setLoading(true);
     try {
       let successCount = 0;
-      // Daftar seluruh user (untuk cek duplikat) dibaca lewat server action.
-      const { users, error: usersError } = await getSemuaUser();
-      if (usersError) throw new Error(usersError);
-      let allUsers = users;
+      let allUsers = await db.getFullList("users", { requestKey: null });
+
+      // Tidak perlu lagi login sebagai _superusers,
+      // karena operator (admin/ict) sudah punya izin create langsung.
 
       for (const row of rows) {
         try {
@@ -498,6 +293,8 @@ export default function DataGuru() {
 
           if (!nama_lengkap) continue;
 
+          // Normalisasi value dari Excel (boleh underscore atau spasi)
+          // menjadi value asli PocketBase (pakai spasi)
           if (role === "guru_walikelas") role = "guru walikelas";
           if (role === "guru_pendamping") role = "guru pendamping";
           if (role === "guru_mapel") role = "guru mapel";
@@ -512,13 +309,17 @@ export default function DataGuru() {
             return matchEmail || matchNama;
           });
 
-          if (isExist) continue;
+          if (isExist) {
+            console.warn(`User sudah terdaftar (Skip): ${nama_lengkap}`);
+            continue;
+          }
 
           const payload = {
             nama_lengkap,
+            username: generateRandomUsername(),
             role,
-            password: "gTeach2026",
-            passwordConfirm: "gTeach2026",
+            password: DEFAULT_PASSWORD,
+            passwordConfirm: DEFAULT_PASSWORD,
             is_aktif: true,
             verified: true,
           };
@@ -528,6 +329,7 @@ export default function DataGuru() {
           if (jenis_kelamin) payload.jenis_kelamin = jenis_kelamin;
 
           const newGuru = await db.create("users", payload);
+
           allUsers.push({
             id: newGuru.id,
             nama_lengkap: payload.nama_lengkap,
@@ -548,14 +350,19 @@ export default function DataGuru() {
                 updateKelasPayload.walikelas_id = newGuru.id;
               else if (role === "guru pendamping")
                 updateKelasPayload.pendamping_id = newGuru.id;
+
               if (Object.keys(updateKelasPayload).length > 0) {
                 await db.update("kelas", kelasTerkait.id, updateKelasPayload);
               }
             }
           }
+
           successCount++;
         } catch (e) {
-          console.error("Baris gagal diimpor:", e.data || e.message || e);
+          console.error(
+            "Baris gagal diimpor. Detail Error:",
+            e.data || e.message || e,
+          );
         }
       }
 
@@ -579,26 +386,88 @@ export default function DataGuru() {
     }
     try {
       const XLSX = await import("xlsx");
-      const dataToExport = dataGuru.map((item) => {
-        const kelasGuru = kelasByGuru[item.id];
-        let statusKelas = "-";
-        if (kelasGuru) {
-          const tipe =
-            kelasGuru.walikelas_id === item.id ? "Wali" : "Pendamping";
-          statusKelas = `${kelasGuru.nama_kelas} (${tipe})`;
-        }
-        return {
-          "Nama Lengkap": item.nama_lengkap || "",
-          Role: item.role || "",
-          "Kelas Diampu": statusKelas,
-          username: item.username,
-          password: "gTeach2026",
-        };
+
+      // Urutkan kelas berdasarkan tingkat (numerik) lalu nama_kelas
+      const sortedKelas = [...kelasList].sort((a, b) => {
+        const tingkatA = parseInt(a.tingkat) || 0;
+        const tingkatB = parseInt(b.tingkat) || 0;
+        if (tingkatA !== tingkatB) return tingkatA - tingkatB;
+        return (a.nama_kelas || "").localeCompare(b.nama_kelas || "");
       });
-      const ws = XLSX.utils.json_to_sheet(dataToExport);
-      ws["!cols"] = [{ wch: 30 }, { wch: 20 }, { wch: 25 }];
+
+      // --- Sheet 1: Walikelas & Pendamping ---
+      const sheet1Data = [];
+      for (const kelas of sortedKelas) {
+        // Walikelas
+        if (kelas.walikelas_id) {
+          const guru = dataGuru.find((g) => g.id === kelas.walikelas_id);
+          if (guru) {
+            sheet1Data.push({
+              "Nama Guru": guru.nama_lengkap || "",
+              Peran: "Walikelas",
+              Kelas: kelas.nama_kelas || "",
+              Tingkat: kelas.tingkat || "",
+              Username: guru.username || "",
+              Password: DEFAULT_PASSWORD,
+            });
+          }
+        }
+        // Pendamping
+        if (kelas.pendamping_id) {
+          const guru = dataGuru.find((g) => g.id === kelas.pendamping_id);
+          if (guru) {
+            sheet1Data.push({
+              "Nama Guru": guru.nama_lengkap || "",
+              Peran: "Pendamping",
+              Kelas: kelas.nama_kelas || "",
+              Tingkat: kelas.tingkat || "",
+              Username: guru.username || "",
+              Password: DEFAULT_PASSWORD,
+            });
+          }
+        }
+      }
+
+      // --- Sheet 2: Guru Mapel ---
+      const guruMapel = dataGuru.filter((g) => g.role === "guru mapel");
+      const sheet2Data = guruMapel.map((g) => ({
+        "Nama Lengkap": g.nama_lengkap || "",
+        Username: g.username || "",
+        Email: g.email || "",
+        "No WhatsApp": g.no_whatsapp || "",
+        "Jenis Kelamin": g.jenis_kelamin || "",
+        Role: g.role || "",
+        Password: DEFAULT_PASSWORD,
+      }));
+
+      // Buat workbook dan sheets
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Data Guru");
+
+      const ws1 = XLSX.utils.json_to_sheet(sheet1Data);
+      XLSX.utils.book_append_sheet(wb, ws1, "Walikelas & Pendamping");
+
+      const ws2 = XLSX.utils.json_to_sheet(sheet2Data);
+      XLSX.utils.book_append_sheet(wb, ws2, "Guru Mapel");
+
+      // Atur lebar kolom (opsional)
+      ws1["!cols"] = [
+        { wch: 25 },
+        { wch: 15 },
+        { wch: 20 },
+        { wch: 10 },
+        { wch: 15 },
+        { wch: 15 },
+      ];
+      ws2["!cols"] = [
+        { wch: 25 },
+        { wch: 15 },
+        { wch: 25 },
+        { wch: 15 },
+        { wch: 15 },
+        { wch: 15 },
+        { wch: 15 },
+      ];
+
       XLSX.writeFile(
         wb,
         namaFile("data-guru"),
@@ -615,7 +484,6 @@ export default function DataGuru() {
       const templateData = [
         {
           nama_lengkap: "Ahmad Subarjo, S.Pd",
-          username: "ahmadsubarjo",
           email: "ahmad@sekolah.sch.id",
           no_whatsapp: "081234567890",
           role: "guru_walikelas",
@@ -626,7 +494,6 @@ export default function DataGuru() {
       const ws = XLSX.utils.json_to_sheet(templateData);
       ws["!cols"] = [
         { wch: 25 },
-        { wch: 15 },
         { wch: 25 },
         { wch: 15 },
         { wch: 18 },
@@ -642,93 +509,53 @@ export default function DataGuru() {
     }
   };
 
+  // Daftar tingkat unik dari kelasList, untuk opsi filter
+  const daftarTingkat = [
+    ...new Set(kelasList.map((k) => String(k.tingkat || "")).filter(Boolean)),
+  ].sort();
+
   const filteredSiswa = dataGuru.filter((item) => {
     const q = searchQuery.toLowerCase();
     const matchesSearch =
       item.nama_lengkap?.toLowerCase().includes(q) ||
       item.username?.toLowerCase().includes(q) ||
       item.email?.toLowerCase().includes(q);
-    const kelasGuru = kelasByGuru[item.id];
+
+    const kelasGuru = getKelasGuru(item.id);
     const tingkatKelas = String(kelasGuru?.tingkat || "");
     const matchesTingkat =
       selectedTingkat === "semua" || tingkatKelas === selectedTingkat;
+
     return matchesSearch && matchesTingkat;
   });
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-5">
-      {/* Toolbar */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <ToolbarBtn variant="primary" onClick={OpenModalForm}>
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            >
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            Tambah Guru
-          </ToolbarBtn>
-          <ToolbarBtn onClick={handleDownloadTemplate}>
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            Template
-          </ToolbarBtn>
-          <ToolbarBtn onClick={openImport}>
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" y1="3" x2="12" y2="15" />
-            </svg>
-            Import
-          </ToolbarBtn>
-          <ToolbarBtn onClick={handleExportDefault}>
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            Export
-          </ToolbarBtn>
+      <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-slate-900 via-slate-700 to-slate-700 px-6 py-6 text-white shadow-[0_12px_30px_rgba(15,23,42,0.28)] sm:px-8 sm:py-7">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/5" />
+        <div className="relative z-10">
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-slate-200">
+            Data Utama
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+            Data Guru
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-100">Kelola data guru, walikelas, dan pendamping.</p>
         </div>
+      </div>
+
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <KelasToolbarButtons
+          onTambah={OpenModalForm}
+          onTemplate={handleDownloadTemplate}
+          onImport={openImport}
+          onExport={handleExportDefault}
+        />
 
         <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
           <div className="relative">
             <svg
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
               width="14"
               height="14"
               fill="none"
@@ -744,10 +571,11 @@ export default function DataGuru() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama, username, atau email guru..."
-              className="h-9 pl-8 pr-3 text-[13px] border border-gray-200 rounded-lg w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-900 transition"
+              className="pl-8 pr-3 py-2 text-[13px] border border-slate-200 rounded-lg w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-slate-100 focus:border-slate-500 transition"
             />
           </div>
-          <Select
+
+          <Select native
             value={selectedTingkat}
             onChange={(e) => setSelectedTingkat(e.target.value)}
             className="w-full sm:w-40"
@@ -762,12 +590,11 @@ export default function DataGuru() {
         </div>
       </div>
 
-      {/* Tabel */}
-      <div className="w-full bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+      <div className="w-full bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div className="w-full overflow-x-auto">
           <table className="w-full min-w-[760px] text-left border-collapse text-[13px]">
             <thead>
-              <tr className="bg-gray-50/80 border-b border-gray-200">
+              <tr className="bg-slate-50/80 border-b border-slate-200">
                 {[
                   "Nama Guru",
                   "Username",
@@ -780,7 +607,7 @@ export default function DataGuru() {
                   <th
                     key={h}
                     className={cn(
-                      "px-5 py-3.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider",
+                      "px-5 py-3.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider",
                       h === "Aksi" && "text-center",
                     )}
                   >
@@ -789,15 +616,15 @@ export default function DataGuru() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {loadData ? (
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-6 py-10 text-center text-gray-400"
+                    className="px-6 py-10 text-center text-slate-400"
                   >
                     <div className="flex items-center justify-center gap-2">
-                      <div className="w-4 h-4 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+                      <div className="w-4 h-4 border-2 border-slate-300 border-t-transparent rounded-full animate-spin" />
                       <span className="text-[13px]">Mengambil data...</span>
                     </div>
                   </td>
@@ -806,59 +633,67 @@ export default function DataGuru() {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-6 py-12 text-center text-gray-400"
+                    className="px-6 py-12 text-center text-slate-400"
                   >
                     <div className="text-2xl mb-2">📁</div>
-                    <p className="font-medium text-gray-500 text-sm">
+                    <p className="font-medium text-slate-500 text-sm">
                       Data tidak ditemukan
                     </p>
-                    <p className="text-xs text-gray-400 mt-0.5">
+                    <p className="text-xs text-slate-400 mt-0.5">
                       Coba ubah filter atau tambah guru baru
                     </p>
                   </td>
                 </tr>
               ) : (
                 filteredSiswa.map((item) => {
-                  const kelasGuru = kelasByGuru[item.id];
+                  const kelasGuru = getKelasGuru(item.id);
                   return (
                     <tr
                       key={item.id}
-                      className="hover:bg-gray-50 transition-colors"
+                      className="hover:bg-slate-50/30 transition-colors group"
                     >
-                      <td className="px-5 py-3.5 text-gray-600">
+                      <td className="px-5 py-3.5 text-slate-600">
                         <div className="flex items-center gap-2">
                           <Avatar name={item.nama_lengkap || "?"} size="sm" />
-                          <strong className="text-gray-900">
+                          <strong>
                             {item.nama_lengkap || (
-                              <span className="text-gray-400 italic font-normal">
+                              <span className="text-slate-400 italic font-normal">
                                 Belum ditetapkan
                               </span>
                             )}
                           </strong>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-gray-600">
+
+                      <td className="px-5 py-3.5 text-slate-600">
                         {item.username || "-"}
                       </td>
-                      <td className="px-5 py-3.5 text-gray-600">
+
+                      <td className="px-5 py-3.5 text-slate-600">
                         {item.role || "-"}
                       </td>
-                      <td className="px-5 py-3.5 text-gray-600">
+
+                      <td className="px-5 py-3.5 text-slate-600">
                         {kelasGuru
                           ? `${kelasGuru.nama_kelas} (${kelasGuru.walikelas_id === item.id ? "Wali" : "Pendamping"})`
                           : "Bukan Wali/Pendamping"}
                       </td>
-                      <td className="px-5 py-3.5 text-gray-600">
+
+                      <td className="px-5 py-3.5 text-slate-600">
                         {item.email || "-"}
                       </td>
-                      <td className="px-5 py-3.5 text-gray-600">
+
+                      <td className="px-5 py-3.5 text-slate-600">
                         {item.no_whatsapp || "-"}
                       </td>
+
                       <td className="px-4 py-3.5">
                         <div className="flex items-center justify-center gap-0.5">
-                          <IconBtn
+                          <ActionIconBtn
                             onClick={() => openDetail(item)}
                             title="Lihat Detail"
+                            color="blue"
+                            label="Detail"
                           >
                             <svg
                               width="14"
@@ -872,10 +707,12 @@ export default function DataGuru() {
                               <polyline points="15 3 21 3 21 9" />
                               <line x1="10" y1="14" x2="21" y2="3" />
                             </svg>
-                          </IconBtn>
-                          <IconBtn
+                          </ActionIconBtn>
+                          <ActionIconBtn
                             onClick={() => setMasukTarget(item)}
                             title="Masuk sebagai (login-as)"
+                            color="blue"
+                            label="Masuk"
                           >
                             <svg
                               width="14"
@@ -889,11 +726,13 @@ export default function DataGuru() {
                               <polyline points="10 17 15 12 10 7" />
                               <line x1="15" y1="12" x2="3" y2="12" />
                             </svg>
-                          </IconBtn>
-                          <div className="w-px h-4 bg-gray-200 mx-0.5" />
-                          <IconBtn
+                          </ActionIconBtn>
+                          <div className="w-px h-4 bg-slate-200 mx-0.5" />
+                          <ActionIconBtn
                             onClick={() => handleEdit(item)}
                             title="Edit"
+                            color="amber"
+                            label="Edit"
                           >
                             <svg
                               width="14"
@@ -906,10 +745,12 @@ export default function DataGuru() {
                               <path d="m11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                             </svg>
-                          </IconBtn>
-                          <IconBtn
+                          </ActionIconBtn>
+                          <ActionIconBtn
                             onClick={() => openDelete(item)}
                             title="Hapus"
+                            color="red"
+                            label="Hapus"
                           >
                             <svg
                               width="14"
@@ -922,7 +763,7 @@ export default function DataGuru() {
                               <polyline points="3 6 5 6 21 6" />
                               <path d="m19 6-.867 12.142A2 2 0 0 1 16.138 20H7.862a2 2 0 0 1-1.995-1.858L5 6m5 0V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2" />
                             </svg>
-                          </IconBtn>
+                          </ActionIconBtn>
                         </div>
                       </td>
                     </tr>
@@ -933,12 +774,150 @@ export default function DataGuru() {
           </table>
         </div>
 
-        <div className="bg-gray-50/50 border-t border-gray-100 px-5 py-3 text-[12px] text-gray-500 flex justify-between items-center">
+        <Modal
+          isOpen={openModal}
+          title={
+            modalMode === "hapus"
+              ? "Hapus Guru"
+              : modalMode === "import"
+                ? "Import Data Guru"
+                : modalMode === "edit"
+                  ? "Edit Data Guru"
+                  : "Tambah Guru"
+          }
+          onClose={handleCloseModal}
+        >
+          {modalMode === "hapus" ? (
+            <ConfirmDeleteModal
+              kelas={deleteTarget}
+              onConfirm={handleDelete}
+              onCancel={handleCloseModal}
+            />
+          ) : modalMode === "import" ? (
+            <ImportModal onClose={handleCloseModal} onImport={handleImport} />
+          ) : (
+            <FormMentahan onSubmit={handlSubmit}>
+              <Field label="Nama Lengkap">
+                <Input
+                  name="nama_siswa"
+                  value={form.nama_siswa}
+                  onChange={handleChange}
+                  required
+                />
+              </Field>
+
+              {/* Username hanya ditampilkan saat edit. Saat tambah, digenerate otomatis di belakang layar. */}
+              {modalMode === "edit" && (
+                <Field label="Username">
+                  <Input
+                    name="username"
+                    value={form.username}
+                    onChange={handleChange}
+                    disabled
+                  />
+                </Field>
+              )}
+
+              <Field label="Email">
+                <Input
+                  type="email"
+                  name="email"
+                  value={form.email}
+                  onChange={handleChange}
+                />
+              </Field>
+              <Field label="No WhatsApp">
+                <Input
+                  name="no_whatsapp"
+                  value={form.no_whatsapp}
+                  onChange={handleChange}
+                />
+              </Field>
+              <Field label="Role">
+                <Select
+                  name="role"
+                  value={form.role}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="">Pilih Role</option>
+                  <option value="guru walikelas">Guru Wali Kelas</option>
+                  <option value="guru pendamping">Guru Pendamping</option>
+                  <option value="guru mapel">Guru Mapel</option>
+                  <option value="admin">Admin</option>
+                  <option value="ict">ICT</option>
+                </Select>
+              </Field>
+              <Field label="Kelas Pengampu">
+                <Select
+                  name="kelas_id"
+                  value={form.kelas_id}
+                  onChange={handleChange}
+                >
+                  <option value="">
+                    Pilih Kelas (Kosongkan jika bukan wali/pendamping)
+                  </option>
+                  {kelasList.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.nama_kelas || `Tingkat ${k.tingkat}`}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Jenis Kelamin">
+                <Select
+                  name="jenis_kelamin"
+                  value={form.jenis_kelamin}
+                  onChange={handleChange}
+                >
+                  <option value="">Pilih Jenis Kelamin</option>
+                  <option value="L">Laki-Laki</option>
+                  <option value="P">Perempuan</option>
+                </Select>
+              </Field>
+
+              {modalMode === "tambah" && (
+                <p className="text-xs text-slate-400 -mt-2">
+                  Username akan dibuat otomatis dan password default adalah{" "}
+                  <strong>{DEFAULT_PASSWORD}</strong>.
+                </p>
+              )}
+
+              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 mt-4">
+                <button
+                  type="button"
+                  onClick={handleCloseModal}
+                  disabled={loading}
+                  className="px-4 py-2 text-[13px] font-medium text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="px-4 py-2 text-[13px] font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg flex items-center gap-2 transition shadow-sm disabled:bg-slate-500"
+                >
+                  {loading ? "Menyimpan..." : "Simpan"}
+                </button>
+              </div>
+            </FormMentahan>
+          )}
+        </Modal>
+
+        {detailTarget && (
+          <DetailSiswaModal
+            item={detailTarget}
+            kelasGuru={getKelasGuru(detailTarget.id)}
+            onClose={closeDetail}
+            onEditSiswa={handleEdit}
+            onDeleteSiswa={openDelete}
+          />
+        )}
+
+        <div className="bg-slate-50/50 border-t border-slate-100 px-5 py-3 text-[12px] text-slate-500 flex justify-between items-center">
           <span>
-            Menampilkan{" "}
-            <strong className="text-gray-900">{filteredSiswa.length}</strong>{" "}
-            dari <strong className="text-gray-900">{dataGuru.length}</strong>{" "}
-            Guru
+            Menampilkan <strong>{filteredSiswa.length}</strong> dari{" "}
+            <strong>{dataGuru.length}</strong> Guru
           </span>
           {(selectedTingkat !== "semua" || searchQuery) && (
             <button
@@ -946,7 +925,7 @@ export default function DataGuru() {
                 setSelectedTingkat("semua");
                 setSearchQuery("");
               }}
-              className="text-[12px] text-gray-700 hover:text-black font-medium transition"
+              className="text-[12px] text-slate-700 hover:text-slate-800 transition"
             >
               Reset filter
             </button>
@@ -954,206 +933,62 @@ export default function DataGuru() {
         </div>
       </div>
 
-      {/* Modal Utama */}
-      <Modal
-        isOpen={openModal}
-        title={
-          modalMode === "hapus"
-            ? "Hapus Guru"
-            : modalMode === "import"
-              ? "Import Data Guru"
-              : modalMode === "edit"
-                ? "Edit Data Guru"
-                : "Tambah Guru"
-        }
-        onClose={handleCloseModal}
-      >
-        {modalMode === "hapus" ? (
-          <ConfirmDeleteModal
-            item={deleteTarget}
-            onConfirm={handleDelete}
-            onCancel={handleCloseModal}
-            loading={loading}
-          />
-        ) : modalMode === "import" ? (
-          <ImportModal
-            onImport={handleImport}
-            onClose={handleCloseModal}
-            loading={loading}
-          />
-        ) : (
-          <form onSubmit={handlSubmit} className="space-y-3.5">
-            <Field label="Nama Lengkap">
-              <Input
-                name="nama_siswa"
-                value={form.nama_siswa}
-                onChange={handleChange}
-                required
-              />
-            </Field>
-            <Field label="Username">
-              <Input
-                name="username"
-                value={form.username}
-                onChange={handleChange}
-                placeholder="Opsional (Otomatis jika kosong)"
-              />
-            </Field>
-            <Field label="Email">
-              <Input
-                type="email"
-                name="email"
-                value={form.email}
-                onChange={handleChange}
-              />
-            </Field>
-            <Field label="No WhatsApp">
-              <Input
-                name="no_whatsapp"
-                value={form.no_whatsapp}
-                onChange={handleChange}
-              />
-            </Field>
-            <Field label="Role">
-              <SelectCustom
-                name="role"
-                value={form.role}
-                onChange={handleChange}
-                required
-                className={"h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800"}
-              >
-                <option value="">Pilih Role</option>
-                <option value="guru walikelas">Guru Wali Kelas</option>
-                <option value="guru pendamping">Guru Pendamping</option>
-                <option value="guru mapel">Guru Mapel</option>
-                <option value="admin">Admin</option>
-                <option value="ict">ICT</option>
-              </SelectCustom>
-            </Field>
-            <Field label="Kelas Pengampu">
-              <SelectCustom
-                name="kelas_id"
-                value={form.kelas_id}
-                onChange={handleChange}
-                className={"h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800"}
-              >
-                <option value="">
-                  Pilih Kelas (Kosongkan jika bukan wali/pendamping)
-                </option>
-                {kelasList.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.nama_kelas || `Tingkat ${k.tingkat}`}
-                  </option>
-                ))}
-              </SelectCustom>
-            </Field>
-            <Field label="Jenis Kelamin">
-              <SelectCustom
-                name="jenis_kelamin"
-                value={form.jenis_kelamin}
-                onChange={handleChange}
-                className={"h-9 w-full rounded-lg border border-gray-200 bg-white px-3 text-[13px] text-gray-800"}
-              >
-                <option value="">Pilih Jenis Kelamin</option>
-                <option value="L">Laki-Laki</option>
-                <option value="P">Perempuan</option>
-              </SelectCustom>
-            </Field>
-            {modalMode === "tambah" && (
-              <Field label="Password">
-                <Input
-                  type="password"
-                  name="password"
-                  value={form.password}
-                  onChange={handleChange}
-                  placeholder="Minimal 8 karakter"
-                  required
-                />
-              </Field>
-            )}
-            <div className="flex justify-end gap-2 pt-4 border-t border-gray-100 mt-4">
-              <button
-                type="button"
-                onClick={handleCloseModal}
-                disabled={loading}
-                className="px-4 py-2 text-[13px] font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition disabled:opacity-50"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={loading}
-                className="px-4 py-2 text-[13px] font-semibold text-white bg-gray-900 hover:bg-black rounded-lg flex items-center gap-2 transition shadow-sm disabled:bg-gray-400"
-              >
-                {loading ? "Menyimpan..." : "Simpan"}
-              </button>
-            </div>
-          </form>
-        )}
-      </Modal>
-
-      {/* Modal Detail */}
-      {detailTarget && (
-        <Modal
-          isOpen={!!detailTarget}
-          title="Detail Guru"
-          onClose={closeDetail}
-        >
-          <div className="space-y-3 text-[13px] text-gray-600">
-            <div>
-              <span className="text-gray-400">Nama Lengkap:</span>{" "}
-              <strong className="text-gray-900">
-                {detailTarget.nama_lengkap || "-"}
-              </strong>
-            </div>
-            <div>
-              <span className="text-gray-400">Username:</span>{" "}
-              {detailTarget.username || "-"}
-            </div>
-            <div>
-              <span className="text-gray-400">Role:</span>{" "}
-              {detailTarget.role || "-"}
-            </div>
-            <div>
-              <span className="text-gray-400">Kelas Diampu:</span>{" "}
-              {(() => {
-                const kg = kelasByGuru[detailTarget.id];
-                return kg
-                  ? `${kg.nama_kelas} (${kg.walikelas_id === detailTarget.id ? "Wali Kelas" : "Pendamping Kelas"})`
-                  : "Bukan Wali/Pendamping Kelas";
-              })()}
-            </div>
-            <div>
-              <span className="text-gray-400">Email:</span>{" "}
-              {detailTarget.email || "-"}
-            </div>
-            <div>
-              <span className="text-gray-400">No WhatsApp:</span>{" "}
-              {detailTarget.no_whatsapp || "-"}
-            </div>
-            <div className="flex justify-end gap-2 pt-4 border-t border-gray-100">
-              <button
-                onClick={() => handleEdit(detailTarget)}
-                className="px-3 py-1.5 bg-gray-900 hover:bg-black text-white rounded-lg text-xs font-semibold transition-colors"
-              >
-                Edit
-              </button>
-              <button
-                onClick={() => openDelete(detailTarget)}
-                className="px-3 py-1.5 bg-gray-900 hover:bg-black text-white rounded-lg text-xs font-semibold transition-colors"
-              >
-                Hapus
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
-
       <MasukSebagaiModal
         open={Boolean(masukTarget)}
         target={masukTarget}
         onClose={() => setMasukTarget(null)}
       />
     </div>
+  );
+}
+
+function DetailSiswaModal({
+  item,
+  kelasGuru,
+  onClose,
+  onEditSiswa,
+  onDeleteSiswa,
+}) {
+  if (!item) return null;
+  return (
+    <Modal isOpen={!!item} title="Detail Guru" onClose={onClose}>
+      <div className="space-y-4 text-sm text-slate-600">
+        <div>
+          <strong>Nama Lengkap:</strong> {item.nama_lengkap || "-"}
+        </div>
+        <div>
+          <strong>Username:</strong> {item.username || "-"}
+        </div>
+        <div>
+          <strong>Role:</strong> {item.role || "-"}
+        </div>
+        <div>
+          <strong>Kelas Diampu:</strong>{" "}
+          {kelasGuru
+            ? `${kelasGuru.nama_kelas} (${kelasGuru.walikelas_id === item.id ? "Wali Kelas" : "Pendamping Kelas"})`
+            : "Bukan Wali/Pendamping Kelas"}
+        </div>
+        <div>
+          <strong>Email:</strong> {item.email || "-"}
+        </div>
+        <div>
+          <strong>No WhatsApp:</strong> {item.no_whatsapp || "-"}
+        </div>
+        <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
+          <button
+            onClick={() => onEditSiswa(item)}
+            className="px-3 py-1.5 bg-amber-500 text-white rounded-lg text-xs font-medium"
+          >
+            Edit
+          </button>
+          <button
+            onClick={() => onDeleteSiswa(item)}
+            className="px-3 py-1.5 bg-red-600 text-white rounded-lg text-xs font-medium"
+          >
+            Hapus
+          </button>
+        </div>
+      </div>
+    </Modal>
   );
 }

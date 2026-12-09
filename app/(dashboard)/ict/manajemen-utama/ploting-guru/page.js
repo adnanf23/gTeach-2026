@@ -3,18 +3,23 @@
 import { db } from "@/lib/db";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+// Sesuaikan path import berikut dengan lokasi file pocketbase client di project-mu
 import { isAuthenticated, getCurrentUser } from "@/lib/pocketbase";
-import {
-  getIctPlotingGuru,
-  getIctNilaiHarianIdsByLingkup,
-  getIctPlotingGuruUsage,
-} from "@/actions/ict-ploting-guru.action";
 import Select from "@/components/atoms/select/component";
 
-/* ═══════════════════════════════════════════════════════════════
-   KONSTANTA & HELPER
-   ═══════════════════════════════════════════════════════════════ */
+// Role user yang dianggap "guru" dan bisa diploting mengajar mapel/kelas.
+// Admin & ICT sengaja tidak dimasukkan karena mereka bukan pengajar.
+const GURU_ROLES = ["guru walikelas", "guru pendamping", "guru mapel"];
 
+// =========================================================
+// Helper
+// =========================================================
+// Kelas mana saja yang "berhak" untuk sebuah mapel: kelas dengan tingkat
+// yang ada di mapel.target_tingkat, ATAU kelas yang ditandai secara spesifik
+// di mapel.spesifik_kelas_id. Inilah sumber kebenaran, bukan input manual.
+// Aturan: kalau spesifik_kelas_id TERISI, target_tingkat diabaikan sepenuhnya
+// (mapel hanya berlaku utk kelas yg tercantum). Kalau KOSONG, berlaku untuk
+// semua kelas yang tingkatnya cocok target_tingkat.
 function eligibleKelasForMapel(mapel, kelasList) {
   if (!mapel) return [];
   const specificIds = mapel.spesifik_kelas_id || [];
@@ -37,8 +42,21 @@ function mapelSubtitle(mapel) {
   return "";
 }
 
-function avatarStyle() {
-  return "bg-gray-900 text-white";
+// Warna avatar guru: konsisten per guru (di-hash dari id)
+const AVATAR_STYLES = [
+  "bg-slate-100 text-slate-800",
+  "bg-slate-100 text-slate-800",
+  "bg-emerald-100 text-emerald-700",
+  "bg-amber-100 text-amber-700",
+  "bg-rose-100 text-rose-700",
+  "bg-slate-100 text-slate-800",
+  "bg-slate-100 text-slate-800",
+];
+
+function avatarStyle(id = "") {
+  let h = 0;
+  for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return AVATAR_STYLES[h % AVATAR_STYLES.length];
 }
 
 function initials(name = "") {
@@ -48,12 +66,11 @@ function initials(name = "") {
 }
 
 const fieldClass =
-  "h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 shadow-sm transition focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10";
+  "h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 shadow-sm transition focus:border-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-700/20";
 
-/* ═══════════════════════════════════════════════════════════════
-   IKON
-   ═══════════════════════════════════════════════════════════════ */
-
+// =========================================================
+// Ikon (inline SVG, tanpa dependency tambahan)
+// =========================================================
 const ICON_PATHS = {
   search: (
     <>
@@ -129,10 +146,9 @@ function Spinner({ className = "h-4 w-4" }) {
   );
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   TOAST — hitam monokrom
-   ═══════════════════════════════════════════════════════════════ */
-
+// =========================================================
+// Popup notifikasi (toast)
+// =========================================================
 function Toast({ toast, onClose }) {
   useEffect(() => {
     if (!toast) return;
@@ -141,22 +157,24 @@ function Toast({ toast, onClose }) {
   }, [toast, onClose]);
 
   if (!toast) return null;
+  const isSuccess = toast.type === "success";
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
       <div
         role="alert"
-        className="pointer-events-auto flex w-full max-w-sm animate-[toast-in_0.25s_ease-out] items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl shadow-slate-900/10 motion-reduce:animate-none"
+        className="pointer-events-auto flex w-full max-w-sm animate-[toast-in_0.25s_ease-out] items-start gap-3 rounded-3xl bg-white p-3.5 shadow-xl shadow-slate-900/10 motion-reduce:animate-none"
       >
-        <span className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-gray-900 text-white">
-          <Icon
-            name={toast.type === "success" ? "check" : "alert"}
-            className="h-3.5 w-3.5"
-          />
+        <span
+          className={`mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-white ${
+            isSuccess ? "bg-emerald-500" : "bg-rose-500"
+          }`}
+        >
+          <Icon name={isSuccess ? "check" : "alert"} className="h-3.5 w-3.5" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-slate-900">
-            {toast.type === "success" ? "Berhasil" : "Terjadi masalah"}
+            {isSuccess ? "Berhasil" : "Terjadi masalah"}
           </p>
           <p className="mt-0.5 text-sm text-slate-500">{toast.text}</p>
         </div>
@@ -174,13 +192,10 @@ function Toast({ toast, onClose }) {
 
 const emptyForm = { guruId: "", mapelId: "" };
 
-/* ═══════════════════════════════════════════════════════════════
-   MAIN PAGE
-   ═══════════════════════════════════════════════════════════════ */
-
-export default function PlotingGuruPage() {
+export default function PlotingGuruPageAdmin() {
   const router = useRouter();
 
+  // ---------------- Auth ----------------
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [user, setUser] = useState(null);
 
@@ -195,12 +210,11 @@ export default function PlotingGuruPage() {
 
   const canManage = user && (user.role === "admin" || user.role === "ict");
 
+  // ---------------- Data master ----------------
   const [guruList, setGuruList] = useState([]);
   const [mapelList, setMapelList] = useState([]);
   const [kelasList, setKelasList] = useState([]);
   const [plotingList, setPlotingList] = useState([]);
-  const [outOfSyncIds, setOutOfSyncIds] = useState(() => new Set());
-  const [guruTerplotingCount, setGuruTerplotingCount] = useState(0);
   const [loadingData, setLoadingData] = useState(true);
   const [message, setMessage] = useState(null);
   const closeToast = useCallback(() => setMessage(null), []);
@@ -208,20 +222,20 @@ export default function PlotingGuruPage() {
   const loadAll = useCallback(async () => {
     setLoadingData(true);
     try {
-      const result = await getIctPlotingGuru();
-      if (result.error) {
-        setMessage({
-          type: "error",
-          text: "Gagal memuat data. Silakan muat ulang halaman.",
-        });
-        return;
-      }
-      setGuruList(result.guruList);
-      setMapelList(result.mapelList);
-      setKelasList(result.kelasList);
-      setPlotingList(result.plotingList);
-      setOutOfSyncIds(new Set(result.outOfSyncIds));
-      setGuruTerplotingCount(result.guruTerplotingCount);
+      const [guru, mapel, kelas, ploting] = await Promise.all([
+        db.getFullList("users", {
+          filter: GURU_ROLES.map((r) => `role="${r}"`).join(" || "),
+          sort: "nama_lengkap",
+          requestKey: null,
+        }),
+        db.getFullList("mata_pelajaran", { sort: "nama_mapel", requestKey: null }),
+        db.getFullList("kelas", { sort: "nama_kelas", requestKey: null }),
+        db.getFullList("ploting_guru", { requestKey: null }),
+      ]);
+      setGuruList(guru);
+      setMapelList(mapel);
+      setKelasList(kelas);
+      setPlotingList(ploting);
     } catch (e) {
       setMessage({
         type: "error",
@@ -237,6 +251,7 @@ export default function PlotingGuruPage() {
     loadAll();
   }, [user, loadAll]);
 
+  // Lookup cepat by id
   const guruById = useMemo(
     () => Object.fromEntries(guruList.map((g) => [g.id, g])),
     [guruList],
@@ -250,6 +265,9 @@ export default function PlotingGuruPage() {
     [kelasList],
   );
 
+  // ---------------- Sorted list ----------------
+  // Satu baris ploting_guru = satu kombinasi guru + mapel, dengan kelas_id
+  // berupa array (multi-select). Tampilannya dikelompokkan per guru.
   const sortedPloting = useMemo(() => {
     return [...plotingList].sort((a, b) => {
       const na = guruById[a.guru_id]?.nama_lengkap || "";
@@ -262,6 +280,32 @@ export default function PlotingGuruPage() {
     });
   }, [plotingList, guruById, mapelById]);
 
+  // Ploting yang kelas tersimpannya sudah beda dengan kelas yang seharusnya
+  // berlaku sekarang (mis. target_tingkat mapel berubah setelah ploting dibuat).
+  const outOfSyncIds = useMemo(() => {
+    const set = new Set();
+    for (const r of plotingList) {
+      const current = eligibleKelasForMapel(
+        mapelById[r.mapel_id],
+        kelasList,
+      ).map((k) => k.id);
+      const saved = r.kelas_id || [];
+      if (
+        saved.length !== current.length ||
+        saved.some((kid) => !current.includes(kid))
+      ) {
+        set.add(r.id);
+      }
+    }
+    return set;
+  }, [plotingList, mapelById, kelasList]);
+
+  const guruTerplotingCount = useMemo(
+    () => new Set(plotingList.map((r) => r.guru_id)).size,
+    [plotingList],
+  );
+
+  // ---------------- Pencarian ----------------
   const [search, setSearch] = useState("");
   const filteredPloting = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -280,6 +324,7 @@ export default function PlotingGuruPage() {
     });
   }, [sortedPloting, search, guruById, mapelById, kelasById]);
 
+  // Kelompokkan per guru untuk tampilan
   const groups = useMemo(() => {
     const map = new Map();
     for (const r of filteredPloting) {
@@ -292,10 +337,9 @@ export default function PlotingGuruPage() {
     return [...map.values()];
   }, [filteredPloting, guruById]);
 
-  /* ── Form modal ─────────────────────────────────────────────── */
-
+  // ---------------- Form modal (create / edit) ----------------
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingRecord, setEditingRecord] = useState(null);
+  const [editingRecord, setEditingRecord] = useState(null); // record ploting_guru asal saat mode edit
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -310,6 +354,8 @@ export default function PlotingGuruPage() {
     [eligibleKelas],
   );
 
+  // Kelas yang sudah tersimpan di record yang sedang diedit (buat preview
+  // "tetap" vs "baru ditambah" vs "akan dilepas" ketika mapel/guru berubah).
   const originalKelasIds = useMemo(
     () => new Set(editingRecord?.kelas_id || []),
     [editingRecord],
@@ -340,6 +386,7 @@ export default function PlotingGuruPage() {
     setModalOpen(false);
   }
 
+  // Tutup modal dengan tombol Escape
   useEffect(() => {
     if (!modalOpen) return;
     function onKey(e) {
@@ -368,6 +415,7 @@ export default function PlotingGuruPage() {
       return;
     }
 
+    // Cegah duplikat: satu guru + satu mapel cuma boleh punya 1 record ploting.
     const duplikat = plotingList.find(
       (r) =>
         r.guru_id === form.guruId &&
@@ -386,16 +434,23 @@ export default function PlotingGuruPage() {
       const eligibleIds = eligible.map((k) => k.id);
 
       if (editingRecord) {
+        // Kalau guru atau mapel diganti (bukan sekadar sinkron ulang kelas),
+        // cek dulu apakah ploting lama ini sudah punya Lingkup Materi / Nilai
+        // Ujian. Kalau ada, JANGAN diubah diam-diam -- academic data bisa jadi
+        // tidak nyambung lagi. Arahkan user hapus dulu lewat tombol "Hapus".
         const guruOrMapelBerubah =
           editingRecord.guru_id !== form.guruId ||
           editingRecord.mapel_id !== form.mapelId;
 
         if (guruOrMapelBerubah) {
-          const usage = await getIctPlotingGuruUsage(editingRecord.id);
-          if (usage.error) throw new Error(usage.error);
-          if (usage.lingkupCount > 0 || usage.nilaiUjianCount > 0) {
+          const plotingFilter = `ploting_guru_id="${editingRecord.id}"`;
+          const [lingkup, nilaiUjian] = await Promise.all([
+            db.getFullList("lingkup_materi", { filter: plotingFilter, requestKey: null }),
+            db.getFullList("nilai_ujian", { filter: plotingFilter, requestKey: null }),
+          ]);
+          if (lingkup.length > 0 || nilaiUjian.length > 0) {
             setFormError(
-              `Tidak bisa mengganti guru/mapel di sini karena masih ada ${usage.lingkupCount} lingkup materi dan ${usage.nilaiUjianCount} nilai ujian terkait ploting ini. Hapus dulu ploting ini lewat tombol "Hapus" di daftar, lalu buat ploting baru.`,
+              `Tidak bisa mengganti guru/mapel di sini karena masih ada ${lingkup.length} lingkup materi dan ${nilaiUjian.length} nilai ujian terkait ploting ini. Hapus dulu ploting ini lewat tombol "Hapus" di daftar (akan menampilkan ringkasan data yang ikut terhapus), lalu buat ploting baru.`,
             );
             setSaving(false);
             return;
@@ -437,30 +492,47 @@ export default function PlotingGuruPage() {
     }
   }
 
-  /* ── Hapus ──────────────────────────────────────────────────── */
-
+  // ---------------- Hapus record ----------------
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  const [deleteImpact, setDeleteImpact] = useState(null);
+  // Ringkasan data terkait (lingkup materi / nilai) yang akan ikut terhapus
+  const [deleteImpact, setDeleteImpact] = useState(null); // { id, loading, error, lingkupIds, nilaiUjianIds, nilaiHarianCount, lingkupCount, nilaiUjianCount }
 
+  // Sebelum menghapus, cek dulu apakah ploting ini masih dipakai oleh Lingkup
+  // Materi / Nilai Ujian / Nilai Harian. PocketBase menolak (400) menghapus
+  // record yang masih direferensikan oleh relasi WAJIB di collection lain,
+  // jadi kita perlu bersihkan turunannya dulu sebelum menghapus ploting_guru-nya.
   async function prepareDeleteRecord(record) {
     setConfirmDeleteId(record.id);
     setDeleteImpact({ id: record.id, loading: true });
     try {
-      const usage = await getIctPlotingGuruUsage(record.id);
-      if (usage.error) {
-        setDeleteImpact({ id: record.id, loading: false, error: true });
-        return;
+      const plotingFilter = `ploting_guru_id="${record.id}"`;
+
+      const [lingkup, nilaiUjian] = await Promise.all([
+        db.getFullList("lingkup_materi", { filter: plotingFilter, requestKey: null }),
+        db.getFullList("nilai_ujian", { filter: plotingFilter, requestKey: null }),
+      ]);
+
+      let nilaiHarianCount = 0;
+      if (lingkup.length > 0) {
+        const lingkupFilter = lingkup
+          .map((l) => `lingkup_materi_id="${l.id}"`)
+          .join(" || ");
+        const nilaiHarian = await db.getFullList("nilai_harian", {
+          filter: lingkupFilter,
+          requestKey: null,
+        });
+        nilaiHarianCount = nilaiHarian.length;
       }
 
       setDeleteImpact({
         id: record.id,
         loading: false,
-        lingkupIds: usage.lingkupIds,
-        nilaiUjianIds: usage.nilaiUjianIds,
-        lingkupCount: usage.lingkupCount,
-        nilaiUjianCount: usage.nilaiUjianCount,
-        nilaiHarianCount: usage.nilaiHarianCount,
+        lingkupIds: lingkup.map((l) => l.id),
+        nilaiUjianIds: nilaiUjian.map((n) => n.id),
+        lingkupCount: lingkup.length,
+        nilaiUjianCount: nilaiUjian.length,
+        nilaiHarianCount,
       });
     } catch (e) {
       setDeleteImpact({ id: record.id, loading: false, error: true });
@@ -474,14 +546,19 @@ export default function PlotingGuruPage() {
         deleteImpact && deleteImpact.id === record.id ? deleteImpact : null;
 
       if (impact && !impact.error) {
+        // Urutan hapus wajib dari yang paling "bawah" dulu:
+        // nilai harian -> lingkup materi -> nilai ujian -> ploting guru.
         if (impact.lingkupIds.length > 0) {
-          const nilaiHarian = await getIctNilaiHarianIdsByLingkup(
-            impact.lingkupIds,
-          );
-          if (nilaiHarian.error) throw new Error(nilaiHarian.error);
+          const lingkupFilter = impact.lingkupIds
+            .map((id) => `lingkup_materi_id="${id}"`)
+            .join(" || ");
+          const nilaiHarian = await db.getFullList("nilai_harian", {
+            filter: lingkupFilter,
+            requestKey: null,
+          });
           await Promise.all(
-            nilaiHarian.ids.map((id) =>
-              db.remove("nilai_harian", id, { requestKey: null }),
+            nilaiHarian.map((n) =>
+              db.remove("nilai_harian", n.id, { requestKey: null }),
             ),
           );
           await Promise.all(
@@ -514,8 +591,9 @@ export default function PlotingGuruPage() {
     }
   }
 
-  /* ── Sinkron kelas ──────────────────────────────────────────── */
-
+  // ---------------- Sinkron cepat (tanpa ganti guru/mapel) ----------------
+  // Kalau target_tingkat / spesifik_kelas_id di mapel berubah setelah ploting
+  // dibuat, tombol ini menyamakan ulang kelas_id tanpa perlu buka modal edit.
   const [syncingId, setSyncingId] = useState(null);
   async function handleSyncKelas(record) {
     const mapel = mapelById[record.mapel_id];
@@ -535,13 +613,14 @@ export default function PlotingGuruPage() {
     }
   }
 
-  /* ── Render ─────────────────────────────────────────────────── */
-
+  // =========================================================
+  // Render
+  // =========================================================
   if (checkingAuth) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <div className="flex items-center gap-3 text-sm text-slate-500">
-          <Spinner className="h-5 w-5 text-gray-900" />
+          <Spinner className="h-5 w-5 text-slate-900" />
           Memuat...
         </div>
       </div>
@@ -563,7 +642,7 @@ export default function PlotingGuruPage() {
     {
       label: "Perlu sinkron",
       value: outOfSyncIds.size,
-      tone: outOfSyncIds.size > 0 ? "text-slate-900" : "text-slate-900",
+      tone: outOfSyncIds.size > 0 ? "text-amber-600" : "text-slate-900",
     },
   ];
 
@@ -577,8 +656,21 @@ export default function PlotingGuruPage() {
       <Toast toast={message} onClose={closeToast} />
 
       <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:py-8">
+      <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-slate-900 via-slate-700 to-slate-700 px-6 py-6 text-white shadow-[0_12px_30px_rgba(15,23,42,0.28)] sm:px-8 sm:py-7">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/5" />
+        <div className="relative z-10">
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-slate-200">
+            Manajemen
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+            Ploting Guru
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-100">Atur penempatan guru ke kelas dan mata pelajaran.</p>
+        </div>
+      </div>
+
         {/* Ringkasan */}
-        <div className="grid grid-cols-1 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="grid grid-cols-1 divide-y divide-slate-100 overflow-hidden rounded-3xl bg-white shadow-[0_4px_14px_rgba(15,23,42,0.08)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {stats.map((s) => (
             <div key={s.label} className="px-4 py-3.5 sm:px-5">
               <p className="text-xs text-slate-500">{s.label}</p>
@@ -629,7 +721,7 @@ export default function PlotingGuruPage() {
           {canManage && (
             <button
               onClick={openCreateModal}
-              className="ml-auto inline-flex h-10 flex-shrink-0 items-center gap-1.5 rounded-xl bg-gray-900 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-black focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 active:scale-[0.98]"
+              className="ml-auto inline-flex h-10 flex-shrink-0 items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-sm font-medium text-white shadow-sm shadow-slate-900/20 transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-700 focus-visible:ring-offset-2 active:scale-[0.98]"
             >
               <Icon name="plus" />
               Tambah ploting
@@ -637,13 +729,13 @@ export default function PlotingGuruPage() {
           )}
         </div>
 
-        {/* Daftar */}
+        {/* Daftar ploting, dikelompokkan per guru */}
         {loadingData ? (
           <div className="space-y-3">
             {Array.from({ length: 3 }).map((_, i) => (
               <div
                 key={i}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                className="overflow-hidden rounded-3xl bg-white shadow-[0_4px_14px_rgba(15,23,42,0.08)]"
               >
                 <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
                   <div className="h-9 w-9 animate-pulse rounded-full bg-slate-100" />
@@ -679,7 +771,7 @@ export default function PlotingGuruPage() {
             {!search && canManage && (
               <button
                 onClick={openCreateModal}
-                className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-xl bg-gray-900 px-4 text-sm font-medium text-white transition hover:bg-black"
+                className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-sm font-medium text-white transition hover:bg-slate-800"
               >
                 <Icon name="plus" />
                 Tambah ploting
@@ -695,10 +787,13 @@ export default function PlotingGuruPage() {
               return (
                 <section
                   key={group.key}
-                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                  className="overflow-hidden rounded-3xl bg-white shadow-[0_4px_14px_rgba(15,23,42,0.08)]"
                 >
+                  {/* Header guru */}
                   <header className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/60 px-4 py-3">
-                    <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gray-900 text-xs font-semibold text-white">
+                    <div
+                      className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold ${avatarStyle(group.key)}`}
+                    >
                       {initials(guru?.nama_lengkap)}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -723,6 +818,7 @@ export default function PlotingGuruPage() {
                     </span>
                   </header>
 
+                  {/* Baris ploting (mapel + kelas) */}
                   <div className="divide-y divide-slate-100">
                     {group.items.map((r) => {
                       const mapel = mapelById[r.mapel_id];
@@ -751,12 +847,12 @@ export default function PlotingGuruPage() {
                                     "(mapel tidak ditemukan)"}
                                 </span>
                                 {mapel?.kode_mapel && (
-                                  <span className="rounded-md bg-gray-900 px-1.5 py-0.5 text-[11px] font-medium text-white">
+                                  <span className="rounded-md bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-800">
                                     {mapel.kode_mapel}
                                   </span>
                                 )}
                                 {outOfSync && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700 ring-1 ring-zinc-200">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-amber-200">
                                     <Icon name="alert" className="h-3 w-3" />
                                     Perlu sinkron
                                   </span>
@@ -773,7 +869,7 @@ export default function PlotingGuruPage() {
                                   <button
                                     onClick={() => handleSyncKelas(r)}
                                     disabled={syncingId === r.id}
-                                    className="mr-1 inline-flex h-8 items-center gap-1.5 rounded-lg bg-gray-900 px-2.5 text-xs font-medium text-white transition hover:bg-black disabled:opacity-50"
+                                    className="mr-1 inline-flex h-8 items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200 transition hover:bg-amber-100 disabled:opacity-50"
                                   >
                                     {syncingId === r.id ? (
                                       <Spinner className="h-3.5 w-3.5" />
@@ -788,7 +884,7 @@ export default function PlotingGuruPage() {
                                 )}
                                 <button
                                   onClick={() => openEditModal(r)}
-                                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-gray-900 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
+                                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-700"
                                   aria-label={`Edit ploting ${mapel?.nama_mapel || ""}`}
                                   title="Edit"
                                 >
@@ -796,7 +892,7 @@ export default function PlotingGuruPage() {
                                 </button>
                                 <button
                                   onClick={() => prepareDeleteRecord(r)}
-                                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-gray-900 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
+                                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                                   aria-label={`Hapus ploting ${mapel?.nama_mapel || ""}`}
                                   title="Hapus"
                                 >
@@ -806,6 +902,7 @@ export default function PlotingGuruPage() {
                             )}
                           </div>
 
+                          {/* Chip daftar kelas yang tertaut */}
                           <div className="mt-2.5 flex flex-wrap gap-1.5">
                             {kelasIds.length === 0 ? (
                               <span className="text-xs italic text-slate-400">
@@ -824,9 +921,22 @@ export default function PlotingGuruPage() {
                             )}
                           </div>
 
+                          {/* Konfirmasi hapus + ringkasan dampak */}
                           {isConfirming && (
-                            <div className="mt-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-                              <p className="text-xs leading-relaxed text-zinc-700">
+                            <div
+                              className={`mt-3 rounded-xl border p-3 ${
+                                hasImpact || impact?.error
+                                  ? "border-rose-200 bg-rose-50"
+                                  : "border-slate-200 bg-slate-50"
+                              }`}
+                            >
+                              <p
+                                className={`text-xs leading-relaxed ${
+                                  hasImpact || impact?.error
+                                    ? "text-rose-700"
+                                    : "text-slate-600"
+                                }`}
+                              >
                                 {impact?.loading ? (
                                   <span className="inline-flex items-center gap-2">
                                     <Spinner className="h-3.5 w-3.5" />
@@ -868,7 +978,7 @@ export default function PlotingGuruPage() {
                                 <button
                                   onClick={() => handleDeleteRecord(r)}
                                   disabled={deleting || impact?.loading}
-                                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-gray-900 px-3 text-xs font-medium text-white transition hover:bg-black disabled:opacity-50"
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-rose-600 px-3 text-xs font-medium text-white transition hover:bg-rose-700 disabled:opacity-50"
                                 >
                                   {deleting && (
                                     <Spinner className="h-3.5 w-3.5" />
@@ -889,7 +999,7 @@ export default function PlotingGuruPage() {
         )}
       </div>
 
-      {/* Modal form */}
+      {/* Modal form tambah/edit (bottom sheet di HP, dialog di layar besar) */}
       {modalOpen && (
         <div
           className="fixed inset-0 z-40 flex items-end justify-center bg-slate-900/40 backdrop-blur-sm sm:items-center sm:px-4"
@@ -927,6 +1037,7 @@ export default function PlotingGuruPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col"><div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+              {/* Pilih guru */}
               <div>
                 <label
                   htmlFor="ploting-guru"
@@ -941,7 +1052,6 @@ export default function PlotingGuruPage() {
                     setForm((prev) => ({ ...prev, guruId: e.target.value }))
                   }
                   placeholder="Pilih guru"
-                  tone="neutral"
                   className={fieldClass}
                 >
                   <option value="">Pilih guru</option>
@@ -954,6 +1064,7 @@ export default function PlotingGuruPage() {
                 </Select>
               </div>
 
+              {/* Pilih mapel */}
               <div>
                 <label
                   htmlFor="ploting-mapel"
@@ -968,7 +1079,6 @@ export default function PlotingGuruPage() {
                     setForm((prev) => ({ ...prev, mapelId: e.target.value }))
                   }
                   placeholder="Pilih mata pelajaran"
-                  tone="neutral"
                   className={fieldClass}
                 >
                   <option value="">Pilih mata pelajaran</option>
@@ -985,6 +1095,7 @@ export default function PlotingGuruPage() {
                 )}
               </div>
 
+              {/* Preview kelas otomatis -- tidak ada input manual di sini */}
               {form.mapelId && (
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
@@ -998,7 +1109,7 @@ export default function PlotingGuruPage() {
                     )}
                   </div>
                   {eligibleKelas.length === 0 ? (
-                    <div className="flex items-start gap-2 rounded-xl bg-zinc-100 px-3 py-2.5 text-xs text-zinc-700 ring-1 ring-zinc-200">
+                    <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs text-amber-700 ring-1 ring-amber-200">
                       <Icon
                         name="alert"
                         className="mt-0.5 h-3.5 w-3.5 flex-shrink-0"
@@ -1018,11 +1129,11 @@ export default function PlotingGuruPage() {
                                 ? "Sudah tertaut sebelumnya"
                                 : "Akan ditambahkan"
                             }
-                            className={
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
                               sudahAda
-                                ? "rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-600"
-                                : "rounded-full bg-gray-900 px-2.5 py-0.5 text-xs font-medium text-white"
-                            }
+                                ? "bg-slate-200 text-slate-600"
+                                : "bg-emerald-100 text-emerald-700"
+                            }`}
                           >
                             {k.nama_kelas}
                           </span>
@@ -1032,7 +1143,7 @@ export default function PlotingGuruPage() {
                         <span
                           key={`remove-${k.id}`}
                           title="Sudah tidak eligible, akan dilepas dari ploting ini"
-                          className="rounded-full bg-zinc-200 px-2.5 py-0.5 text-xs font-medium text-zinc-500 line-through"
+                          className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-medium text-rose-600 line-through"
                         >
                           {k.nama_kelas}
                         </span>
@@ -1047,12 +1158,12 @@ export default function PlotingGuruPage() {
                         Sudah tertaut
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-gray-900" />
+                        <span className="h-2 w-2 rounded-full bg-emerald-400" />
                         Baru ditambahkan
                       </span>
                       {kelasAkanDilepas.length > 0 && (
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-zinc-400" />
+                          <span className="h-2 w-2 rounded-full bg-rose-400" />
                           Akan dilepas
                         </span>
                       )}
@@ -1064,7 +1175,7 @@ export default function PlotingGuruPage() {
               {formError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-xl bg-zinc-100 px-3 py-2.5 text-sm text-zinc-800 ring-1 ring-zinc-200"
+                  className="flex items-start gap-2 rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-700 ring-1 ring-rose-200"
                 >
                   <Icon name="alert" className="mt-0.5 h-4 w-4 flex-shrink-0" />
                   <p>{formError}</p>
@@ -1084,7 +1195,7 @@ export default function PlotingGuruPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-gray-900 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-black disabled:opacity-60"
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-medium text-white shadow-sm shadow-slate-900/20 transition hover:bg-slate-800 disabled:opacity-60"
                 >
                   {saving && <Spinner />}
                   {saving

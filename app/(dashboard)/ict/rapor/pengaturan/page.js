@@ -37,10 +37,10 @@ function formatDate(dateStr) {
 
 function jenisUjianBadge(jenis) {
   const map = {
-    ahb: "bg-blue-50 text-blue-600 border-blue-100",
-    asas: "bg-indigo-50 text-indigo-600 border-indigo-100",
-    asat: "bg-purple-50 text-purple-600 border-purple-100",
-    lainnya: "bg-sky-50 text-sky-700 border-sky-100",
+    ahb: "bg-slate-50 text-slate-900 border-slate-100",
+    asas: "bg-slate-50 text-slate-900 border-slate-100",
+    asat: "bg-slate-50 text-slate-900 border-slate-100",
+    lainnya: "bg-slate-50 text-slate-800 border-slate-100",
   };
   return map[jenis] || "bg-slate-50 text-slate-500 border-slate-100";
 }
@@ -381,7 +381,7 @@ export default function PengaturanRaporPage() {
 
         {/* Banner ringkasan */}
         {selectedTahunAjaran && (
-          <div className="accent-banner mb-8 rounded-2xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
+          <div className="accent-banner mb-8 rounded-[28px] p-6 sm:p-8 text-white shadow-[0_12px_30px_rgba(15,23,42,0.28)] relative overflow-hidden">
             <div className="absolute top-0 right-0 -mt-16 -mr-16 h-64 w-64 rounded-full bg-white/5 blur-2xl pointer-events-none" />
 
             <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

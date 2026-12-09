@@ -380,7 +380,7 @@ export default function ICTPenilaianPage() {
 
       setExportProgress("Menyusun file Excel...");
 
-    const ExcelJS = await loadExcelJS();
+      const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Sistem Penilaian ICT";
       workbook.created = new Date();
@@ -630,7 +630,10 @@ export default function ICTPenilaianPage() {
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
-      saveAs(blob, namaFile("nilai-mentah", { kelas: currentKelas.nama_kelas }));
+      saveAs(
+        blob,
+        namaFile("nilai-mentah", { kelas: currentKelas.nama_kelas }),
+      );
     } catch (error) {
       console.error("Gagal export:", error);
       alert(
@@ -653,7 +656,7 @@ export default function ICTPenilaianPage() {
       setImportProgress("Membaca file...");
 
       const arrayBuffer = await file.arrayBuffer();
-    const ExcelJS = await loadExcelJS();
+      const ExcelJS = await loadExcelJS();
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(arrayBuffer);
 
@@ -901,8 +904,11 @@ export default function ICTPenilaianPage() {
     for (const no of tpNeeded) {
       if (tpByNo.has(no.toUpperCase())) continue;
       try {
-        const created = await db.create("tujuan_pembelajaran", { no_tp: no, mapel_id: targetMapel.id, kelas_id: currentKelas.id },
-            { requestKey: null },);
+        const created = await db.create(
+          "tujuan_pembelajaran",
+          { no_tp: no, mapel_id: targetMapel.id, kelas_id: currentKelas.id },
+          { requestKey: null },
+        );
         tpByNo.set(no.toUpperCase(), created);
         result.formatif.created++;
       } catch (err) {
@@ -918,13 +924,16 @@ export default function ICTPenilaianPage() {
       let lm = lmByName.get(key);
       if (!lm) {
         try {
-          lm = await db.create("lingkup_materi", {
+          lm = await db.create(
+            "lingkup_materi",
+            {
               nama: String(sc.lmName).trim(),
               mapel_id: targetMapel.id,
               kelas_id: currentKelas.id,
               guru_id: user?.id,
             },
-            { requestKey: null },);
+            { requestKey: null },
+          );
           lmByName.set(key, lm);
           result.sumatif.created++;
         } catch (err) {
@@ -1018,15 +1027,23 @@ export default function ICTPenilaianPage() {
           try {
             let saved;
             if (existing?.recordId) {
-              saved = await db.update("nilai_formatif", existing.recordId, payload, { requestKey: null });
+              saved = await db.update(
+                "nilai_formatif",
+                existing.recordId,
+                payload,
+                { requestKey: null },
+              );
             } else {
-              saved = await db.create("nilai_formatif", {
+              saved = await db.create(
+                "nilai_formatif",
+                {
                   tp_id: tp.id,
                   siswa_id: siswa.id,
                   kelas_id: currentKelas.id,
                   ...payload,
                 },
-                { requestKey: null },);
+                { requestKey: null },
+              );
             }
             if (!nfMap[siswa.id]) nfMap[siswa.id] = {};
             nfMap[siswa.id][tp.id] = { recordId: saved.id, ...payload };
@@ -1057,17 +1074,23 @@ export default function ICTPenilaianPage() {
             try {
               let saved;
               if (existing?.recordId) {
-                saved = await db.update("nilai_sumatif", existing.recordId,
-                    { nilai: raw },
-                    { requestKey: null },);
+                saved = await db.update(
+                  "nilai_sumatif",
+                  existing.recordId,
+                  { nilai: raw },
+                  { requestKey: null },
+                );
               } else {
-                saved = await db.create("nilai_sumatif", {
+                saved = await db.create(
+                  "nilai_sumatif",
+                  {
                     lm_id: lm.id,
                     siswa_id: siswa.id,
                     kelas_id: currentKelas.id,
                     nilai: raw,
                   },
-                  { requestKey: null },);
+                  { requestKey: null },
+                );
               }
               if (!nsMap[siswa.id]) nsMap[siswa.id] = {};
               nsMap[siswa.id][lm.id] = { recordId: saved.id, nilai: raw };
@@ -1082,9 +1105,12 @@ export default function ICTPenilaianPage() {
           if (curFilled && existing?.recordId) {
             tasks.push(async () => {
               try {
-                await db.update("nilai_sumatif", existing.recordId,
-                    { nilai: -1 },
-                    { requestKey: null },);
+                await db.update(
+                  "nilai_sumatif",
+                  existing.recordId,
+                  { nilai: -1 },
+                  { requestKey: null },
+                );
                 nsMap[siswa.id][lm.id] = {
                   recordId: existing.recordId,
                   nilai: -1,
@@ -1118,17 +1144,23 @@ export default function ICTPenilaianPage() {
             try {
               let saved;
               if (existing?.recordId) {
-                saved = await db.update("nilai_ujian", existing.recordId,
-                    { nilai: raw },
-                    { requestKey: null },);
+                saved = await db.update(
+                  "nilai_ujian",
+                  existing.recordId,
+                  { nilai: raw },
+                  { requestKey: null },
+                );
               } else {
-                saved = await db.create("nilai_ujian", {
+                saved = await db.create(
+                  "nilai_ujian",
+                  {
                     siswa_id: siswa.id,
                     pengaturan_ujian_id: ujian.id,
                     mapel_id: targetMapel.id,
                     nilai: raw,
                   },
-                  { requestKey: null },);
+                  { requestKey: null },
+                );
               }
               if (!nuMap[ujian.id]) nuMap[ujian.id] = {};
               nuMap[ujian.id][siswa.id] = { recordId: saved.id, nilai: raw };
@@ -1143,9 +1175,12 @@ export default function ICTPenilaianPage() {
           if (curFilled && existing?.recordId) {
             tasks.push(async () => {
               try {
-                await db.update("nilai_ujian", existing.recordId,
-                    { nilai: -1 },
-                    { requestKey: null },);
+                await db.update(
+                  "nilai_ujian",
+                  existing.recordId,
+                  { nilai: -1 },
+                  { requestKey: null },
+                );
                 nuMap[ujian.id][siswa.id] = {
                   recordId: existing.recordId,
                   nilai: -1,
@@ -1184,18 +1219,16 @@ export default function ICTPenilaianPage() {
     <section className={`mx-auto max-w-7xl px-4 py-6 ${tema}`}>
       {/* Banner */}
       <div className="mb-5 w-full">
-        <div className="accent-banner relative overflow-hidden rounded-2xl p-6 text-white shadow-lg md:p-8">
-          <div className="pointer-events-none absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-white/5" />
+        <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-slate-900 via-slate-800 to-slate-800 px-6 py-6 text-white shadow-[0_12px_30px_rgba(15,23,42,0.28)] sm:px-8 sm:py-7">
+          <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/5" />
           <div className="relative z-10">
-            <span className="block text-xs font-semibold tracking-widest text-neutral-400">
-              Panel ICT
-            </span>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-wide md:text-3xl">
+            <p className="text-[15px] text-slate-300">ICT Technical</p>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
               Manajemen Nilai Semua Kelas
             </h1>
-            <p className="mt-1 text-sm text-neutral-300">
-              Pilih kelas, lalu kelola nilai per mata pelajaran. Export & import
-              massal tersedia.
+            <p className="mt-1 max-w-xl text-sm text-slate-300/90">
+              Pilih kelas, lalu kelola nilai per mata pelajaran. Export &amp;
+              import massal tersedia.
             </p>
           </div>
         </div>
@@ -1247,7 +1280,7 @@ export default function ICTPenilaianPage() {
                   : "border-neutral-300 hover:border-accent-600"
               }`}
             >
-              <span className="flex h-7 min-w-7 flex-shrink-0 items-center justify-center rounded-md bg-accent-900 px-1.5 text-xs font-bold text-white">
+              <span className="flex h-7 min-w-7 flex-shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-slate-900 via-slate-700 to-slate-700 px-1.5 text-xs font-bold text-white">
                 {kelasTerpilih?.tingkat ?? "-"}
               </span>
               <span className="min-w-0 flex-1">
@@ -1281,7 +1314,7 @@ export default function ICTPenilaianPage() {
               <>
                 {/* Backdrop: gelap di HP, transparan di desktop */}
                 <div
-                  className="fixed inset-0 z-[60] bg-accent-900/40 sm:bg-transparent"
+                  className="fixed inset-0 z-[60] bg-slate-900/40 sm:bg-transparent"
                   onClick={tutupKelas}
                   aria-hidden="true"
                 />
@@ -1520,7 +1553,7 @@ export default function ICTPenilaianPage() {
                 type="button"
                 onClick={handleExportPerMapel}
                 disabled={exporting || mapel.length === 0}
-                className="inline-flex h-10 items-center justify-center gap-1.5 truncate rounded-lg bg-accent-900 px-3 text-xs font-semibold text-white transition hover:bg-accent-700 disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center gap-1.5 truncate rounded-lg bg-gradient-to-br from-slate-900 via-slate-700 to-slate-700 px-3 text-xs font-semibold text-white transition hover:from-slate-800 hover:via-slate-900 hover:to-slate-900 disabled:opacity-50"
               >
                 {exporting
                   ? exportProgress || "Mengexport..."
@@ -1556,47 +1589,47 @@ export default function ICTPenilaianPage() {
                     `${basePath}/nilai-siswa/${nilaiSegment}/${currentKelas.id}/${item.id}`,
                   )
                 }
-                className="group relative overflow-hidden rounded-2xl border border-neutral-200 bg-white p-5 pr-12 text-left shadow-sm transition-all duration-300 hover:border-accent-600 hover:bg-accent-900 hover:shadow-lg hover:shadow-accent-400/40 active:scale-[0.98]"
+                className="group relative overflow-hidden rounded-2xl border border-neutral-200 bg-white p-5 pr-12 text-left shadow-sm transition-all duration-300 hover:border-slate-900 hover:bg-gradient-to-br hover:from-slate-900 hover:via-slate-700 hover:to-slate-700 hover:shadow-lg hover:shadow-slate-500/40 active:scale-[0.98]"
               >
                 <div className="flex items-start justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 transition-colors duration-300 group-hover:text-neutral-400">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 transition-colors duration-300 group-hover:text-white">
                     {item.kode_mapel || "MPL"}
                   </span>
-                  <span className="text-[10px] font-medium text-neutral-400 transition-colors duration-300 group-hover:text-neutral-400">
+                  <span className="text-[10px] font-medium text-neutral-400 transition-colors duration-300 group-hover:text-white">
                     {currentKelas.nama_kelas?.split(" ")[0] || "Kelas"}
                   </span>
                 </div>
 
-                <h2 className="mt-2 text-lg font-extrabold tracking-wide text-neutral-900 transition-colors duration-300 group-hover:text-white">
+                <h2 className="mt-2 text-lg font-extrabold tracking-wide text-neutral-900 transition-colors  group-hover:text-white">
                   {item.nama_mapel || item.nama}
                 </h2>
 
                 {item.kategori === KATEGORI_KODING && (
-                  <span className="mt-2 inline-block rounded-full bg-accent-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white transition-colors group-hover:bg-white group-hover:text-accent-700">
+                  <span className="mt-2 inline-block rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white transition-colors group-hover:bg-white group-hover:text-slate-900">
                     Koding
                   </span>
                 )}
 
-                <hr className="my-3 border-neutral-100 transition-colors duration-300 group-hover:border-neutral-700" />
+                <hr className="my-3 border-neutral-100 transition-colors  group-hover:border-white/25" />
 
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-neutral-100 text-xs font-bold text-neutral-700 transition-colors duration-300 group-hover:border-neutral-600 group-hover:bg-accent-700 group-hover:text-white">
+                  <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-neutral-100 text-xs font-bold text-neutral-700 transition-colors group-hover:border-white/30 group-hover:bg-white/20 group-hover:text-white">
                     {item.guru_pengampu !== "Belum ditentukan" &&
                     item.guru_pengampu !== "Walikelas"
                       ? item.guru_pengampu.substring(0, 2).toUpperCase()
                       : "G"}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <span className="block text-[9px] font-bold uppercase tracking-widest text-neutral-400 transition-colors duration-300">
+                    <span className="block text-[9px] font-bold uppercase tracking-widest text-neutral-400 group-hover:text-white transition-colors">
                       Guru Pengampu
                     </span>
-                    <p className="truncate text-sm font-semibold text-neutral-700 transition-colors duration-300 group-hover:text-white">
+                    <p className="truncate text-sm font-semibold text-neutral-700 transition-colors  group-hover:text-white">
                       {item.guru_pengampu}
                     </p>
                   </div>
                 </div>
 
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-300 transition-all duration-300 group-hover:translate-x-1.5 group-hover:text-white">
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-300 transition-all group-hover:translate-x-1.5 group-hover:text-white">
                   <svg
                     className="h-5 w-5"
                     fill="none"
@@ -1620,7 +1653,7 @@ export default function ICTPenilaianPage() {
       {/* Modal Hasil Import */}
       {importResult && (
         <div
-          className="fixed inset-0 z-[80] flex items-end justify-center bg-accent-900/50 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/50 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setImportResult(null)}
         >
           <div
@@ -1669,7 +1702,7 @@ export default function ICTPenilaianPage() {
                       <p className="truncate text-sm font-bold text-neutral-900">
                         {s.mapelName || s.sheetName}
                         {s.isKoding && (
-                          <span className="ml-1.5 rounded-full bg-accent-900 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-white">
+                          <span className="ml-1.5 rounded-full bg-slate-900 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-white">
                             Koding
                           </span>
                         )}
@@ -1680,7 +1713,7 @@ export default function ICTPenilaianPage() {
                     </div>
                     {s.status === "ok" && (
                       <div className="flex flex-wrap gap-1 text-[10px]">
-                        <span className="rounded-md bg-accent-900 px-1.5 py-0.5 font-bold text-white">
+                        <span className="rounded-md bg-slate-900 px-1.5 py-0.5 font-bold text-white">
                           F: {s.formatif?.saved || 0}
                         </span>
                         <span className="rounded-md bg-neutral-300 px-1.5 py-0.5 font-bold text-neutral-900">
@@ -1735,7 +1768,7 @@ export default function ICTPenilaianPage() {
               <button
                 type="button"
                 onClick={() => setImportResult(null)}
-                className="inline-flex h-9 items-center justify-center rounded-lg bg-accent-900 px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-700"
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-700"
               >
                 Tutup
               </button>
