@@ -404,21 +404,6 @@ const RaporPreview = ({ siswa, rapor, innerRef, jenisUjian }) => {
           </tbody>
         </table>
 
-        {isAsas && (
-          <table className="rapor-table gap-top catatan-table tanggapan-table">
-            <thead>
-              <tr>
-                <th>Tanggapan Orang Tua/Wali Murid</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="catatan">&nbsp;</td>
-              </tr>
-            </tbody>
-          </table>
-        )}
-
         <div className="ttd">
           <div className="ttd-row">
             <div className="ttd-col">
@@ -1443,7 +1428,6 @@ export default function RaporWalikelasPage() {
   );
 }
 
-/* ───────────── CSS ───────────── */
 const CSS = `
     /* ── Wrapper auto-fit ── */
     .rapor-fit-outer { width: 100%; }
@@ -1814,7 +1798,7 @@ const CSS = `
     .page-2 .ttd-space { height: 46px; }
     .page-2 .ttd-space-wali { height: 70px; }
     /* ✅ kepsek ikut tinggi wali di halaman 2 (70px) */
-    .page-2 .ttd-kepsek .ttd-space { height: 70px; }
+    .page-2 .ttd-kepsek .ttd-space { height: 90px; }
     .page-2 .ttd-kepsek { margin-top: 4px; padding-bottom: 3mm; }
 
     .rapor-table tr {
