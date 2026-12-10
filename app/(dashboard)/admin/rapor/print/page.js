@@ -1634,7 +1634,11 @@ export default function AdminRaporPage() {
 
   // Nama file PDF mengikuti document.title saat dialog print dibuka.
   const pakaiJudulCetak = () => {
-    document.title = namaFileRapor(kelas?.nama_kelas, new Date(), siswa?.nama_siswa);
+    document.title = namaFileRapor(
+      kelas?.nama_kelas,
+      new Date(),
+      siswa?.nama_siswa,
+    );
     // Cadangan: fit dijalankan lagi tepat sebelum cetak karena .print-root
     // baru berukuran setelah tampil.
     fitSemuaHalaman(printRef.current);
@@ -2530,6 +2534,10 @@ const CSS = `
     .ttd-space-wali {
       height: 90px;
     }
+    /* ✅ Tinggi ruang TTD kepsek SAMA dengan wali (90px) */
+    .ttd-kepsek .ttd-space {
+      height: 90px;
+    }
     .ttd-img {
       display: block;
       flex: none;
@@ -2568,6 +2576,8 @@ const CSS = `
     .page-2 .ttd { margin-top: 14px; }
     .page-2 .ttd-space { height: 46px; }
     .page-2 .ttd-space-wali { height: 70px; }
+    /* ✅ kepsek ikut tinggi wali di halaman 2 (70px) */
+    .page-2 .ttd-kepsek .ttd-space { height: 70px; }
     .page-2 .ttd-kepsek { margin-top: 4px; padding-bottom: 3mm; }
 
     .rapor-table tr {

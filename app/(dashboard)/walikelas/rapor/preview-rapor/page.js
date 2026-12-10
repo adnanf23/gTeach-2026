@@ -1445,12 +1445,11 @@ export default function RaporWalikelasPage() {
 
 /* ───────────── CSS ───────────── */
 const CSS = `
-    /* ── Wrapper auto-fit + zoom ── */
+    /* ── Wrapper auto-fit ── */
     .rapor-fit-outer { width: 100%; }
 
     @media screen and (max-width: 639px) {
       .rapor-sheet { gap: 8mm; }
-      .rapor-paper.zoomed { outline: none; }
     }
 
     .rapor-fit-wrap {
@@ -1472,14 +1471,19 @@ const CSS = `
       padding: 0;
       background: transparent;
       color: #000000;
-      box-shadow: none;
-      border-radius: 0;
     }
-    .rapor-paper.zoomed {
-      outline: 2px solid rgba(79,70,229,.55);
-      outline-offset: 6px;
-      border-radius: 4px;
+
+    /* ── Area cetak & stage PDF: tersembunyi di layar ── */
+    .print-root { display: none; }
+    .rapor-stage {
+      position: absolute;
+      left: -10000px;
+      top: 0;
+      width: 215mm;
+      background: #ffffff;
     }
+    .rapor-stage .rapor-sheet { gap: 0; }
+    .rapor-stage .page { box-shadow: none; border-radius: 0; }
 
     .rapor-sheet {
       display: flex;
@@ -1492,9 +1496,9 @@ const CSS = `
       box-sizing: border-box;
     }
 
-    /* ✅ Dua kategori ukuran font:
+    /* Dua kategori ukuran font:
          --fs-header : judul & header tabel
-         --fs-isi    : isi / data (diperbesar) */
+         --fs-isi    : isi / data */
     .rapor-sheet {
       --fs-header: 15px;
       --fs-isi: 13.5px;
@@ -1533,7 +1537,7 @@ const CSS = `
     }
     .page + .page { margin-top: 0; }
 
-    /* ✅ Footer halaman: teks diberi jarak dari garis & dari tepi bawah */
+    /* ── Footer halaman (garis tipis + kelas / nomor halaman) ── */
     .page-footer {
       position: absolute;
       left: 8mm;
@@ -1655,7 +1659,7 @@ const CSS = `
       background: transparent;
     }
 
-    /* ✅ Capaian kompetensi: teks rata kiri-kanan (justify) */
+    /* Capaian kompetensi: teks rata kiri-kanan (justify) */
     .cap {
       padding: 4px 10px;
       border-bottom: 1px solid #000000;
@@ -1677,14 +1681,12 @@ const CSS = `
     }
     .cap-last { border-bottom: 0; }
 
-    /* ✅ Header "CATATAN" — tinggi diperkecil */
     .rapor-table.catatan-table th {
       height: 8mm;
       padding: 4px 10px;
       color: #000000;
       -webkit-text-fill-color: #000000;
     }
-    /* ✅ Isi catatan — tinggi menyesuaikan isi (auto), dengan min-height */
     .rapor-table.catatan-table .catatan {
       padding: 10px 14px;
       min-height: 15mm;
@@ -1704,7 +1706,6 @@ const CSS = `
       margin: 20px 0 0;
       border: 1px solid #000000;
     }
-    /* ✅ Ketidakhadiran: teks lurus vertikal (center) */
     .rapor-table.absen th,
     .rapor-table.absen td {
       border: 0;
@@ -1770,6 +1771,10 @@ const CSS = `
     .ttd-space-wali {
       height: 90px;
     }
+    /* ✅ Tinggi ruang TTD kepsek SAMA dengan wali (90px) */
+    .ttd-kepsek .ttd-space {
+      height: 90px;
+    }
     .ttd-img {
       display: block;
       flex: none;
@@ -1780,11 +1785,6 @@ const CSS = `
       opacity: 1 !important;
       -webkit-text-fill-color: initial !important;
       mix-blend-mode: normal;
-    }
-    .ttd-img-kepsek {
-      max-height: 230px;
-      max-width: 290px;
-      margin: 0;
     }
     .ttd-img-kepsek {
       max-height: 230px;
@@ -1813,6 +1813,8 @@ const CSS = `
     .page-2 .ttd { margin-top: 14px; }
     .page-2 .ttd-space { height: 46px; }
     .page-2 .ttd-space-wali { height: 70px; }
+    /* ✅ kepsek ikut tinggi wali di halaman 2 (70px) */
+    .page-2 .ttd-kepsek .ttd-space { height: 70px; }
     .page-2 .ttd-kepsek { margin-top: 4px; padding-bottom: 3mm; }
 
     .rapor-table tr {
@@ -1821,43 +1823,19 @@ const CSS = `
     }
     thead { display: table-header-group; }
 
+    /* ── Cetak: hanya .print-root (semua rapor yang diterima) ── */
     @page {
       size: 215mm 330mm;
       margin: 8mm;
     }
-    @media print {
+        @media print {
+      body > *:not(.print-root) { display: none !important; }
       .no-print { display: none !important; }
+      .print-root { display: block !important; }
 
-      .rapor-print-area { padding-bottom: 0 !important; }
+      .print-root .rapor-sheet { gap: 0; }
 
-      .rapor-fit-outer,
-      .rapor-fit-wrap {
-        height: auto !important;
-        overflow: visible !important;
-        width: auto !important;
-        background: transparent !important;
-        padding: 0 !important;
-        border-radius: 0 !important;
-      }
-      .rapor-fit-inner {
-        transform: none !important;
-        width: auto !important;
-        min-width: 0 !important;
-      }
-
-      .rapor-paper {
-        width: auto;
-        min-width: 0;
-        padding: 0;
-        box-shadow: none;
-        border-radius: 0;
-        background: transparent;
-        color: #000000;
-        outline: none !important;
-      }
-      .rapor-sheet { gap: 0; }
-
-      .page {
+      .print-root .page {
         width: 100%;
         /* area cetak F4 = 330mm - margin @page 16mm = 314mm.
            Sisakan 2mm supaya pembulatan tidak memicu halaman kosong. */
@@ -1873,17 +1851,18 @@ const CSS = `
         page-break-inside: avoid;
       }
       /* halaman 2 butuh ruang lebih di atas footer */
-      .page.page-2 { padding-bottom: 14mm; }
+      .print-root .page.page-2 { padding-bottom: 14mm; }
 
-      .page + .page,
-      .rapor-sheet + .rapor-sheet .page-1 {
+      /* tiap .page mulai di kertas baru, kecuali yang paling pertama */
+      .print-root .page + .page,
+      .print-root .rapor-sheet + .rapor-sheet .page-1 {
         margin-top: 0;
         break-before: page;
         page-break-before: always;
       }
-      /* footer DI DALAM kotak halaman, menempel di dasar,
-         dengan jarak teks dari garis */
-      .page-footer {
+
+      /* footer DI DALAM kotak halaman, menempel di dasar */
+      .print-root .page-footer {
         position: absolute;
         left: 0;
         right: 0;
@@ -1892,28 +1871,31 @@ const CSS = `
         padding-top: 1.6mm;
         line-height: 1.3;
       }
-      /* rapor tahfizh (template kombinasi) mulai di kertas baru */
-      .rapor-sheet + .rt-root {
+
+      /* rapor tahfizh: tiap siswa mulai di kertas baru */
+      .print-root .rt-root + .rt-root,
+      .print-root .rapor-sheet + .rt-root {
         margin-top: 0;
         break-before: page;
         page-break-before: always;
       }
-      .rapor-sheet,
-      .rapor-sheet * {
+
+      .print-root .rapor-sheet,
+      .print-root .rapor-sheet * {
         color: #000000 !important;
         -webkit-text-fill-color: #000000 !important;
         background-color: transparent !important;
       }
-      .rapor-table th,
-      .rapor-table td {
+      .print-root .rapor-table th,
+      .print-root .rapor-table td {
         background-color: transparent !important;
       }
-      .ttd-img {
+      .print-root .ttd-img {
         max-height: 110px !important;
         max-width: 240px !important;
         margin: 0 !important;
       }
-      .ttd-img-kepsek {
+      .print-root .ttd-img-kepsek {
         max-height: 150px !important;
         max-width: 290px !important;
         margin: 0 !important;
