@@ -1,4 +1,5 @@
 import { nilaiAkhirRapor } from "@/lib/nilai-akhir";
+import { labelMapelRapor, mapelTampilDiRapor } from "@/lib/mapel-rapor";
 import * as raporPrintRepository from "@/repositories/ict-rapor-print.repository";
 import * as tahfizhService from "@/services/tahfizh.service";
 import {
@@ -131,6 +132,7 @@ async function hitungNilaiAkhir(
   const uniqueMapel = Array.from(
     new Map(combined.map((m) => [m.id, m])).values(),
   ).filter((m) => {
+    if (!mapelTampilDiRapor(m)) return false;
     const kat = (m.kategori || "").toLowerCase();
     if (!KATEGORI_RAPOR.includes(kat)) return false;
     const spesifik = m.spesifik_kelas_id;
@@ -280,7 +282,7 @@ async function buildRapor(
       const cap = capaianMap.get(mapel.id);
       const v = nilaiAkhirMap[mapel.id]?.[sid];
       return {
-        mapel: mapel.Label || mapel.nama_mapel || mapel.nama || "-",
+        mapel: labelMapelRapor(mapel),
         urutan: urutanMapel(mapel),
         nilai: typeof v === "number" && !isNaN(v) ? Math.round(v) : "-",
         capaian_tinggi: cap?.capaian_tinggi

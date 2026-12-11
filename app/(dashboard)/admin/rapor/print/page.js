@@ -32,6 +32,7 @@ import {
   getRaporTahfizhSiswa,
 } from "@/actions/tahfizh.action";
 import { nilaiAkhirRapor } from "@/lib/nilai-akhir";
+import { labelMapelRapor, mapelTampilDiRapor } from "@/lib/mapel-rapor";
 import { jenisRaporDariUjian, tahunAjaranIdDariUjian } from "@/lib/raporJenis";
 import { namaFileRapor } from "@/lib/nama-file";
 import RaporFooter from "@/components/organism/rapor/RaporFooter";
@@ -373,6 +374,7 @@ async function hitungNilaiAkhir(
   const uniqueMapel = Array.from(
     new Map(combined.map((m) => [m.id, m])).values(),
   ).filter((m) => {
+    if (!mapelTampilDiRapor(m)) return false;
     const kat = (m.kategori || "").toLowerCase();
     if (!KATEGORI_RAPOR.includes(kat)) return false;
     const spesifik = m.spesifik_kelas_id;
@@ -549,7 +551,7 @@ async function buildRapor(
       const cap = capaianMap.get(mapel.id);
       const v = nilaiAkhirMap[mapel.id]?.[sid];
       return {
-        mapel: mapel.Label || mapel.nama_mapel || mapel.nama || "-",
+        mapel: labelMapelRapor(mapel),
         urutan: urutanMapel(mapel),
         nilai: typeof v === "number" && !isNaN(v) ? Math.round(v) : "-",
         capaian_tinggi: cap?.capaian_tinggi
@@ -2336,18 +2338,15 @@ const CSS = `
 
     .rapor-table {
       width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
+      border-collapse: collapse;
       table-layout: fixed;
-      border-top: 1px solid #000000;
-      border-left: 1px solid #000000;
+      border: 1px solid #000000;
       background: transparent;
       color: #000000;
     }
     .rapor-table th,
     .rapor-table td {
-      border-right: 1px solid #000000;
-      border-bottom: 1px solid #000000;
+      border: 1px solid #000000;
       padding: 8px 10px;
       vertical-align: middle;
       text-align: center;

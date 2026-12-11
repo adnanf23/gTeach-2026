@@ -1881,18 +1881,15 @@ const CSS = `
 
     .rapor-table {
       width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
+      border-collapse: collapse;
       table-layout: fixed;
-      border-top: 1px solid #000000;
-      border-left: 1px solid #000000;
+      border: 1px solid #000000;
       background: transparent;
       color: #000000;
     }
     .rapor-table th,
     .rapor-table td {
-      border-right: 1px solid #000000;
-      border-bottom: 1px solid #000000;
+      border: 1px solid #000000;
       padding: 8px 10px;
       vertical-align: middle;
       text-align: center;

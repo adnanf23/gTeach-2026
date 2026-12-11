@@ -30,6 +30,7 @@ import {
 } from "@/actions/tahfizh.action";
 import { getNilaiAhbTerbeku } from "@/actions/nilai-ahb-snapshot.action";
 import { nilaiAkhirRapor } from "@/lib/nilai-akhir";
+import { labelMapelRapor, mapelTampilDiRapor } from "@/lib/mapel-rapor";
 import {
   jenisRaporDariUjian,
   tahunAjaranIdDariUjian,
@@ -306,6 +307,7 @@ async function hitungNilaiAkhirSiswa(
   const uniqueMapel = Array.from(
     new Map(combined.map((m) => [m.id, m])).values(),
   ).filter((m) => {
+    if (!mapelTampilDiRapor(m)) return false;
     const kat = (m.kategori || "").toLowerCase();
     if (!KATEGORI_RAPOR.includes(kat)) return false;
     const spesifik = m.spesifik_kelas_id;
@@ -532,7 +534,7 @@ async function buildRapor(siswa, ujian, pengaturanRapor = null) {
       const cap = capaianPerMapel.get(mapel.id);
       const v = nilaiAkhir[mapel.id];
       return {
-        mapel: mapel.Label || mapel.nama_mapel || mapel.nama || "-",
+        mapel: labelMapelRapor(mapel),
         urutan: urutanMapel(mapel),
         nilai: typeof v === "number" && !isNaN(v) ? Math.round(v) : "-",
         capaian_tinggi: cap?.capaian_tinggi
